@@ -20,6 +20,8 @@ A Basecamp-inspired project management app with its own name and look. Target: t
 - Deactivated users can't sign in, but their content stays.
 - No open sign-up: magic links go only to existing accounts (`shouldCreateUser: false`). New people join by invite (step 5). The first Admin is created by hand: add the user in Supabase Auth, sign in once, then set `role = 'admin'` on their `users` row.
 
+- Invites (step 5): per project, any member or Admin can create one. No email is sent: the inviter copies the link (shown once, works once, expires in 7 days; only its hash is stored). Accepting while signed out creates the Supabase account (service-role key, server only), joins, and emails a magic link. Admins deactivate or reactivate users at `/admin/users`; deactivating doesn't end a live session until the next page load.
+
 ## Phase 1 tools
 
 - **Files** (most used): per-project folders, uploads to R2, versions, comments, image and PDF previews.

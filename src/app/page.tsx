@@ -30,6 +30,18 @@ export default async function Home() {
           </p>
         </div>
         <div className="flex gap-2">
+          {user.role === "admin" && (
+            <Link
+              href="/admin/users"
+              className={buttonVariants({
+                variant: "ghost",
+                size: "lg",
+                className: TAP,
+              })}
+            >
+              Users
+            </Link>
+          )}
           <form action={signOut}>
             <Button type="submit" variant="ghost" size="lg" className={TAP}>
               Sign out

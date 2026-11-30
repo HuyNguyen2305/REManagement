@@ -14,8 +14,9 @@ A review covers all changes since the previous review:
 ## Now
 
 - [x] Project setup (CLAUDE.md, vault notes, .gitignore, ESLint + Prettier, CI)
-- Step 4 done (PR pending). Next: step 5
-- Steps since last review: 1 of 3
+- Step 5 built on branch `claude/step-5-invites` (stacked on step 4; PR pending). Next: step 6, then Review 2
+- Steps since last review: 2 of 3
+- Step 5 not tried on real data (no keys). Needs `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`. Check: invite a new email, copy the link, open it signed out, join, get the sign-in email; reuse the link and see "already used"; as Admin, deactivate and reactivate a user. break-ui worst-case pass on the invite form, accept page and users list not run yet.
 - Step 4 not tried on real data yet (no keys). When keys are in: create a project, check it shows on home and opens, check a non-member gets "Not found", check one Activity row was written.
 - Not tested against real Supabase yet (no keys). When keys are in `.env.local`:
   1. Run `npm run db:migrate`.
@@ -36,7 +37,7 @@ Tick a step when its PR is merged. Each step is one PR.
 **→ Review 1 (steps 1–3)**
 
 4. [x] Projects: create, home list, `requireMember(projectId)` helper (Admins pass), Activity helper
-5. [ ] Invites and users: invite by email, accept invite, Admin deactivates or reactivates users
+5. [x] Invites and users: invite by email, accept invite, Admin deactivates or reactivates users
 6. [ ] App shell: layout, project nav, the owner's font (they will supply it; Geist is a placeholder and has no Vietnamese subset), accent-insensitive search helper (`unaccent`)
 
 **→ Review 2 (steps 4–6)**

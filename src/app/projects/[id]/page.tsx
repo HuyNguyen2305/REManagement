@@ -7,7 +7,9 @@ import {
 } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { requireMember } from "@/server/access";
+import { listPendingInvites } from "@/server/invites/queries";
 import { listMembers } from "@/server/projects/queries";
+import { InviteForm } from "./invite-form";
 
 // Filled in by later steps; shown now so the project's shape is clear.
 const TOOLS = [
@@ -25,7 +27,10 @@ export default async function ProjectPage({
 }) {
   const { id } = await params;
   const { project } = await requireMember(id);
-  const members = await listMembers(project.id);
+  const [members, pending] = await Promise.all([
+    listMembers(project.id),
+    listPendingInvites(project.id),
+  ]);
 
   return (
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8">
@@ -84,6 +89,30 @@ export default async function ProjectPage({
             </li>
           ))}
         </ul>
+
+        {pending.length > 0 && (
+          <>
+            <h3 className="mt-6 text-sm font-medium text-muted-foreground">
+              Invited, not joined yet
+            </h3>
+            <ul className="mt-2 divide-y rounded-xl border">
+              {pending.map((i) => (
+                <li key={i.id} className="flex min-w-0 flex-col px-4 py-3">
+                  <span
+                    title={i.email}
+                    className="truncate leading-relaxed font-medium"
+                  >
+                    {i.email}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Link expires {i.expiresAt.toLocaleDateString("en-GB")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <InviteForm projectId={project.id} />
       </section>
     </main>
   );

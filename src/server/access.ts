@@ -29,3 +29,10 @@ export async function requireMember(projectId: string) {
   }
   return { user, project };
 }
+
+// Gate for Admin-only pages and actions; anyone else gets "Not found".
+export async function requireAdmin() {
+  const user = await getCurrentUser();
+  if (user.role !== "admin") notFound();
+  return user;
+}
