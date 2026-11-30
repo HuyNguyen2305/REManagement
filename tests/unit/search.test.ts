@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { foldAccents } from "@/lib/search";
+import { foldAccents } from "@/lib/fold-accents";
 
 test("Vietnamese accents are ignored, including đ", () => {
   expect(foldAccents("Nguyễn Thị Đèn")).toBe("nguyen thi den");

@@ -1,4 +1,5 @@
 import { BackLink } from "@/components/back-link";
+import { ListRow } from "@/components/list-row";
 import { Button } from "@/components/ui/button";
 import { requireAdmin } from "@/server/access";
 import { setUserActive } from "@/server/users/actions";
@@ -20,40 +21,25 @@ export default async function UsersPage() {
         {users.map((u) => {
           const deactivated = !!u.deactivatedAt;
           return (
-            <li
+            <ListRow
               key={u.id}
-              className="flex flex-wrap items-center justify-between gap-3 px-4 py-3"
-            >
-              <div className="min-w-0 flex-1 basis-48">
-                <p
-                  title={u.name}
-                  className="truncate leading-relaxed font-medium"
-                >
-                  {u.name}
-                </p>
-                <p
-                  title={u.email}
-                  className="truncate text-sm leading-relaxed text-muted-foreground"
-                >
-                  {u.email}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {u.role === "admin" ? "Admin" : "Member"}
-                  {deactivated && " · Deactivated"}
-                </p>
-              </div>
-              {u.id !== admin.id && (
-                <form action={setUserActive.bind(null, u.id, deactivated)}>
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    className="max-sm:h-11"
-                  >
-                    {deactivated ? "Reactivate" : "Deactivate"}
-                  </Button>
-                </form>
-              )}
-            </li>
+              name={u.name}
+              title={u.name}
+              subtitle={`${u.email}${u.role === "admin" ? " · Admin" : ""}${deactivated ? " · Deactivated" : ""}`}
+              trailing={
+                u.id !== admin.id && (
+                  <form action={setUserActive.bind(null, u.id, deactivated)}>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      className="max-sm:h-11"
+                    >
+                      {deactivated ? "Reactivate" : "Deactivate"}
+                    </Button>
+                  </form>
+                )
+              }
+            />
           );
         })}
       </ul>

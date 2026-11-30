@@ -1,13 +1,12 @@
 import "server-only";
-import { and, asc, desc, eq, exists, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { memberships, projects, users } from "@/db/schema";
+import { activity, memberships, projects, users } from "@/db/schema";
 
 type Viewer = Pick<typeof users.$inferSelect, "id" | "role">;
 
-// Admins get every open project; members only the ones they belong to. Newest first.
-export function listProjects(viewer: Viewer) {
-  const isMember = exists(
+const memberOf = (viewer: Viewer) =>
+  exists(
     db
       .select()
       .from(memberships)
@@ -18,6 +17,10 @@ export function listProjects(viewer: Viewer) {
         ),
       ),
   );
+
+// Admins get every open project; members only the ones they belong to. Newest first.
+export function listProjects(viewer: Viewer) {
+  const isMember = memberOf(viewer);
   return db
     .select({
       id: projects.id,
@@ -42,4 +45,54 @@ export function listMembers(projectId: string) {
     .innerJoin(users, eq(users.id, memberships.userId))
     .where(eq(memberships.projectId, projectId))
     .orderBy(asc(users.name));
+}
+
+// Members of several projects at once (project cards show avatars). Call only for projects the viewer can see.
+export async function listMembersByProject(projectIds: string[]) {
+  const byProject = new Map<string, { id: string; name: string }[]>();
+  if (!projectIds.length) return byProject;
+  const rows = await db
+    .select({
+      projectId: memberships.projectId,
+      id: users.id,
+      name: users.name,
+    })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .where(inArray(memberships.projectId, projectIds))
+    .orderBy(asc(memberships.joinedAt));
+  for (const r of rows)
+    byProject.set(r.projectId, [
+      ...(byProject.get(r.projectId) ?? []),
+      { id: r.id, name: r.name },
+    ]);
+  return byProject;
+}
+
+// Newest Activity rows. With projectId: call only after requireMember. Without: every project the viewer can see.
+export function listActivity(
+  viewer: Viewer,
+  { projectId, limit = 10 }: { projectId?: string; limit?: number } = {},
+) {
+  return db
+    .select({
+      id: activity.id,
+      summary: activity.summary,
+      createdAt: activity.createdAt,
+      actorName: users.name,
+      projectId: projects.id,
+      projectName: projects.name,
+    })
+    .from(activity)
+    .innerJoin(users, eq(users.id, activity.actorId))
+    .innerJoin(projects, eq(projects.id, activity.projectId))
+    .where(
+      projectId
+        ? eq(activity.projectId, projectId)
+        : viewer.role === "admin"
+          ? undefined
+          : memberOf(viewer),
+    )
+    .orderBy(desc(activity.createdAt))
+    .limit(limit);
 }

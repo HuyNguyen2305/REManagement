@@ -39,6 +39,10 @@ Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgr
 - Files go to Cloudflare R2 with presigned multipart uploads straight from the browser, never through a route.
 - Supabase Storage was rejected: 1 GB free storage and a 50 MB per-file cap are too small for lighting-design files.
 
+## Layout (from Basecamp, UI overhaul after step 6)
+
+See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, project cards (with member avatars) middle, recent activity right. Project page: title, description, collapsible people + invite panel, tool cards grid, latest activity (real Activity rows). Nav pill has a project search (accent-insensitive, in the browser for now). Shared pieces: `Avatar`, `AvatarStack`, `ListRow`, `EmptyState`, `ActivityList`.
+
 ## Look (set in step 6, from the REM Studio site rem-design.co, with the installed design skills)
 
 - Flat light-grey ground (about #e0e1e1), navy ink, royal-blue accent (`oklch(0.42 0.17 264)`). Dark mode follows the OS: deep navy surfaces, light-blue accent. Small radii (0.5rem), no heavy shadows.
@@ -48,6 +52,9 @@ Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgr
 - Linked cards lift 2px on mouse hover and press on touch; 44px touch targets on phones; inputs 16px on phones (no iOS zoom).
 
 ## Later
+
+- Basecamp extras outside phase 1: Card Table, Chat, Pings, Notes, Bookmarks, Spotlights, bottom bar (My Tasks / My Events: with steps 15 and 19)
+- Toolbar row (`+ New`, filter chips, sort, filter box, grid/list toggle) and comment-count badge: build with the first tool that needs them (Files, step 8)
 
 - Group chat (next after phase 1)
 - Email notifications
