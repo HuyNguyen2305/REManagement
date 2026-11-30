@@ -28,7 +28,7 @@ export async function setProjectTool(
   revalidatePath(`/projects/${projectId}`, "layout");
 }
 
-export type RenameToolState = { error?: string; ok?: boolean };
+type RenameToolState = { error?: string; ok?: boolean };
 
 // Any member (or Admin) can rename a tool for this project. Only the label changes; the tool's data stays.
 export async function renameTool(

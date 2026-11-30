@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { uploadFile } from "@/lib/upload-client";
 import { MAX_FILE_SIZE } from "@/lib/upload-keys";
 import { replaceFile } from "@/server/files/actions";
+import { abortUpload } from "@/server/files/uploads";
 
 // "Replace with a new version": picks one file, sends it straight to storage, then records it as the newest version.
 export function ReplaceButton({
@@ -26,10 +27,11 @@ export function ReplaceButton({
     if (file.size < 1 || file.size > MAX_FILE_SIZE)
       return setError(file.size < 1 ? "Empty file." : "Over 50 MB.");
     setProgress(0);
+    let key = "";
     try {
-      const { key } = await uploadFile(projectId, file, {
+      ({ key } = await uploadFile(projectId, file, {
         onProgress: setProgress,
-      });
+      }));
       await replaceFile(projectId, fileId, {
         key,
         size: file.size,
@@ -37,6 +39,7 @@ export function ReplaceButton({
       });
       router.refresh();
     } catch (e) {
+      if (key) await abortUpload(projectId, key).catch(() => {});
       setError(e instanceof Error ? e.message : "Upload failed.");
     } finally {
       setProgress(null);

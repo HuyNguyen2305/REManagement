@@ -2,7 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Files live in one private Supabase Storage bucket. Browsers upload straight to it on a signed link, never through a route.
-export const BUCKET = "files";
+const BUCKET = "files";
 const DOWNLOAD_LINK_SECONDS = 5 * 60; // signed per click
 
 const bucket = () => createAdminClient().storage.from(BUCKET);

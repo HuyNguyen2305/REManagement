@@ -13,7 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-export const userRole = pgEnum("user_role", ["admin", "member"]);
+const userRole = pgEnum("user_role", ["admin", "member"]);
 
 // RLS on with no policies on every table: blocks Supabase's public API (anon key). The app connects as the owner role, which bypasses RLS.
 // id matches the Supabase Auth user id (auth.users.id); the row is created on first sign-in.

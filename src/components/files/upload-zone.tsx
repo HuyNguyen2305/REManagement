@@ -9,6 +9,7 @@ import { uploadFile } from "@/lib/upload-client";
 import { MAX_FILE_SIZE } from "@/lib/upload-keys";
 import { cn } from "@/lib/utils";
 import { saveFile } from "@/server/files/actions";
+import { abortUpload } from "@/server/files/uploads";
 
 type Item = {
   id: number;
@@ -60,11 +61,12 @@ export function UploadZone({
       return;
     }
     setItems((all) => [...all, { ...base, progress: 0 }]);
+    let key = "";
     try {
-      const { key } = await uploadFile(projectId, file, {
+      ({ key } = await uploadFile(projectId, file, {
         signal: abort.signal,
         onProgress: (progress) => patch(id, { progress }),
-      });
+      }));
       await saveFile(projectId, folderId, {
         key,
         name: file.name,
@@ -74,6 +76,8 @@ export function UploadZone({
       remove(id);
       router.refresh();
     } catch (error) {
+      // The file reached storage but was not recorded: remove it so no orphan stays.
+      if (key) await abortUpload(projectId, key).catch(() => {});
       if (abort.signal.aborted) return remove(id);
       patch(id, {
         error: error instanceof Error ? error.message : "Upload failed.",

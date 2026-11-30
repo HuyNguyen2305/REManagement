@@ -1,5 +1,5 @@
 // Pure rules for folder names, kept apart so they can be tested without a database.
-export const MAX_FOLDER_NAME = 100;
+const MAX_FOLDER_NAME = 100;
 
 // Same cleaning as file names (keeps Vietnamese letters, drops slashes and control characters).
 export function parseFolderName(
