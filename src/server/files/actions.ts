@@ -1,10 +1,10 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { files, folders } from "@/db/schema";
+import { fileVersions, files, folders } from "@/db/schema";
 import { signDownload } from "@/lib/storage";
 import {
   cleanFilename,
@@ -35,12 +35,14 @@ export async function saveFile(
           where: and(
             eq(folders.id, folderId),
             eq(folders.projectId, projectId),
+            isNull(folders.deletedAt),
           ),
         })
       : null;
     if (!folder) throw new Error("That folder no longer exists.");
   }
   const name = cleanFilename(upload.name);
+  const mimeType = upload.type.slice(0, 100) || "application/octet-stream";
 
   await db.transaction(async (tx) => {
     const [file] = await tx
@@ -50,11 +52,18 @@ export async function saveFile(
         folderId,
         name,
         size: upload.size,
-        mimeType: upload.type.slice(0, 100) || "application/octet-stream",
+        mimeType,
         storageKey: upload.key,
         uploadedById: user.id,
       })
       .returning({ id: files.id });
+    await tx.insert(fileVersions).values({
+      fileId: file.id,
+      size: upload.size,
+      mimeType,
+      storageKey: upload.key,
+      uploadedById: user.id,
+    });
     await logActivity(tx, {
       projectId,
       actorId: user.id,
@@ -67,16 +76,88 @@ export async function saveFile(
   revalidatePath(`/projects/${projectId}/files`, "layout");
 }
 
+// Uploading again to an existing file: the new upload becomes the current version, the old ones stay in the list.
+export async function replaceFile(
+  projectId: string,
+  fileId: string,
+  upload: { key: string; size: number; type: string },
+) {
+  const { user } = await requireMember(projectId);
+  if (!keyBelongsToProject(upload.key, projectId)) throw new Error("Not found");
+  if (
+    !Number.isInteger(upload.size) ||
+    upload.size < 1 ||
+    upload.size > MAX_FILE_SIZE
+  )
+    throw new Error("That file is empty or over 50 MB.");
+  const mimeType = upload.type.slice(0, 100) || "application/octet-stream";
+
+  await db.transaction(async (tx) => {
+    const [file] = isUuid(fileId)
+      ? await tx
+          .update(files)
+          .set({ storageKey: upload.key, size: upload.size, mimeType })
+          .where(
+            and(
+              eq(files.id, fileId),
+              eq(files.projectId, projectId),
+              isNull(files.deletedAt),
+            ),
+          )
+          .returning({ name: files.name })
+      : [];
+    if (!file) throw new Error("That file no longer exists.");
+    await tx.insert(fileVersions).values({
+      fileId,
+      size: upload.size,
+      mimeType,
+      storageKey: upload.key,
+      uploadedById: user.id,
+    });
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "uploaded",
+      subjectType: "file",
+      subjectId: fileId,
+      summary: `uploaded a new version of ${file.name}`,
+    });
+  });
+  revalidatePath(`/projects/${projectId}/files`, "layout");
+}
+
 // Form action on the Download button: checks membership, then sends the browser to a 5-minute signed link.
-export async function downloadFile(projectId: string, fileId: string) {
+// With a versionId it sends that older version instead of the current one.
+export async function downloadFile(
+  projectId: string,
+  fileId: string,
+  versionId?: string,
+) {
   await requireMember(projectId);
   const file = isUuid(fileId)
     ? await db.query.files.findFirst({
-        where: and(eq(files.id, fileId), eq(files.projectId, projectId)),
+        where: and(
+          eq(files.id, fileId),
+          eq(files.projectId, projectId),
+          isNull(files.deletedAt),
+        ),
       })
     : null;
   if (!file) throw new Error("Not found");
-  redirect(await signDownload(file.storageKey, file.name));
+  let key = file.storageKey;
+  if (versionId) {
+    const version = isUuid(versionId)
+      ? await db.query.fileVersions.findFirst({
+          where: and(
+            eq(fileVersions.id, versionId),
+            eq(fileVersions.fileId, file.id),
+          ),
+        })
+      : null;
+    if (!version) throw new Error("Not found");
+    key = version.storageKey;
+  }
+  redirect(await signDownload(key, file.name));
 }
 
 export type RenameFileState = { error?: string; ok?: boolean };

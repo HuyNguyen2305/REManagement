@@ -92,3 +92,9 @@ Every page inside the app uses the same panel width (`PageFrame` in `src/compone
 ## Tool cards on the project page (decided 2026-11-30)
 
 A tool card is one clickable panel: clicking it opens the tool (only Files has a page so far); clicking its name opens a small dropdown (text field, Save, Never mind) that renames the tool for this project only (`projects.tool_names`, `toolName()` in `src/lib/tools.ts`, `renameTool`). The custom name shows on the card, the Add a tool list, Customize tools and the Files page. The Files card previews the five newest files from every source. Hovering a card lifts it 2px and darkens its border and shadow slightly (150ms, off under reduced motion). Folder and file rename stays too.
+
+## Files: versions and trash (step 9)
+
+- `file_versions` holds every upload including the first; `files.storageKey/size/mimeType` mirror the newest. Old versions are kept until the file is purged.
+- Trash is a `deletedAt` flag on files and folders. A folder trashes its whole tree with one shared timestamp, and restoring it brings back exactly that set. Any member can trash and restore. The 30-day purge (and deleting storage objects) is step 22.
+- File page: `/projects/<id>/files/f/<fileId>`; trash page: `/projects/<id>/trash` (project "..." menu).

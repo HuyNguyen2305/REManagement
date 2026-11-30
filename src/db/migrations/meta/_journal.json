@@ -64,6 +64,13 @@
       "when": 1796025419047,
       "tag": "0008_woozy_tattoo",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796026414570,
+      "tag": "0009_funny_quasimodo",
+      "breakpoints": true
     }
   ]
 }
