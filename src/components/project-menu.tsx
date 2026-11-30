@@ -1,6 +1,6 @@
 "use client";
 
-import { MoreHorizontal, SlidersHorizontal } from "lucide-react";
+import { MoreHorizontal, SlidersHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Popover } from "@/components/popover";
@@ -36,6 +36,10 @@ export function ProjectMenu({ projectId }: { projectId: string }) {
       <button type="button" onClick={copyLink} className={ITEM}>
         {copied ? "Link copied" : "Copy link"}
       </button>
+      <Link href={`/projects/${projectId}/trash`} className={ITEM}>
+        <Trash2 aria-hidden className="size-4" />
+        See items in the trash
+      </Link>
     </Popover>
   );
 }

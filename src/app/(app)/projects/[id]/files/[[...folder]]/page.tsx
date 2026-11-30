@@ -5,6 +5,7 @@ import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { NewFolderForm } from "@/components/files/folder-form";
 import { RenameName } from "@/components/files/rename-name";
+import { TrashButton } from "@/components/files/trash-button";
 import { UploadZone } from "@/components/files/upload-zone";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
@@ -12,6 +13,7 @@ import { toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
 import { getFolderView } from "@/server/files/queries";
+import { trashItem } from "@/server/files/trash";
 
 // Basecamp-style "Docs & Files": folders first, then files, newest on top. /files is the root, /files/<folderId> a folder.
 export default async function FilesPage({
@@ -130,6 +132,10 @@ export default async function FilesPage({
                         className="font-medium"
                       />
                     </div>
+                    <TrashButton
+                      action={trashItem.bind(null, project.id, "folder", f.id)}
+                      name={f.name}
+                    />
                     <ChevronRight
                       aria-hidden
                       className="size-4 shrink-0 text-muted-foreground"
@@ -137,18 +143,16 @@ export default async function FilesPage({
                   </li>
                 ))}
                 {view.files.map((f) => (
-                  // The whole panel downloads the file (stretched button); the name above it renames.
+                  // The whole panel opens the file page (stretched link); the name above it renames.
                   <li
                     key={f.id}
                     className="relative flex items-center gap-3 px-4 py-2 transition-colors focus-within:bg-muted hover:bg-muted"
                   >
-                    <form action={downloadFile.bind(null, project.id, f.id)}>
-                      <button
-                        type="submit"
-                        aria-label={`Open ${f.name}`}
-                        className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-                      />
-                    </form>
+                    <Link
+                      href={`${base}/f/${f.id}`}
+                      aria-label={`Open ${f.name}`}
+                      className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                    />
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
                       <FileIcon aria-hidden className="size-4" />
                     </span>
@@ -165,9 +169,27 @@ export default async function FilesPage({
                         {formatShortDate(f.createdAt)}
                       </p>
                     </div>
-                    <Download
-                      aria-hidden
-                      className="size-4 shrink-0 text-muted-foreground"
+                    <form
+                      action={downloadFile.bind(
+                        null,
+                        project.id,
+                        f.id,
+                        undefined,
+                      )}
+                      className="relative z-10 shrink-0"
+                    >
+                      <button
+                        type="submit"
+                        aria-label={`Download ${f.name}`}
+                        title="Download"
+                        className="flex size-11 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-9"
+                      >
+                        <Download aria-hidden className="size-4" />
+                      </button>
+                    </form>
+                    <TrashButton
+                      action={trashItem.bind(null, project.id, "file", f.id)}
+                      name={f.name}
                     />
                   </li>
                 ))}

@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { folders } from "@/db/schema";
@@ -15,7 +15,11 @@ export type FolderState = { error?: string; ok?: boolean };
 async function ownFolder(projectId: string, folderId: string) {
   if (!isUuid(folderId)) return null;
   return db.query.folders.findFirst({
-    where: and(eq(folders.id, folderId), eq(folders.projectId, projectId)),
+    where: and(
+      eq(folders.id, folderId),
+      eq(folders.projectId, projectId),
+      isNull(folders.deletedAt),
+    ),
   });
 }
 

@@ -128,6 +128,9 @@ export const folders = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    // Trash: set when trashed (a folder and everything in it share one timestamp); null = live.
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    deletedById: uuid("deleted_by_id").references(() => users.id),
   },
   (t) => [index().on(t.projectId, t.parentId)],
 ).enableRLS();
@@ -153,6 +156,29 @@ export const files = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    deletedById: uuid("deleted_by_id").references(() => users.id),
   },
   (t) => [index().on(t.projectId, t.folderId)],
+).enableRLS();
+
+// Every upload of a file, the first included. files.storageKey/size/mimeType mirror the newest one.
+export const fileVersions = pgTable(
+  "file_versions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    fileId: uuid("file_id")
+      .notNull()
+      .references(() => files.id, { onDelete: "cascade" }),
+    size: bigint("size", { mode: "number" }).notNull(),
+    mimeType: text("mime_type").notNull(),
+    storageKey: text("storage_key").notNull().unique(),
+    uploadedById: uuid("uploaded_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.fileId)],
 ).enableRLS();
