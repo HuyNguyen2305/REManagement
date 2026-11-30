@@ -14,7 +14,7 @@ A review covers all changes since the previous review:
 ## Now
 
 - [x] Project setup (CLAUDE.md, vault notes, .gitignore, ESLint + Prettier, CI)
-- UI overhaul (Basecamp layout + REM look) built on `claude/ui-overhaul`, stacked on step 6: home 3-column, project overview, nav search, avatars. Supabase test DB is connected, migrated, first Admin set (2026-11-30). Not seen on screen yet (screenshots froze): check home, project page and phone width by eye.
+- UI overhaul + blank projects with customisable tools (paper nav, Add a tool, Customize tools page, day-grouped Latest activity, migration 0002 applied to the test DB) built on `claude/ui-overhaul`, stacked on step 6: home 3-column, project overview, nav search, avatars. Supabase test DB is connected, migrated, first Admin set (2026-11-30). Not seen on screen yet (screenshots froze): check home, project page and phone width by eye.
 - Steps 4 and 5 are on their own branches (PRs pending). Step 6 built on `claude/step-6-shell`, stacked on step 5. Next: Review 2 (steps 4-6), then step 7
 - Steps since last review: 3 of 3 (review due before step 7)
 - Step 6 not looked at signed in (no keys): only the sign-in page was checked on screen, desktop in dark mode. Phone width, the nav pill, light mode and break-ui worst-case data (Vietnamese names, long emails) still need a look once keys are in. Run `npm run db:migrate` for `0001_unaccent`.

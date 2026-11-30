@@ -38,7 +38,7 @@ export function NavSearch({
       >
         <Search
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-paper-foreground/60"
         />
         <input
           type="search"
@@ -50,12 +50,12 @@ export function NavSearch({
           aria-controls={term ? listId : undefined}
           autoComplete="off"
           enterKeyHint="go"
-          className="h-11 w-full rounded-md border border-transparent bg-foreground/5 pr-3 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9 sm:text-sm"
+          className="h-11 w-full rounded-md border border-transparent bg-paper-foreground/5 pr-3 pl-9 text-base text-paper-foreground outline-none placeholder:text-paper-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9 sm:text-sm"
         />
         {term && (
           <ul
             id={listId}
-            className="absolute inset-x-0 top-full z-10 mt-2 rounded-lg border bg-card p-1 text-card-foreground shadow-md"
+            className="absolute inset-x-0 top-full z-10 mt-2 rounded-lg border border-paper-foreground/15 bg-paper p-1 text-paper-foreground shadow-md"
           >
             {matches.length ? (
               matches.map((p) => (
@@ -64,14 +64,14 @@ export function NavSearch({
                     href={`/projects/${p.id}`}
                     onClick={() => setQ("")}
                     title={p.name}
-                    className="block min-h-11 truncate rounded-md px-3 py-2.5 text-sm outline-none hover:bg-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9 sm:py-2"
+                    className="block min-h-11 truncate rounded-md px-3 py-2.5 text-sm outline-none hover:bg-paper-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9 sm:py-2"
                   >
                     {p.name}
                   </Link>
                 </li>
               ))
             ) : (
-              <li className="px-3 py-2.5 text-sm text-muted-foreground">
+              <li className="px-3 py-2.5 text-sm text-paper-foreground/60">
                 No project matches
               </li>
             )}

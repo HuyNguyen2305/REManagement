@@ -39,6 +39,10 @@ Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgr
 - Files go to Cloudflare R2 with presigned multipart uploads straight from the browser, never through a route.
 - Supabase Storage was rejected: 1 GB free storage and a 50 MB per-file cap are too small for lighting-design files.
 
+## Customisable tools (after step 6)
+
+A new project is blank. Members (or Admins) turn tools on and off: the `+ Add a tool` tile on the project page, or `Customize tools` in the project's `…` menu (`/projects/[id]/tools`, On/Off switches). Stored in `projects.tools` (ids from `src/lib/tools.ts`: files, todos, messages, schedule; migration 0002). Latest activity is always shown. Turning a tool off must never delete its data. All dates show in Asia/Ho_Chi_Minh (`src/lib/format.ts`). Nav and floating panels use the `paper` colour (same in light and dark).
+
 ## Layout (from Basecamp, UI overhaul after step 6)
 
 See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, project cards (with member avatars) middle, recent activity right. Project page: title, description, collapsible people + invite panel, tool cards grid, latest activity (real Activity rows). Nav pill has a project search (accent-insensitive, in the browser for now). Shared pieces: `Avatar`, `AvatarStack`, `ListRow`, `EmptyState`, `ActivityList`.
@@ -53,6 +57,7 @@ See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, proj
 
 ## Later
 
+- Basecamp project extras: Project settings (edit name/description), Leave this project, trash page, Delete project, webhooks, Notifications on, Add another tool / external link, rename and reorder tools (with Files, step 8)
 - Basecamp extras outside phase 1: Card Table, Chat, Pings, Notes, Bookmarks, Spotlights, bottom bar (My Tasks / My Events: with steps 15 and 19)
 - Toolbar row (`+ New`, filter chips, sort, filter box, grid/list toggle) and comment-count badge: build with the first tool that needs them (Files, step 8)
 

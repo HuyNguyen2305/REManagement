@@ -110,7 +110,7 @@ export default async function Home() {
               Creating, completing and commenting show up here.
             </EmptyState>
           ) : (
-            <ActivityList items={activity} showProject />
+            <ActivityList items={activity} />
           )}
         </section>
       </div>

@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   index,
   pgEnum,
@@ -31,6 +32,10 @@ export const projects = pgTable("projects", {
   createdById: uuid("created_by_id")
     .notNull()
     .references(() => users.id),
+  tools: text("tools")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`), // tool ids turned on for this project, in the order added (src/lib/tools.ts); blank at first
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
