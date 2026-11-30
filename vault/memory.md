@@ -63,6 +63,10 @@ See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, proj
 - Floating translucent pill nav (`REMSTUDIO` wordmark, Projects, Users for Admins, Sign out), a menu below 640px. The sign-in page has the blue blob gradient hero.
 - Linked cards lift 2px on mouse hover and press on touch; 44px touch targets on phones; inputs 16px on phones (no iOS zoom).
 
+## Files storage (step 7)
+
+Browser uploads straight to Cloudflare R2 in 16 MB parts (max 5 GB), four at a time, on links signed by `src/server/files/uploads.ts` (checks membership first). Keys: `projects/<projectId>/<random id>/<clean filename>`; complete and abort only accept keys under that project. Download links last 5 minutes. R2 env: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. The bucket's CORS rule is in `vault/r2-cors.json` (must expose `ETag`; add the production domain in step 24). The browser side is `src/lib/upload-client.ts` (used by step 8's upload screen). File records, folders and download actions come in step 8.
+
 ## Known limits
 
 - Invite links are the proof: whoever opens one can join as the invited email, so a member can add an address they don't own. Fine for a trusted team; before outside users, join only after the first sign-in.
