@@ -87,7 +87,7 @@ Tables `folders` (parent_id nests; null = project root) and `files` (display nam
 
 ## Working space and file panels (decided 2026-11-30)
 
-Every page inside the app uses the same panel width (`PageFrame` in `src/components/workspace.tsx`, 68rem). Only a special tool that needs more room passes `wide` (90rem); none does yet. Home keeps its own 3-column layout. Files: `files.source` (files | message | todo | comment) marks where a file came from; the Files tool lists files from every source in the project (other tools write rows into the same table when they get attachments). On a folder or file panel, clicking the panel opens it (folder opens, file downloads, until previews in step 10), and clicking the name opens a small dropdown with a text field and Save / Never mind to rename (`RenameName`).
+Every page inside the app uses the same panel width (`PageFrame` in `src/components/workspace.tsx`, 68rem). Only a special tool that needs more room passes `wide` (90rem); none does yet. Home keeps its own 3-column layout. Files: no `source` column (the owner decided files don't need one; migration 0008 drops it). The Files tool lists every file row in the project. On a folder or file panel, clicking the panel opens it (folder opens, file downloads, until previews in step 10), and clicking the name opens a small dropdown with a text field and Save / Never mind to rename (`RenameName`).
 
 ## Tool cards on the project page (decided 2026-11-30)
 

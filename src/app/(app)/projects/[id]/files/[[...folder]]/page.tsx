@@ -13,13 +13,6 @@ import { requireMember } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
 import { getFolderView } from "@/server/files/queries";
 
-// Where a file came from, when it is not a direct upload (other tools attach files to the same project store).
-const SOURCE_LABEL: Record<string, string> = {
-  message: "Message board",
-  todo: "To-dos",
-  comment: "Comment",
-};
-
 // Basecamp-style "Docs & Files": folders first, then files, newest on top. /files is the root, /files/<folderId> a folder.
 export default async function FilesPage({
   params,
@@ -170,8 +163,6 @@ export default async function FilesPage({
                       <p className="truncate text-sm text-muted-foreground">
                         {formatSize(f.size)} · {f.uploaderName} ·{" "}
                         {formatShortDate(f.createdAt)}
-                        {SOURCE_LABEL[f.source] &&
-                          ` · ${SOURCE_LABEL[f.source]}`}
                       </p>
                     </div>
                     <Download

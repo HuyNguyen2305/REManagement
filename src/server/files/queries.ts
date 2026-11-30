@@ -44,7 +44,6 @@ export async function getFolderView(
         name: files.name,
         size: files.size,
         mimeType: files.mimeType,
-        source: files.source,
         createdAt: files.createdAt,
         uploaderName: users.name,
       })
