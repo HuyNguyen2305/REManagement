@@ -39,11 +39,12 @@ Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgr
 - Files go to Cloudflare R2 with presigned multipart uploads straight from the browser, never through a route.
 - Supabase Storage was rejected: 1 GB free storage and a 50 MB per-file cap are too small for lighting-design files.
 
-## Look (set in step 4 with the installed design skills)
+## Look (set in step 6, from the REM Studio site rem-design.co, with the installed design skills)
 
-- Style: minimal, functional (ui-ux-pro-max: Minimalism & Swiss Style for productivity tools).
-- Primary colour: teal-700 (`oklch(0.511 0.096 186.391)`) in light mode, teal-400 in dark mode; neutrals from shadcn.
-- Font: the owner will supply it; it must cover Vietnamese. Geist is a placeholder.
+- Flat light-grey ground (about #e0e1e1), navy ink, royal-blue accent (`oklch(0.42 0.17 264)`). Dark mode follows the OS: deep navy surfaces, light-blue accent. Small radii (0.5rem), no heavy shadows.
+- Font: JetBrains Mono (OFL, covers Vietnamese) for all text, loaded from `src/app/fonts/`. User content (project names, messages) always stays mono.
+- Display font slot: `--font-display` and the `display-title` class, for fixed English labels and page titles (uppercase). Today it is JetBrains Mono. The owner's Nothing 5x7 dot-matrix font is NOT used: its licence (section 2.5) forbids serving it as a web font, and it has none of the 74 Vietnamese accented letters. The `assets/` folder is git-ignored so it can't be committed by accident. To use a dot-matrix face: get a web licence, or pick an OFL one, then set `--font-display`.
+- Floating translucent pill nav (`REMSTUDIO` wordmark, Projects, Users for Admins, Sign out), a menu below 640px. The sign-in page has the blue blob gradient hero.
 - Linked cards lift 2px on mouse hover and press on touch; 44px touch targets on phones; inputs 16px on phones (no iOS zoom).
 
 ## Later

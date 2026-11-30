@@ -12,14 +12,21 @@ export default async function SignInPage({
 }) {
   const { error } = await searchParams;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Sign in to REManagement</h1>
-      {error && ERRORS[error] && (
-        <p role="alert" className="text-sm text-destructive">
-          {ERRORS[error]}
-        </p>
-      )}
-      <SignInForm />
-    </main>
+    <div className="hero-gradient min-h-dvh">
+      <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
+        <p className="display-title text-sm text-white/80">REMSTUDIO</p>
+        <h1 className="display-title text-3xl font-semibold text-white">
+          Sign in
+        </h1>
+        <div className="flex flex-col gap-4 rounded-lg border bg-card p-5 text-card-foreground">
+          {error && ERRORS[error] && (
+            <p role="alert" className="text-sm text-destructive">
+              {ERRORS[error]}
+            </p>
+          )}
+          <SignInForm />
+        </div>
+      </main>
+    </div>
   );
 }

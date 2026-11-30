@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardDescription,
@@ -8,7 +8,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
-import { signOut } from "@/server/auth/sign-out";
 import { listProjects } from "@/server/projects/queries";
 
 const TAP = "max-sm:h-11 max-sm:px-4"; // 44px touch targets on phones
@@ -21,7 +20,9 @@ export default async function Home() {
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold sm:text-3xl">Projects</h1>
+          <h1 className="display-title text-2xl font-semibold sm:text-3xl">
+            Projects
+          </h1>
           <p
             title={user.email}
             className="mt-1 truncate text-sm leading-relaxed text-muted-foreground"
@@ -30,23 +31,6 @@ export default async function Home() {
           </p>
         </div>
         <div className="flex gap-2">
-          {user.role === "admin" && (
-            <Link
-              href="/admin/users"
-              className={buttonVariants({
-                variant: "ghost",
-                size: "lg",
-                className: TAP,
-              })}
-            >
-              Users
-            </Link>
-          )}
-          <form action={signOut}>
-            <Button type="submit" variant="ghost" size="lg" className={TAP}>
-              Sign out
-            </Button>
-          </form>
           <Link
             href="/projects/new"
             className={buttonVariants({ size: "lg", className: TAP })}
