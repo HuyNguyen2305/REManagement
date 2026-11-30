@@ -25,11 +25,10 @@ export function AppNav({
         <NavSearch projects={projects} />
         <div className="justify-self-end">
           <Popover
-            label="Notifications"
+            label="Notification"
             trigger={
               <>
-                <span className="text-sm font-semibold">Notifications</span>
-                <span aria-hidden className="size-2 rounded-full bg-primary" />
+                <span className="text-sm font-semibold">Notification</span>
               </>
             }
             triggerClassName="rounded-lg bg-primary/15 px-3 transition-[background-color,scale] duration-150 ease-out hover:bg-primary/25 active:scale-[0.97] motion-reduce:transition-none"
