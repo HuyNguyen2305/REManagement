@@ -16,7 +16,8 @@ A review covers all changes since the previous review:
 - [x] Project setup (CLAUDE.md, vault notes, .gitignore, ESLint + Prettier, CI)
 - UI overhaul + blank projects with customisable tools (paper nav, Add a tool, Customize tools page, day-grouped Latest activity, migration 0002 applied to the test DB) built on `claude/ui-overhaul`, stacked on step 6: home 3-column, project overview, nav search, avatars. Supabase test DB is connected, migrated, first Admin set (2026-11-30). Not seen on screen yet (screenshots froze): check home, project page and phone width by eye.
 - Steps 4 and 5 are on their own branches (PRs pending). Step 6 built on `claude/step-6-shell`, stacked on step 5. Next: Review 2 (steps 4-6), then step 7
-- Steps since last review: 0 of 3 (Review 2 done 2026-11-30; next review after step 9)
+- Step 7 built on `claude/step-7-r2` (PR pending), now on Supabase Storage (R2 dropped: needs a card). Bucket `files` created; live round trip passes. Next: step 8
+- Steps since last review: 1 of 3 (Review 2 done 2026-11-30; next review after step 9)
 - Step 6 not looked at signed in (no keys): only the sign-in page was checked on screen, desktop in dark mode. Phone width, the nav pill, light mode and break-ui worst-case data (Vietnamese names, long emails) still need a look once keys are in. Run `npm run db:migrate` for `0001_unaccent`.
 - Step 5 not tried on real data (no keys). Needs `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`. Check: invite a new email, copy the link, open it signed out, join, get the sign-in email; reuse the link and see "already used"; as Admin, deactivate and reactivate a user. break-ui worst-case pass on the invite form, accept page and users list not run yet.
 - Step 4 not tried on real data yet (no keys). When keys are in: create a project, check it shows on home and opens, check a non-member gets "Not found", check one Activity row was written.
@@ -46,7 +47,7 @@ Tick a step when its PR is merged. Each step is one PR.
 
 ### Phase 2: Files
 
-7. [ ] R2: bucket, CORS, presigned multipart upload signing (browser uploads straight to R2)
+7. [x] Storage: Supabase bucket, signed upload links (browser uploads straight to storage, 50 MB)
 8. [ ] Folders and files: per-project folder tree, upload UI, file records, download
 9. [ ] Versions and trash: upload a new version, version list, 30-day trash for files and folders
 
@@ -84,7 +85,7 @@ Tick a step when its PR is merged. Each step is one PR.
 
 22. [ ] Trash UI for all tools, plus a daily job that purges items older than 30 days
 23. [ ] Polish: mobile layout, dark mode, empty states, Playwright flows for the key paths
-24. [ ] Deploy: Vercel, production env, R2 CORS for the real domain, smoke test
+24. [ ] Deploy: Vercel, production env, smoke test
 
 **→ Review 8 (steps 22–24)**
 

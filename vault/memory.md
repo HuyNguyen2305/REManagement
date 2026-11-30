@@ -24,7 +24,7 @@ A Basecamp-inspired project management app with its own name and look. Target: t
 
 ## Phase 1 tools
 
-- **Files** (most used): per-project folders, uploads to R2, versions, comments, image and PDF previews.
+- **Files** (most used): per-project folders, uploads to Supabase Storage, versions, comments, image and PDF previews.
 - **To-dos**: multiple assignees, due date, notes, comments, open or done. No columns, no subtasks.
 - **Message board**: title + rich text + comments. Authors edit their own posts; Admins edit any.
 - **Schedule**: events and to-do due dates on one calendar.
@@ -34,9 +34,9 @@ Across tools: 30-day trash; in-app notifications (email later). Group chat comes
 
 ## Stack
 
-Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgres + Auth (magic links), Drizzle ORM, Tiptap, Cloudflare R2, Vercel, Vitest + Playwright, ESLint + Prettier.
+Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgres + Auth (magic links), Drizzle ORM, Tiptap, Supabase Storage, Vercel, Vitest + Playwright, ESLint + Prettier.
 
-- Files go to Cloudflare R2 with presigned multipart uploads straight from the browser, never through a route.
+- Files go to Supabase Storage (private bucket `files`) on signed upload links, straight from the browser, never through a route. Chosen over Cloudflare R2 because R2 needs a credit card; limit is 50 MB per file on the free plan. To lift it: Supabase Pro, or swap `src/lib/storage.ts` for an S3 provider (R2 code is in git history, commit bf053c4).
 - Supabase Storage was rejected: 1 GB free storage and a 50 MB per-file cap are too small for lighting-design files.
 
 ## Customisable tools (after step 6)
@@ -62,6 +62,10 @@ See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, proj
 - Display font: Matrix Sans Print (OFL, round-dot 5x7, covers all Vietnamese letters; woff2 in `src/app/fonts/`) via `--font-display` and the `display-title` class: fixed English labels and page titles only, uppercase, one weight. The `REMSTUDIO` wordmark is a PNG made from the Nothing 5x7 font (`src/assets/wordmark-*.png`, `Wordmark` component): its licence allows images, not serving the font as a web font (section 2.5), and it lacks Vietnamese. Never put the Nothing font in the app. `assets/` (downloads) is git-ignored.
 - Floating translucent pill nav (`REMSTUDIO` wordmark, Projects, Users for Admins, Sign out), a menu below 640px. The sign-in page has the blue blob gradient hero.
 - Linked cards lift 2px on mouse hover and press on touch; 44px touch targets on phones; inputs 16px on phones (no iOS zoom).
+
+## Files storage (step 7)
+
+Browser PUTs the file to a signed Supabase Storage link (private bucket `files`, max 50 MB), from `src/lib/upload-client.ts` (progress, cancel, 3 tries). The link comes from `startUpload` in `src/server/files/uploads.ts`, which checks membership first. Keys are `projects/<projectId>/<random id>`: Supabase rejects non-ASCII keys, so the real (Vietnamese) filename lives in the file record (step 8) and is used for display and as the download name (`cleanFilename`). Download links last 5 minutes (`signDownload`). Abort only accepts keys under that project. Live round trip test: `tests/unit/storage-live.test.ts` (runs when `.env.local` has the Supabase keys). File records, folders and download actions come in step 8.
 
 ## Known limits
 

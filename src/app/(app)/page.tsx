@@ -21,7 +21,7 @@ import {
 
 const TAP = "max-sm:h-11 max-sm:px-4"; // 44px touch targets on phones
 
-// Basecamp-style home: pill buttons on the left, one tall notebook panel of project cards in the middle, recent activity on the right.
+// Basecamp-style home: pill buttons on the left, one tall notebook panel of project cards in the middle, recent activity on the right. Side columns are equal so the panel stays centred.
 export default async function Home() {
   const user = await getCurrentUser();
   const projects = await listProjects(user);
@@ -32,7 +32,7 @@ export default async function Home() {
 
   return (
     <main className="mx-auto w-full px-4 sm:px-8">
-      <div className="grid gap-x-10 lg:grid-cols-[16rem_460px_22rem] lg:justify-center">
+      <div className="grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_460px_minmax(0,1fr)]">
         <aside className="flex flex-col gap-4 py-8 lg:items-end">
           <h1 className="display-title text-lg lg:text-right">Projects</h1>
           <div className="flex flex-wrap gap-2 lg:flex-col lg:items-end">
@@ -95,7 +95,10 @@ export default async function Home() {
           </section>
         </Workspace>
 
-        <section aria-labelledby="recent" className="min-w-0 py-8">
+        <section
+          aria-labelledby="recent"
+          className="min-w-0 max-w-[22rem] py-8"
+        >
           <h2 id="recent" className="display-title mb-3 text-sm">
             Recent activity
           </h2>
