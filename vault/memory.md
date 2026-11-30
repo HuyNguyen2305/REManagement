@@ -43,6 +43,10 @@ Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgr
 
 A new project is blank. Members (or Admins) turn tools on and off: the `+ Add a tool` tile on the project page, or `Customize tools` in the project's `…` menu (`/projects/[id]/tools`, On/Off switches). Stored in `projects.tools` (ids from `src/lib/tools.ts`: files, todos, messages, schedule; migration 0002). Latest activity is always shown. Turning a tool off must never delete its data. All dates show in Asia/Ho_Chi_Minh (`src/lib/format.ts`). Nav and floating panels use the `paper` colour (same in light and dark). Layout copies Basecamp: no top bar (wordmark far left, project search centre, Pings far right, all floating on the ground, like Basecamp), fixed bottom bar (account menu at the left: name, hue slider, Sign out; the rest empty for now), and one full-height flat `Workspace` panel (notebook grid, dark-on-paper colours inside) between them. Panel top row (`PanelBar`) holds Invite people left and the `…` menu right. The `+` add-tool tile sits beside the last tool card on the same row. Keep UI text minimal: titles and icons, no explanatory sentences.
 
+## Proportions (measured in Basecamp at 1920px wide)
+
+Project panel ~1088px (`max-w-[68rem]`), content inset 40px; title 36px; tool headings 18px; Latest activity 28px; tool cards 325px square, 16px gaps; `+` tile 40px; search 300x40. Home: left column 16rem, panel 460px with one project card per row (~173px tall, 20px titles), right column 22rem; 40px gaps.
+
 ## Layout (from Basecamp, UI overhaul after step 6)
 
 See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, project cards (with member avatars) middle, recent activity right. Project page: title, description, collapsible people + invite panel, tool cards grid, latest activity (real Activity rows). Nav pill has a project search (accent-insensitive, in the browser for now). Shared pieces: `Avatar`, `AvatarStack`, `ListRow`, `EmptyState`, `ActivityList`.

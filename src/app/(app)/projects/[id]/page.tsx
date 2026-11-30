@@ -33,7 +33,7 @@ export default async function ProjectPage({
   const latest = activity[0];
 
   return (
-    <main className="mx-auto w-full max-w-6xl">
+    <main className="mx-auto w-full max-w-[68rem]">
       <Workspace>
         <PanelBar>
           <Popover
@@ -83,8 +83,8 @@ export default async function ProjectPage({
           <ProjectMenu projectId={project.id} />
         </PanelBar>
 
-        <header className="mt-10 max-w-3xl">
-          <h1 className="text-4xl leading-tight font-bold break-words sm:text-5xl">
+        <header className="mt-8 max-w-3xl">
+          <h1 className="text-3xl leading-tight font-semibold break-words sm:text-4xl">
             {project.name}
           </h1>
           {project.description && (
@@ -113,17 +113,16 @@ export default async function ProjectPage({
         </header>
 
         <section aria-label="Tools" className="mt-10">
-          <ul className="flex flex-wrap items-start gap-6">
+          <ul className="flex flex-wrap items-start gap-4">
             {enabled.map((t) => (
-              <li key={t.id} className="w-full sm:w-96">
-                <h2 className="display-title mb-2 flex items-center gap-2 text-lg text-primary">
-                  <ToolIcon id={t.id} className="size-5" />
+              <li key={t.id} className="w-full sm:w-[325px]">
+                <h2 className="display-title mb-2 text-lg text-primary">
                   {t.name}
                 </h2>
                 {/* Faint skeleton until the tool is built (later steps fill it with a live preview). */}
                 <div
                   aria-hidden
-                  className="flex min-h-80 flex-col gap-5 rounded-xl border bg-card p-6"
+                  className="flex min-h-[325px] flex-col gap-5 rounded-xl border bg-card p-6"
                 >
                   <div className="flex items-center gap-3">
                     <div className="size-8 shrink-0 rounded-full bg-muted" />
@@ -143,11 +142,11 @@ export default async function ProjectPage({
               </li>
             ))}
             {available.length > 0 && (
-              <li className="sm:mt-10">
+              <li className="sm:mt-8">
                 <Popover
                   label="Add a tool"
                   trigger={<Plus aria-hidden className="size-6" />}
-                  triggerClassName="size-12 justify-center rounded-lg border border-dashed border-foreground/50 text-foreground/70 transition-[background-color,scale] duration-150 ease-out hover:bg-muted active:scale-95 motion-reduce:transition-none"
+                  triggerClassName="size-10 justify-center rounded-lg border border-dashed border-foreground/50 text-foreground/70 transition-[background-color,scale] duration-150 ease-out hover:bg-muted active:scale-95 motion-reduce:transition-none"
                   panelClassName="left-0 w-[min(20rem,calc(100vw-2rem))] p-1"
                 >
                   <ul>
@@ -180,8 +179,8 @@ export default async function ProjectPage({
           </ul>
         </section>
 
-        <section aria-labelledby="latest" className="mt-12 scroll-mt-20">
-          <h2 id="latest" className="display-title mb-4 text-lg">
+        <section aria-labelledby="latest" className="mt-14 scroll-mt-20">
+          <h2 id="latest" className="display-title mb-6 text-[28px] leading-8">
             Latest activity
           </h2>
           {activity.length === 0 ? (

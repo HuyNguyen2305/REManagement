@@ -31,12 +31,10 @@ export default async function Home() {
   ]);
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 sm:px-8">
-      <div className="grid gap-x-8 lg:grid-cols-[13rem_minmax(0,1fr)_19rem]">
+    <main className="mx-auto w-full px-4 sm:px-8">
+      <div className="grid gap-x-10 lg:grid-cols-[16rem_460px_22rem] lg:justify-center">
         <aside className="flex flex-col gap-4 py-8 lg:items-end">
-          <h1 className="display-title text-2xl sm:text-3xl lg:text-right">
-            Projects
-          </h1>
+          <h1 className="display-title text-lg lg:text-right">Projects</h1>
           <div className="flex flex-wrap gap-2 lg:flex-col lg:items-end">
             <Link
               href="/projects/new"
@@ -61,12 +59,12 @@ export default async function Home() {
           </div>
         </aside>
 
-        <Workspace className="min-w-0 pt-6 sm:px-6">
+        <Workspace className="min-w-0 px-3 pt-4 sm:px-3">
           <section aria-label="Projects">
             {projects.length === 0 ? (
               <EmptyState title="No projects yet" />
             ) : (
-              <ul className="grid grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] gap-4">
+              <ul className="flex flex-col gap-2">
                 {projects.map((p) => (
                   <li key={p.id} className="min-w-0">
                     <Link
@@ -74,9 +72,9 @@ export default async function Home() {
                       className="group block h-full rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       {/* Lift on mouse hover (Tailwind gates hover: to real hover devices), press on touch. */}
-                      <Card className="h-full transition-[translate,scale,background-color] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:bg-muted group-active:scale-[0.98] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+                      <Card className="h-full min-h-[173px] justify-between transition-[translate,scale,background-color] duration-200 ease-out group-hover:-translate-y-0.5 group-hover:bg-muted group-active:scale-[0.98] motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
                         <CardHeader>
-                          <CardTitle className="break-words">
+                          <CardTitle className="text-xl font-semibold break-words">
                             {p.name}
                           </CardTitle>
                           {p.description && (
@@ -85,7 +83,7 @@ export default async function Home() {
                             </CardDescription>
                           )}
                         </CardHeader>
-                        <CardFooter>
+                        <CardFooter className="border-t-0 bg-transparent">
                           <AvatarStack people={members.get(p.id) ?? []} />
                         </CardFooter>
                       </Card>

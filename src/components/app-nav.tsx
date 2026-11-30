@@ -15,7 +15,7 @@ export function AppNav({
     <header className="absolute inset-x-0 top-0 z-30 h-14">
       <nav
         aria-label="Main"
-        className="grid h-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 sm:grid-cols-[1fr_minmax(0,24rem)_1fr]"
+        className="grid h-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 px-4 sm:grid-cols-[1fr_minmax(0,300px)_1fr]"
       >
         <Link
           href="/"
