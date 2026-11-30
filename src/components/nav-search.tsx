@@ -50,7 +50,7 @@ export function NavSearch({
           aria-controls={term ? listId : undefined}
           autoComplete="off"
           enterKeyHint="go"
-          className="h-11 w-full rounded-md border border-transparent bg-paper-foreground/5 pr-3 pl-9 text-base text-paper-foreground outline-none placeholder:text-paper-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9 sm:text-sm"
+          className="h-11 w-full rounded-md border border-paper-foreground/20 bg-paper shadow-sm pr-3 pl-9 text-base text-paper-foreground outline-none placeholder:text-paper-foreground/60 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9 sm:text-sm"
         />
         {term && (
           <ul

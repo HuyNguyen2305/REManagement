@@ -1,6 +1,6 @@
-import { Plus } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 import { ActivityTimeline } from "@/components/activity-list";
-import { AvatarStack } from "@/components/avatar";
+import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
 import { ListRow } from "@/components/list-row";
 import { Popover } from "@/components/popover";
@@ -40,11 +40,15 @@ export default async function ProjectPage({
             label="Invite people"
             trigger={
               <>
-                <AvatarStack people={members} max={3} />
-                <span className="text-sm font-semibold">Invite people</span>
+                <span className="flex size-9 items-center justify-center rounded-full border bg-card">
+                  <Users aria-hidden className="size-4" />
+                </span>
+                <span className="rounded-md bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
+                  Invite people
+                </span>
               </>
             }
-            triggerClassName="border-2 border-foreground/70 bg-card px-3 shadow-sm hover:bg-muted"
+            triggerClassName="hover:opacity-80"
             panelClassName="left-0 w-[min(30rem,calc(100vw-2rem))]"
           >
             <ul className="divide-y rounded-xl border">
@@ -79,8 +83,8 @@ export default async function ProjectPage({
           <ProjectMenu projectId={project.id} />
         </PanelBar>
 
-        <header className="mt-8 max-w-2xl">
-          <h1 className="text-3xl leading-snug font-semibold break-words sm:text-5xl">
+        <header className="mt-10 max-w-2xl">
+          <h1 className="text-4xl leading-tight font-bold break-words sm:text-5xl">
             {project.name}
           </h1>
           {project.description && (
@@ -89,13 +93,19 @@ export default async function ProjectPage({
             </p>
           )}
           {latest && (
-            <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm">
+              <Avatar
+                name={latest.actorName}
+                className="size-6 text-[0.6rem]"
+              />
               <span className="break-words">
-                {latest.actorName} active recently, latest{" "}
-                {formatShortDate(latest.createdAt)}
+                active recently, latest {formatShortDate(latest.createdAt)}
               </span>
               <span aria-hidden>·</span>
-              <a href="#latest" className="underline underline-offset-2">
+              <a
+                href="#latest"
+                className="text-primary underline underline-offset-2"
+              >
                 View activity
               </a>
             </p>
@@ -106,27 +116,38 @@ export default async function ProjectPage({
           <ul className="flex flex-wrap items-start gap-6">
             {enabled.map((t) => (
               <li key={t.id} className="w-full sm:w-64">
-                <h2 className="display-title mb-2 flex items-center gap-2 text-sm text-primary">
-                  <ToolIcon id={t.id} className="size-4" />
+                <h2 className="display-title mb-2 flex items-center gap-2 text-lg text-primary">
+                  <ToolIcon id={t.id} className="size-5" />
                   {t.name}
                 </h2>
-                {/* Placeholder until the tool is built (later steps fill it with a live preview). */}
+                {/* Faint skeleton until the tool is built (later steps fill it with a live preview). */}
                 <div
                   aria-hidden
-                  className="flex min-h-40 flex-col gap-3 rounded-xl border bg-card p-4"
+                  className="flex min-h-60 flex-col gap-4 rounded-xl border bg-card p-5"
                 >
-                  <div className="h-3 w-3/4 rounded bg-muted" />
-                  <div className="h-3 w-full rounded bg-muted" />
-                  <div className="h-3 w-1/2 rounded bg-muted" />
+                  <div className="flex items-center gap-3">
+                    <div className="size-8 shrink-0 rounded-full bg-muted" />
+                    <div className="h-3 flex-1 rounded-full bg-muted" />
+                  </div>
+                  <div className="h-3 w-full rounded-full bg-muted" />
+                  <div className="h-3 w-2/3 rounded-full bg-muted" />
+                  <div className="mt-2 flex items-center gap-3">
+                    <div className="size-8 shrink-0 rounded-full bg-muted" />
+                    <div className="h-3 w-1/2 rounded-full bg-muted" />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="size-8 shrink-0 rounded-full bg-muted" />
+                    <div className="h-3 w-2/3 rounded-full bg-muted" />
+                  </div>
                 </div>
               </li>
             ))}
             {available.length > 0 && (
-              <li className="sm:mt-8">
+              <li className="sm:mt-10">
                 <Popover
                   label="Add a tool"
                   trigger={<Plus aria-hidden className="size-6" />}
-                  triggerClassName="size-12 justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-[background-color,scale] duration-150 ease-out hover:bg-primary/90 active:scale-95 motion-reduce:transition-none"
+                  triggerClassName="size-12 justify-center rounded-lg border border-dashed border-foreground/50 text-foreground/70 transition-[background-color,scale] duration-150 ease-out hover:bg-muted active:scale-95 motion-reduce:transition-none"
                   panelClassName="left-0 w-[min(20rem,calc(100vw-2rem))] p-1"
                 >
                   <ul>

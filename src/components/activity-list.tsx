@@ -14,29 +14,41 @@ type Item = {
   projectName: string;
 };
 
-// Compact feed for the home page: newest first, with the project name on each row.
+// Home page feed on the ground, like Basecamp's "Most recent activity": icon, date, small avatar, sentence, project.
 export function ActivityList({ items }: { items: Item[] }) {
   return (
-    <ul className="divide-y rounded-xl border">
-      {items.map((a) => (
-        <li key={a.id} className="px-4 py-3 text-sm leading-relaxed">
-          <p className="break-words">
-            <span className="font-medium">{a.actorName}</span> {a.summary}
-          </p>
-          <p className="mt-0.5 flex min-w-0 gap-2 text-xs text-muted-foreground">
-            <time dateTime={a.createdAt.toISOString()} className="shrink-0">
-              {formatShortDate(a.createdAt)}
-            </time>
-            <Link
-              href={`/projects/${a.projectId}`}
-              title={a.projectName}
-              className="truncate underline-offset-2 hover:underline"
+    <ul className="relative flex flex-col gap-4 before:absolute before:top-3 before:bottom-3 before:left-2.5 before:w-px before:bg-foreground/20">
+      {items.map((a) => {
+        const { icon: Icon, color } = KIND[a.verb] ?? OTHER;
+        return (
+          <li key={a.id} className="relative flex gap-3 text-sm leading-snug">
+            <span
+              className="z-10 mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-white"
+              style={{ backgroundColor: color }}
             >
-              {a.projectName}
-            </Link>
-          </p>
-        </li>
-      ))}
+              <Icon aria-hidden className="size-3" />
+            </span>
+            <div className="min-w-0">
+              <time
+                dateTime={a.createdAt.toISOString()}
+                className="text-xs text-muted-foreground"
+              >
+                {formatShortDate(a.createdAt)}
+              </time>
+              <p className="break-words">
+                <span className="font-semibold">{a.actorName}</span> {a.summary}{" "}
+                <Link
+                  href={`/projects/${a.projectId}`}
+                  title={a.projectName}
+                  className="font-semibold text-primary underline underline-offset-2"
+                >
+                  {a.projectName}
+                </Link>
+              </p>
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

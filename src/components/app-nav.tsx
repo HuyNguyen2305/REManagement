@@ -2,17 +2,17 @@ import Link from "next/link";
 import { NavSearch } from "./nav-search";
 import { Wordmark } from "./wordmark";
 
-// Flat paper bar across the top: wordmark left, project search in the middle. Links live in the bottom bar.
+// No bar, like Basecamp: wordmark and project search float on the page ground. Links live in the bottom bar.
 export function AppNav({
   projects,
 }: {
   projects: { id: string; name: string }[];
 }) {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-paper-foreground/15 bg-paper pt-[env(safe-area-inset-top)] text-paper-foreground">
+    <header className="absolute inset-x-0 top-0 z-30 h-14">
       <nav
         aria-label="Main"
-        className="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-8"
+        className="mx-auto flex h-full max-w-6xl items-center gap-3 px-4 sm:gap-6 sm:px-8"
       >
         <Link
           href="/"
@@ -22,7 +22,7 @@ export function AppNav({
         </Link>
         <NavSearch
           projects={projects}
-          className="min-w-0 flex-1 sm:mx-auto sm:max-w-md"
+          className="min-w-0 flex-1 sm:mx-auto sm:max-w-sm"
         />
       </nav>
     </header>
