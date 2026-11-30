@@ -29,7 +29,7 @@ export function HueSlider({ initial }: { initial: number }) {
       onChange={(e) => preview(Number(e.target.value))}
       onPointerUp={(e) => save(Number(e.currentTarget.value))}
       onKeyUp={(e) => save(Number(e.currentTarget.value))}
-      className="hue-slider h-11 w-full cursor-pointer"
+      className="hue-slider h-10 min-w-0 flex-1 cursor-pointer"
     />
   );
 }

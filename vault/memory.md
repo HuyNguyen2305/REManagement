@@ -47,6 +47,10 @@ A new project is blank. Members (or Admins) turn tools on and off: the `+ Add a 
 
 Project panel ~1088px (`max-w-[68rem]`), content inset 40px; title 36px; tool headings 18px; Latest activity 28px; tool cards 325px square, 16px gaps; `+` tile 40px; search 300x40. Home: left column 16rem, panel 460px with one project card per row (~173px tall, 20px titles), right column 22rem; 40px gaps.
 
+## Footer, account menu and + tile (measured in Basecamp)
+
+Bottom bar 48px tall, avatar 32px at 10px from the left; the avatar opens a plain menu above it (270px wide, icon + label rows). Ours: background-colour slider and Log out. The `+` tile is 48x48, dashed, radius 8, level with the cards' top edge (it uses the same heading-height spacer as the tool columns).
+
 ## Layout (from Basecamp, UI overhaul after step 6)
 
 See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, project cards (with member avatars) middle, recent activity right. Project page: title, description, collapsible people + invite panel, tool cards grid, latest activity (real Activity rows). Nav pill has a project search (accent-insensitive, in the browser for now). Shared pieces: `Avatar`, `AvatarStack`, `ListRow`, `EmptyState`, `ActivityList`.

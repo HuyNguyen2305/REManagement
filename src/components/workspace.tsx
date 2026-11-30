@@ -12,7 +12,7 @@ export function Workspace({
   return (
     <div
       className={cn(
-        "workspace min-h-[calc(100dvh-3.5rem)] rounded-t-xl border-x border-paper-foreground/10 px-4 pb-20 shadow-[0_0_48px_rgb(0_0_0/0.14)] sm:px-10",
+        "workspace min-h-[calc(100dvh-3.5rem)] rounded-t-xl border-x border-paper-foreground/10 px-4 pb-16 shadow-[0_0_48px_rgb(0_0_0/0.14)] sm:px-10",
         className,
       )}
     >

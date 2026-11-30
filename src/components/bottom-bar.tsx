@@ -1,33 +1,34 @@
-import { LogOut } from "lucide-react";
+import { LogOut, Palette } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { HueSlider } from "@/components/hue-slider";
 import { Popover } from "@/components/popover";
 import { signOut } from "@/server/auth/sign-out";
 
-// Fixed bar along the bottom, like Basecamp's. The account menu sits at the left (settings, sign out); the centre stays empty until My Tasks and the like exist.
+const ROW =
+  "flex min-h-10 w-full items-center gap-3 rounded-md px-2 text-left text-sm outline-none";
+
+// Fixed 48px bar along the bottom, like Basecamp's. The avatar at the left opens the account menu (background colour, log out); the rest stays empty until My Tasks and the like exist.
 export function BottomBar({ name, hue }: { name: string; hue: number }) {
   return (
-    <footer className="fixed inset-x-0 bottom-0 z-40 h-14 border-t border-paper-foreground/15 bg-paper pb-[env(safe-area-inset-bottom)] text-paper-foreground">
-      <div className="flex h-full items-center px-4">
+    <footer className="fixed inset-x-0 bottom-0 z-40 h-12 border-t border-paper-foreground/20 bg-paper pb-[env(safe-area-inset-bottom)] text-paper-foreground">
+      <div className="flex h-full items-center px-2.5">
         <Popover
           label={`Account: ${name}`}
           trigger={<Avatar name={name} className="size-8" />}
-          triggerClassName="min-w-11 justify-center rounded-full hover:opacity-80"
-          panelClassName="bottom-full left-0 mt-0 mb-2 w-[min(18rem,calc(100vw-2rem))] p-3"
+          triggerClassName="min-h-8 rounded-full hover:opacity-80"
+          panelClassName="bottom-full -left-1 mt-0 mb-3 w-[270px] p-2"
         >
-          <p title={name} className="truncate px-1 font-semibold">
-            {name}
-          </p>
-          <div className="mt-2 px-1">
+          <div className={ROW}>
+            <Palette aria-hidden className="size-4 shrink-0" />
             <HueSlider initial={hue} />
           </div>
-          <form action={signOut} className="mt-1">
+          <form action={signOut}>
             <button
               type="submit"
-              className="flex min-h-11 w-full items-center gap-2 rounded-md px-1 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+              className={`${ROW} font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50`}
             >
-              <LogOut aria-hidden className="size-4" />
-              Sign out
+              <LogOut aria-hidden className="size-4 shrink-0" />
+              Log out
             </button>
           </form>
         </Popover>

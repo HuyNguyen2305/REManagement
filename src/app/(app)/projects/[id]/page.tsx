@@ -142,11 +142,13 @@ export default async function ProjectPage({
               </li>
             ))}
             {available.length > 0 && (
-              <li className="sm:mt-8">
+              <li className="w-full sm:w-auto">
+                {/* Same heading height as the tool columns, so the tile starts level with the cards. */}
+                <div aria-hidden className="mb-2 hidden h-7 sm:block" />
                 <Popover
                   label="Add a tool"
                   trigger={<Plus aria-hidden className="size-6" />}
-                  triggerClassName="size-10 justify-center rounded-lg border border-dashed border-foreground/50 text-foreground/70 transition-[background-color,scale] duration-150 ease-out hover:bg-muted active:scale-95 motion-reduce:transition-none"
+                  triggerClassName="size-12 justify-center rounded-lg border border-dashed border-foreground/50 text-foreground/70 transition-[background-color,scale] duration-150 ease-out hover:bg-muted active:scale-95 motion-reduce:transition-none"
                   panelClassName="left-0 w-[min(20rem,calc(100vw-2rem))] p-1"
                 >
                   <ul>
