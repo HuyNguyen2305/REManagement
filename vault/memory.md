@@ -24,7 +24,7 @@ A Basecamp-inspired project management app with its own name and look. Target: t
 
 ## Phase 1 tools
 
-- **Files** (most used): per-project folders, uploads to R2, versions, comments, image and PDF previews.
+- **Files** (most used): per-project folders, uploads to Supabase Storage, versions, comments, image and PDF previews.
 - **To-dos**: multiple assignees, due date, notes, comments, open or done. No columns, no subtasks.
 - **Message board**: title + rich text + comments. Authors edit their own posts; Admins edit any.
 - **Schedule**: events and to-do due dates on one calendar.
@@ -34,9 +34,9 @@ Across tools: 30-day trash; in-app notifications (email later). Group chat comes
 
 ## Stack
 
-Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgres + Auth (magic links), Drizzle ORM, Tiptap, Cloudflare R2, Vercel, Vitest + Playwright, ESLint + Prettier.
+Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgres + Auth (magic links), Drizzle ORM, Tiptap, Supabase Storage, Vercel, Vitest + Playwright, ESLint + Prettier.
 
-- Files go to Cloudflare R2 with presigned multipart uploads straight from the browser, never through a route.
+- Files go to Supabase Storage (private bucket `files`) on signed upload links, straight from the browser, never through a route. Chosen over Cloudflare R2 because R2 needs a credit card; limit is 50 MB per file on the free plan. To lift it: Supabase Pro, or swap `src/lib/storage.ts` for an S3 provider (R2 code is in git history, commit bf053c4).
 - Supabase Storage was rejected: 1 GB free storage and a 50 MB per-file cap are too small for lighting-design files.
 
 ## Customisable tools (after step 6)
@@ -65,7 +65,7 @@ See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, proj
 
 ## Files storage (step 7)
 
-Browser uploads straight to Cloudflare R2 in 16 MB parts (max 5 GB), four at a time, on links signed by `src/server/files/uploads.ts` (checks membership first). Keys: `projects/<projectId>/<random id>/<clean filename>`; complete and abort only accept keys under that project. Download links last 5 minutes. R2 env: `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`. The bucket's CORS rule is in `vault/r2-cors.json` (must expose `ETag`; add the production domain in step 24). The browser side is `src/lib/upload-client.ts` (used by step 8's upload screen). File records, folders and download actions come in step 8.
+Browser PUTs the file to a signed Supabase Storage link (private bucket `files`, max 50 MB), from `src/lib/upload-client.ts` (progress, cancel, 3 tries). The link comes from `startUpload` in `src/server/files/uploads.ts`, which checks membership first. Keys are `projects/<projectId>/<random id>`: Supabase rejects non-ASCII keys, so the real (Vietnamese) filename lives in the file record (step 8) and is used for display and as the download name (`cleanFilename`). Download links last 5 minutes (`signDownload`). Abort only accepts keys under that project. Live round trip test: `tests/unit/storage-live.test.ts` (runs when `.env.local` has the Supabase keys). File records, folders and download actions come in step 8.
 
 ## Known limits
 

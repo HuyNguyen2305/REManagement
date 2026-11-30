@@ -2,9 +2,6 @@ import { expect, test } from "vitest";
 import {
   cleanFilename,
   keyBelongsToProject,
-  MAX_FILE_SIZE,
-  PART_SIZE,
-  splitParts,
   uploadKey,
 } from "@/lib/upload-keys";
 
@@ -29,22 +26,9 @@ test("a very long name is shortened but keeps its extension", () => {
   expect(name.endsWith(".dwg")).toBe(true);
 });
 
-test("parts: 40 MB is three parts, the last one shorter", () => {
-  const size = 40 * 1024 * 1024;
-  const parts = splitParts(size);
-  expect(parts).toHaveLength(3);
-  expect(parts[0]).toEqual({ start: 0, end: PART_SIZE });
-  expect(parts[2]).toEqual({ start: 2 * PART_SIZE, end: size });
-});
-
-test("parts: tiny files are one part; the biggest file fits R2's 10,000 part limit", () => {
-  expect(splitParts(1)).toEqual([{ start: 0, end: 1 }]);
-  expect(splitParts(MAX_FILE_SIZE).length).toBeLessThanOrEqual(10_000);
-});
-
 test("keys live under their project and only that project", () => {
-  const key = uploadKey(P, "abc", "plan.pdf");
-  expect(key).toBe(`projects/${P}/abc/plan.pdf`);
+  const key = uploadKey(P, "abc");
+  expect(key).toBe(`projects/${P}/abc`);
   expect(keyBelongsToProject(key, P)).toBe(true);
   expect(keyBelongsToProject(key, "22222222-2222-4222-8222-222222222222")).toBe(
     false,
