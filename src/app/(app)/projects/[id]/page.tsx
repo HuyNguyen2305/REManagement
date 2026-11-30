@@ -1,0 +1,197 @@
+import { Plus, Users } from "lucide-react";
+import { ActivityTimeline } from "@/components/activity-list";
+import { Avatar } from "@/components/avatar";
+import { EmptyState } from "@/components/empty-state";
+import { ListRow } from "@/components/list-row";
+import { Popover } from "@/components/popover";
+import { ProjectMenu } from "@/components/project-menu";
+import { ToolIcon } from "@/components/tool-icon";
+import { PanelBar, Workspace } from "@/components/workspace";
+import { formatShortDate } from "@/lib/format";
+import { TOOLS, toolById } from "@/lib/tools";
+import { requireMember } from "@/server/access";
+import { listPendingInvites } from "@/server/invites/queries";
+import { listActivity, listMembers } from "@/server/projects/queries";
+import { setProjectTool } from "@/server/projects/tools";
+import { InviteForm } from "./invite-form";
+
+// Basecamp-style project home on the notebook panel: a blank page you build up. Tools you turn on appear as cards, the "+" sits beside the last one.
+export default async function ProjectPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const { user, project } = await requireMember(id);
+  const [members, pending, activity] = await Promise.all([
+    listMembers(project.id),
+    listPendingInvites(project.id),
+    listActivity(user, { projectId: project.id, limit: 40 }),
+  ]);
+  const enabled = project.tools.flatMap((t) => toolById(t) ?? []);
+  const available = TOOLS.filter((t) => !project.tools.includes(t.id));
+  const latest = activity[0];
+
+  return (
+    <main className="mx-auto w-full max-w-[68rem]">
+      <Workspace>
+        <PanelBar>
+          <Popover
+            label="Invite people"
+            trigger={
+              <>
+                <span className="flex size-9 items-center justify-center rounded-full border bg-card">
+                  <Users aria-hidden className="size-4" />
+                </span>
+                <span className="rounded-md bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
+                  Invite people
+                </span>
+              </>
+            }
+            triggerClassName="hover:opacity-80"
+            panelClassName="left-0 w-[min(30rem,calc(100vw-2rem))]"
+          >
+            <ul className="divide-y rounded-xl border">
+              {members.map((m) => (
+                <ListRow
+                  key={m.id}
+                  name={m.name}
+                  title={m.name}
+                  subtitle={m.email}
+                />
+              ))}
+            </ul>
+            {pending.length > 0 && (
+              <>
+                <h2 className="mt-4 text-sm font-medium text-muted-foreground">
+                  Invited, not joined yet
+                </h2>
+                <ul className="mt-2 divide-y rounded-xl border">
+                  {pending.map((i) => (
+                    <ListRow
+                      key={i.id}
+                      name={i.email}
+                      title={i.email}
+                      subtitle={`Link expires ${formatShortDate(i.expiresAt)}`}
+                    />
+                  ))}
+                </ul>
+              </>
+            )}
+            <InviteForm projectId={project.id} />
+          </Popover>
+          <ProjectMenu projectId={project.id} />
+        </PanelBar>
+
+        <header className="mt-8 max-w-3xl">
+          <h1 className="text-3xl leading-tight font-semibold break-words sm:text-4xl">
+            {project.name}
+          </h1>
+          {project.description && (
+            <p className="mt-2 whitespace-pre-line break-words text-muted-foreground">
+              {project.description}
+            </p>
+          )}
+          {latest && (
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm">
+              <Avatar
+                name={latest.actorName}
+                className="size-6 text-[0.6rem]"
+              />
+              <span className="break-words">
+                active recently, latest {formatShortDate(latest.createdAt)}
+              </span>
+              <span aria-hidden>·</span>
+              <a
+                href="#latest"
+                className="text-primary underline underline-offset-2"
+              >
+                View activity
+              </a>
+            </p>
+          )}
+        </header>
+
+        <section aria-label="Tools" className="mt-10">
+          <ul className="flex flex-wrap items-start gap-4">
+            {enabled.map((t) => (
+              <li key={t.id} className="w-full sm:w-[325px]">
+                <h2 className="display-title mb-2 text-lg text-primary">
+                  {t.name}
+                </h2>
+                {/* Faint skeleton until the tool is built (later steps fill it with a live preview). */}
+                <div
+                  aria-hidden
+                  className="flex min-h-[325px] flex-col gap-5 rounded-xl border bg-card p-6"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="size-8 shrink-0 rounded-full bg-muted" />
+                    <div className="h-3 flex-1 rounded-full bg-muted" />
+                  </div>
+                  <div className="h-3 w-full rounded-full bg-muted" />
+                  <div className="h-3 w-2/3 rounded-full bg-muted" />
+                  <div className="mt-2 flex items-center gap-3">
+                    <div className="size-8 shrink-0 rounded-full bg-muted" />
+                    <div className="h-3 w-1/2 rounded-full bg-muted" />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <div className="size-8 shrink-0 rounded-full bg-muted" />
+                    <div className="h-3 w-2/3 rounded-full bg-muted" />
+                  </div>
+                </div>
+              </li>
+            ))}
+            {available.length > 0 && (
+              <li className="w-full sm:w-auto">
+                {/* Same heading height as the tool columns, so the tile starts level with the cards. */}
+                <div aria-hidden className="mb-2 hidden h-7 sm:block" />
+                <Popover
+                  label="Add a tool"
+                  trigger={<Plus aria-hidden className="size-6" />}
+                  triggerClassName="size-12 justify-center rounded-lg border border-dashed border-foreground/50 text-foreground/70 transition-[background-color,scale] duration-150 ease-out hover:bg-muted active:scale-95 motion-reduce:transition-none"
+                  panelClassName="left-0 w-[min(20rem,calc(100vw-2rem))] p-1"
+                >
+                  <ul>
+                    {available.map((t) => (
+                      <li key={t.id}>
+                        <form
+                          action={setProjectTool.bind(
+                            null,
+                            project.id,
+                            t.id,
+                            true,
+                          )}
+                        >
+                          <button
+                            type="submit"
+                            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                          >
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
+                              <ToolIcon id={t.id} className="size-4" />
+                            </span>
+                            <span className="font-medium">{t.name}</span>
+                          </button>
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                </Popover>
+              </li>
+            )}
+          </ul>
+        </section>
+
+        <section aria-labelledby="latest" className="mt-14 scroll-mt-20">
+          <h2 id="latest" className="display-title mb-6 text-[28px] leading-8">
+            Latest activity
+          </h2>
+          {activity.length === 0 ? (
+            <EmptyState title="Nothing yet" />
+          ) : (
+            <ActivityTimeline items={activity} />
+          )}
+        </section>
+      </Workspace>
+    </main>
+  );
+}

@@ -20,6 +20,8 @@ A Basecamp-inspired project management app with its own name and look. Target: t
 - Deactivated users can't sign in, but their content stays.
 - No open sign-up: magic links go only to existing accounts (`shouldCreateUser: false`). New people join by invite (step 5). The first Admin is created by hand: add the user in Supabase Auth, sign in once, then set `role = 'admin'` on their `users` row.
 
+- Invites (step 5): per project, any member or Admin can create one. No email is sent: the inviter copies the link (shown once, works once, expires in 7 days; only its hash is stored). Accepting while signed out creates the Supabase account (service-role key, server only), joins, and emails a magic link. Admins deactivate or reactivate users at `/admin/users`; deactivating doesn't end a live session until the next page load.
+
 ## Phase 1 tools
 
 - **Files** (most used): per-project folders, uploads to R2, versions, comments, image and PDF previews.
@@ -37,14 +39,40 @@ Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgr
 - Files go to Cloudflare R2 with presigned multipart uploads straight from the browser, never through a route.
 - Supabase Storage was rejected: 1 GB free storage and a 50 MB per-file cap are too small for lighting-design files.
 
-## Look (set in step 4 with the installed design skills)
+## Customisable tools (after step 6)
 
-- Style: minimal, functional (ui-ux-pro-max: Minimalism & Swiss Style for productivity tools).
-- Primary colour: teal-700 (`oklch(0.511 0.096 186.391)`) in light mode, teal-400 in dark mode; neutrals from shadcn.
-- Font: the owner will supply it; it must cover Vietnamese. Geist is a placeholder.
+A new project is blank. Members (or Admins) turn tools on and off: the `+ Add a tool` tile on the project page, or `Customize tools` in the project's `…` menu (`/projects/[id]/tools`, On/Off switches). Stored in `projects.tools` (ids from `src/lib/tools.ts`: files, todos, messages, schedule; migration 0002). Latest activity is always shown. Turning a tool off must never delete its data. All dates show in Asia/Ho_Chi_Minh (`src/lib/format.ts`). Nav and floating panels use the `paper` colour (same in light and dark). Layout copies Basecamp: no top bar (wordmark far left, project search centre, Pings far right, all floating on the ground, like Basecamp), fixed bottom bar (account menu at the left: name, hue slider, Sign out; the rest empty for now), and one full-height flat `Workspace` panel (notebook grid, dark-on-paper colours inside) between them. Panel top row (`PanelBar`) holds Invite people left and the `…` menu right. The `+` add-tool tile sits beside the last tool card on the same row. Keep UI text minimal: titles and icons, no explanatory sentences.
+
+## Proportions (measured in Basecamp at 1920px wide)
+
+Project panel ~1088px (`max-w-[68rem]`), content inset 40px; title 36px; tool headings 18px; Latest activity 28px; tool cards 325px square, 16px gaps; `+` tile 40px; search 300x40. Home: left column 16rem, panel 460px with one project card per row (~173px tall, 20px titles), right column 22rem; 40px gaps.
+
+## Footer, account menu and + tile (measured in Basecamp)
+
+Bottom bar 48px tall, avatar 32px at 10px from the left; the avatar opens a plain menu above it (270px wide, icon + label rows). Ours: background-colour slider and Log out. The `+` tile is 48x48, dashed, radius 8, level with the cards' top edge (it uses the same heading-height spacer as the tool columns).
+
+## Layout (from Basecamp, UI overhaul after step 6)
+
+See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, project cards (with member avatars) middle, recent activity right. Project page: title, description, collapsible people + invite panel, tool cards grid, latest activity (real Activity rows). Nav pill has a project search (accent-insensitive, in the browser for now). Shared pieces: `Avatar`, `AvatarStack`, `ListRow`, `EmptyState`, `ActivityList`.
+
+## Look (set in step 6, from the REM Studio site rem-design.co, with the installed design skills)
+
+- Flat light-grey ground (about #e0e1e1), navy ink, royal-blue accent (`oklch(0.42 0.17 264)`). Light mode only (no dark mode). The ground has soft glows from the REM hero in each person's own hue: `users.bg_hue` (0-360, default 264), changed with the rainbow slider in the bottom-left account menu (live preview, saves on release). Pings (top right) are notifications: placeholder until step 21. Small radii (0.5rem), no heavy shadows.
+- Font: JetBrains Mono (OFL, covers Vietnamese) for all text, loaded from `src/app/fonts/`. User content (project names, messages) always stays mono.
+- Display font: Matrix Sans Print (OFL, round-dot 5x7, covers all Vietnamese letters; woff2 in `src/app/fonts/`) via `--font-display` and the `display-title` class: fixed English labels and page titles only, uppercase, one weight. The `REMSTUDIO` wordmark is a PNG made from the Nothing 5x7 font (`src/assets/wordmark-*.png`, `Wordmark` component): its licence allows images, not serving the font as a web font (section 2.5), and it lacks Vietnamese. Never put the Nothing font in the app. `assets/` (downloads) is git-ignored.
+- Floating translucent pill nav (`REMSTUDIO` wordmark, Projects, Users for Admins, Sign out), a menu below 640px. The sign-in page has the blue blob gradient hero.
 - Linked cards lift 2px on mouse hover and press on touch; 44px touch targets on phones; inputs 16px on phones (no iOS zoom).
 
+## Known limits
+
+- Invite links are the proof: whoever opens one can join as the invited email, so a member can add an address they don't own. Fine for a trusted team; before outside users, join only after the first sign-in.
+- The database is Supabase-only (`unaccent` lives in the `extensions` schema).
+
 ## Later
+
+- Basecamp project extras: Project settings (edit name/description), Leave this project, trash page, Delete project, webhooks, Notifications on, Add another tool / external link, rename and reorder tools (with Files, step 8)
+- Basecamp extras outside phase 1: Card Table, Chat, Pings, Notes, Bookmarks, Spotlights, bottom bar (My Tasks / My Events: with steps 15 and 19)
+- Toolbar row (`+ New`, filter chips, sort, filter box, grid/list toggle) and comment-count badge: build with the first tool that needs them (Files, step 8)
 
 - Group chat (next after phase 1)
 - Email notifications

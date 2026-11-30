@@ -56,9 +56,7 @@ export function NewProjectForm() {
           rows={4}
           className="max-h-60"
           aria-invalid={!!descriptionError}
-          aria-describedby={
-            descriptionError ? "description-error" : "description-hint"
-          }
+          aria-describedby={descriptionError ? "description-error" : undefined}
         />
         {descriptionError ? (
           <p
@@ -68,11 +66,7 @@ export function NewProjectForm() {
           >
             {descriptionError}
           </p>
-        ) : (
-          <p id="description-hint" className="text-xs text-muted-foreground">
-            The client, site or brief, so teammates know what this is.
-          </p>
-        )}
+        ) : null}
       </div>
       <Button
         type="submit"

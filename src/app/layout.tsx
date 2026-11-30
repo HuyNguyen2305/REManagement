@@ -1,10 +1,25 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
-import { Geist } from "next/font/google";
+import localFont from "next/font/local";
 import { cn } from "@/lib/utils";
 
-// Placeholder: the owner will supply the final font (it must cover Vietnamese).
-const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
+// JetBrains Mono (OFL) covers Vietnamese. Weights 400/500/600 only, to keep the page light.
+const mono = localFont({
+  src: [
+    { path: "./fonts/JetBrainsMono-Regular.woff2", weight: "400" },
+    { path: "./fonts/JetBrainsMono-Medium.woff2", weight: "500" },
+    { path: "./fonts/JetBrainsMono-SemiBold.woff2", weight: "600" },
+  ],
+  variable: "--font-mono-app",
+  display: "swap",
+});
+
+// Matrix Sans Print (OFL, round-dot 5x7). Covers Vietnamese, but only fixed labels and page titles use it; user content stays mono.
+const display = localFont({
+  src: "./fonts/MatrixSansPrint-Regular.woff2",
+  variable: "--font-display-app",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "REManagement",
@@ -13,10 +28,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0a" },
-  ],
+  themeColor: "#e0e1e1",
 };
 
 export default function RootLayout({
@@ -25,7 +37,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    <html
+      lang="en"
+      className={cn("font-sans", mono.variable, display.variable)}
+    >
       <body className="antialiased">{children}</body>
     </html>
   );

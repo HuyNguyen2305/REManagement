@@ -1,5 +1,7 @@
+import { sql } from "drizzle-orm";
 import {
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -18,6 +20,7 @@ export const users = pgTable("users", {
   name: text("name").notNull(),
   avatarUrl: text("avatar_url"),
   role: userRole("role").notNull().default("member"),
+  bgHue: integer("bg_hue").notNull().default(264), // hue (0-360) of the page background glow; each person picks their own
   deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -31,6 +34,10 @@ export const projects = pgTable("projects", {
   createdById: uuid("created_by_id")
     .notNull()
     .references(() => users.id),
+  tools: text("tools")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`), // tool ids turned on for this project, in the order added (src/lib/tools.ts); blank at first
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()

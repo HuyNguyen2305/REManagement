@@ -1,0 +1,68 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { cn } from "@/lib/utils";
+
+// A native <details> that also closes on an outside tap and on Escape (plain <details> does neither).
+export function Popover({
+  trigger,
+  label,
+  triggerClassName,
+  panelClassName,
+  children,
+}: {
+  trigger: React.ReactNode;
+  label?: string;
+  triggerClassName?: string;
+  panelClassName?: string;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const close = (e: Event) => {
+      const el = ref.current;
+      if (!el?.open) return;
+      const outside =
+        e instanceof KeyboardEvent
+          ? e.key === "Escape"
+          : !el.contains(e.target as Node);
+      if (outside) el.open = false;
+    };
+    document.addEventListener("pointerdown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("pointerdown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, []);
+
+  return (
+    <details ref={ref} className="relative">
+      <summary
+        aria-label={label}
+        className={cn(
+          "flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden",
+          triggerClassName,
+        )}
+      >
+        {trigger}
+      </summary>
+      <div
+        // Close after a form inside is sent or a link inside is followed (plain <details> stays open).
+        onSubmit={() => ref.current && (ref.current.open = false)}
+        onClick={(e) =>
+          ref.current &&
+          (e.target as HTMLElement).closest("a") &&
+          (ref.current.open = false)
+        }
+        className={cn(
+          "absolute z-20 mt-2 rounded-xl border bg-card p-3 text-card-foreground shadow-md",
+          panelClassName,
+        )}
+      >
+        {children}
+      </div>
+    </details>
+  );
+}
