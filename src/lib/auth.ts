@@ -22,7 +22,7 @@ export const getCurrentUser = cache(async () => {
       .insert(users)
       .values({
         id: authUser.id,
-        email: authUser.email,
+        email: authUser.email.toLowerCase(),
         name: authUser.email.split("@")[0],
       })
       // Only an id clash (a parallel first request) is expected; an email clash should fail loudly.

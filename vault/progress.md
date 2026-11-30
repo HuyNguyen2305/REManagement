@@ -16,7 +16,7 @@ A review covers all changes since the previous review:
 - [x] Project setup (CLAUDE.md, vault notes, .gitignore, ESLint + Prettier, CI)
 - UI overhaul + blank projects with customisable tools (paper nav, Add a tool, Customize tools page, day-grouped Latest activity, migration 0002 applied to the test DB) built on `claude/ui-overhaul`, stacked on step 6: home 3-column, project overview, nav search, avatars. Supabase test DB is connected, migrated, first Admin set (2026-11-30). Not seen on screen yet (screenshots froze): check home, project page and phone width by eye.
 - Steps 4 and 5 are on their own branches (PRs pending). Step 6 built on `claude/step-6-shell`, stacked on step 5. Next: Review 2 (steps 4-6), then step 7
-- Steps since last review: 3 of 3 (review due before step 7)
+- Steps since last review: 0 of 3 (Review 2 done 2026-11-30; next review after step 9)
 - Step 6 not looked at signed in (no keys): only the sign-in page was checked on screen, desktop in dark mode. Phone width, the nav pill, light mode and break-ui worst-case data (Vietnamese names, long emails) still need a look once keys are in. Run `npm run db:migrate` for `0001_unaccent`.
 - Step 5 not tried on real data (no keys). Needs `SUPABASE_SERVICE_ROLE_KEY` in `.env.local`. Check: invite a new email, copy the link, open it signed out, join, get the sign-in email; reuse the link and see "already used"; as Admin, deactivate and reactivate a user. break-ui worst-case pass on the invite form, accept page and users list not run yet.
 - Step 4 not tried on real data yet (no keys). When keys are in: create a project, check it shows on home and opens, check a non-member gets "Not found", check one Activity row was written.
@@ -89,6 +89,32 @@ Tick a step when its PR is merged. Each step is one PR.
 **→ Review 8 (steps 22–24)**
 
 ## Review log
+
+### Review 2 (steps 4-6 plus the UI overhaul), 2026-11-30
+
+Ran `/ponytail-review` and `/code-review` (medium). The ponytail audit's dead-code check was done by searching for unused exports.
+
+Fixed:
+
+- A failed sign-in email no longer spends the invite: the email is sent before the invite is claimed.
+- Popovers close after a form inside is sent or a link inside is followed.
+- Emails are lowercased on sign-in (migration 0004 fixes existing rows).
+- `NEXT_PUBLIC_SITE_URL` missing now throws a clear error (`src/lib/site-url.ts`) instead of building `undefined/invite/...`.
+- Midnight shows `00:05`, not `24:05` (`hourCycle: "h23"`).
+- A new invite replaces any open invite for the same email and project.
+- The home feed skips archived projects.
+- The hue slider saves on release, cancelled touch and blur, and only a changed value.
+- `listProjects` is cached per request (layout and home share one query).
+- `setUserActive` ignores ids that are not UUIDs (`src/lib/uuid.ts`).
+- Removed the unused `EmptyState` sentence option. Added `engines` (Node >= 20.12).
+- Added tests: `requireAdmin`, `setUserActive`, site URL, midnight time (37 tests).
+
+Skipped, with reasons:
+
+- Invite acceptance does not prove the mailbox is the accepter's. Accepted for a trusted team of five (anyone who can invite can already add people to a project). Revisit before opening to outside people: join only after the first sign-in.
+- Migration `0001_unaccent` names the `extensions` schema (Supabase only). It is already applied, so editing it would desync the database.
+- `containsFolded` has no caller yet; step 12 uses it.
+- Not checked: phone width, break-ui worst-case data.
 
 ### Review 1 (steps 1–3), 2026-11-26
 

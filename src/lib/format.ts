@@ -10,7 +10,7 @@ const longDay = fmt({
   day: "numeric",
   month: "long",
 });
-const time = fmt({ hour: "2-digit", minute: "2-digit", hour12: false });
+const time = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 export const formatShortDate = (d: Date) => shortDate.format(d);
 export const formatDay = (d: Date) => longDay.format(d);

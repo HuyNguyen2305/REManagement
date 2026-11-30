@@ -22,3 +22,7 @@ test("dates show in Vietnam time, whatever the server zone", () => {
   expect(formatTime(d)).toBe("03:30");
   expect(formatDay(d)).toContain("30 November");
 });
+
+test("midnight shows as 00:05, not 24:05", () => {
+  expect(formatTime(new Date("2026-11-29T17:05:00Z"))).toBe("00:05"); // 00:05 on the 30th in Vietnam
+});

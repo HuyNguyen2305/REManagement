@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { and, asc, desc, eq, exists, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { activity, memberships, projects, users } from "@/db/schema";
@@ -19,7 +20,7 @@ const memberOf = (viewer: Viewer) =>
   );
 
 // Admins get every open project; members only the ones they belong to. Newest first.
-export function listProjects(viewer: Viewer) {
+export const listProjects = cache(async function listProjects(viewer: Viewer) {
   const isMember = memberOf(viewer);
   return db
     .select({
@@ -35,7 +36,7 @@ export function listProjects(viewer: Viewer) {
       ),
     )
     .orderBy(desc(projects.createdAt));
-}
+});
 
 // Call only after requireMember(projectId).
 export function listMembers(projectId: string) {
@@ -91,9 +92,10 @@ export function listActivity(
     .where(
       projectId
         ? eq(activity.projectId, projectId)
-        : viewer.role === "admin"
-          ? undefined
-          : memberOf(viewer),
+        : and(
+            isNull(projects.archivedAt),
+            viewer.role === "admin" ? undefined : memberOf(viewer),
+          ),
     )
     .orderBy(desc(activity.createdAt))
     .limit(limit);

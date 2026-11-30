@@ -63,6 +63,11 @@ See the auto-memory note `design-pattern-basecamp-rem`. Home: actions left, proj
 - Floating translucent pill nav (`REMSTUDIO` wordmark, Projects, Users for Admins, Sign out), a menu below 640px. The sign-in page has the blue blob gradient hero.
 - Linked cards lift 2px on mouse hover and press on touch; 44px touch targets on phones; inputs 16px on phones (no iOS zoom).
 
+## Known limits
+
+- Invite links are the proof: whoever opens one can join as the invited email, so a member can add an address they don't own. Fine for a trusted team; before outside users, join only after the first sign-in.
+- The database is Supabase-only (`unaccent` lives in the `extensions` schema).
+
 ## Later
 
 - Basecamp project extras: Project settings (edit name/description), Leave this project, trash page, Delete project, webhooks, Notifications on, Add another tool / external link, rename and reorder tools (with Files, step 8)

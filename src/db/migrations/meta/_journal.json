@@ -29,6 +29,13 @@
       "when": 1796013038073,
       "tag": "0003_user_bg_hue",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796014180262,
+      "tag": "0004_lowercase_emails",
+      "breakpoints": true
     }
   ]
 }

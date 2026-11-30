@@ -14,6 +14,7 @@ import {
   newToken,
   parseEmail,
 } from "@/lib/invite";
+import { siteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { requireMember } from "@/server/access";
@@ -48,6 +49,16 @@ export async function createInvite(
 
   const token = newToken();
   await db.transaction(async (tx) => {
+    // One open invite per email and project: a second click replaces the first link.
+    await tx
+      .delete(invites)
+      .where(
+        and(
+          eq(invites.projectId, projectId),
+          eq(invites.email, email),
+          isNull(invites.acceptedAt),
+        ),
+      );
     await tx.insert(invites).values({
       projectId,
       email,
@@ -65,13 +76,13 @@ export async function createInvite(
     });
   });
   revalidatePath(`/projects/${projectId}`);
-  return { link: `${process.env.NEXT_PUBLIC_SITE_URL}/invite/${token}`, email };
+  return { link: `${siteUrl()}/invite/${token}`, email };
 }
 
 export type AcceptState = { error?: string; sent?: boolean; email?: string };
 
 // Public: the link itself is the proof. Signed in as the invited email -> join and go to the project.
-// Not signed in -> create the account if needed, join, and email a sign-in link.
+// Not signed in -> create the account if needed, email a sign-in link, then join.
 export async function acceptInvite(token: string): Promise<AcceptState> {
   const invite = await db.query.invites.findFirst({
     where: eq(invites.tokenHash, hashToken(token)),
@@ -127,6 +138,23 @@ export async function acceptInvite(token: string): Promise<AcceptState> {
     }
   }
 
+  // Signed out: email the sign-in link BEFORE spending the invite, so a failed send leaves the link usable.
+  if (!authUser) {
+    const { error } = await supabase.auth.signInWithOtp({
+      email: invite.email,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: `${siteUrl()}/auth/callback`,
+      },
+    });
+    if (error) {
+      console.error("signInWithOtp failed", error.code, error.message);
+      return {
+        error: "Couldn't email the sign-in link. Try again in a minute.",
+      };
+    }
+  }
+
   const joined = await db.transaction(async (tx) => {
     // Claim the invite first so two clicks can't both use it.
     const [claimed] = await tx
@@ -152,20 +180,5 @@ export async function acceptInvite(token: string): Promise<AcceptState> {
   if (!joined) return { error: INVITE_PROBLEMS.used };
 
   if (authUser) redirect(`/projects/${invite.projectId}`);
-
-  const { error } = await supabase.auth.signInWithOtp({
-    email: invite.email,
-    options: {
-      shouldCreateUser: false,
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
-    },
-  });
-  if (error) {
-    console.error("signInWithOtp failed", error.code, error.message);
-    return {
-      error:
-        "You've joined, but we couldn't email the sign-in link. Go to Sign in and request one.",
-    };
-  }
   return { sent: true, email: invite.email };
 }

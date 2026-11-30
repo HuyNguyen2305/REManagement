@@ -49,6 +49,13 @@ export function Popover({
         {trigger}
       </summary>
       <div
+        // Close after a form inside is sent or a link inside is followed (plain <details> stays open).
+        onSubmit={() => ref.current && (ref.current.open = false)}
+        onClick={(e) =>
+          ref.current &&
+          (e.target as HTMLElement).closest("a") &&
+          (ref.current.open = false)
+        }
         className={cn(
           "absolute z-20 mt-2 rounded-xl border bg-card p-3 text-card-foreground shadow-md",
           panelClassName,

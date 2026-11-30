@@ -1,5 +1,6 @@
 "use server";
 
+import { siteUrl } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/server";
 
 export type SignInState = { sent?: boolean; error?: string };
@@ -21,7 +22,7 @@ export async function sendMagicLink(
     // No open sign-up: only people who already have an account (or an invite, step 5) get a link.
     options: {
       shouldCreateUser: false,
-      emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+      emailRedirectTo: `${siteUrl()}/auth/callback`,
     },
   });
   // Same answer whether or not the account exists, so the form can't be used to find accounts.
