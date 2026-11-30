@@ -78,7 +78,9 @@ export function listActivity(
     .select({
       id: activity.id,
       summary: activity.summary,
+      verb: activity.verb,
       createdAt: activity.createdAt,
+      actorId: users.id,
       actorName: users.name,
       projectId: projects.id,
       projectName: projects.name,

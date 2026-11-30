@@ -1,8 +1,9 @@
 import { AppNav } from "@/components/app-nav";
+import { BottomBar } from "@/components/bottom-bar";
 import { getCurrentUser } from "@/lib/auth";
 import { listProjects } from "@/server/projects/queries";
 
-// Everything behind sign-in: the floating nav plus room under it. Public pages (sign-in, invite) sit outside this group.
+// Everything behind sign-in: fixed top bar and bottom bar around the page. Public pages (sign-in, invite) sit outside this group.
 export default async function AppLayout({
   children,
 }: {
@@ -11,9 +12,10 @@ export default async function AppLayout({
   const user = await getCurrentUser();
   const projects = await listProjects(user);
   return (
-    <>
-      <AppNav isAdmin={user.role === "admin"} projects={projects} />
-      <div className="pt-16">{children}</div>
-    </>
+    <div className="min-h-dvh">
+      <AppNav projects={projects} />
+      <div className="pt-14">{children}</div>
+      <BottomBar name={user.name} isAdmin={user.role === "admin"} />
+    </div>
   );
 }

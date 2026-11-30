@@ -21,7 +21,7 @@ import {
 
 const TAP = "max-sm:h-11 max-sm:px-4"; // 44px touch targets on phones
 
-// Basecamp-style home: actions left, project cards on a notebook sheet in the middle, recent activity right.
+// Basecamp-style home: pill buttons on the left, one tall notebook panel of project cards in the middle, recent activity on the right.
 export default async function Home() {
   const user = await getCurrentUser();
   const projects = await listProjects(user);
@@ -31,11 +31,13 @@ export default async function Home() {
   ]);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-8">
-      <div className="grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)_17rem]">
-        <aside className="flex flex-col gap-4">
-          <h1 className="display-title text-2xl sm:text-3xl">Projects</h1>
-          <div className="flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
+    <main className="mx-auto w-full max-w-6xl px-4 sm:px-8">
+      <div className="grid gap-x-8 lg:grid-cols-[13rem_minmax(0,1fr)_17rem]">
+        <aside className="flex flex-col gap-4 py-8 lg:items-end">
+          <h1 className="display-title text-2xl sm:text-3xl lg:text-right">
+            Projects
+          </h1>
+          <div className="flex flex-wrap gap-2 lg:flex-col lg:items-end">
             <Link
               href="/projects/new"
               className={buttonVariants({ size: "lg", className: TAP })}
@@ -59,7 +61,7 @@ export default async function Home() {
           </div>
         </aside>
 
-        <Workspace className="min-w-0 self-start">
+        <Workspace className="min-w-0 pt-6 sm:px-6">
           <section aria-label="Projects">
             {projects.length === 0 ? (
               <EmptyState title="No projects yet" />
@@ -95,7 +97,7 @@ export default async function Home() {
           </section>
         </Workspace>
 
-        <section aria-labelledby="recent" className="min-w-0">
+        <section aria-labelledby="recent" className="min-w-0 py-8">
           <h2 id="recent" className="display-title mb-3 text-sm">
             Recent activity
           </h2>

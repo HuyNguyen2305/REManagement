@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { ToolIcon } from "@/components/tool-icon";
-import { Workspace } from "@/components/workspace";
+import { PanelBar, Workspace } from "@/components/workspace";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TOOLS } from "@/lib/tools";
@@ -18,10 +18,12 @@ export default async function CustomizeToolsPage({
   const { project } = await requireMember(id);
 
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-8">
-      <BackLink href={`/projects/${project.id}`} label={project.name} />
-      <Workspace className="mt-2">
-        <h1 className="display-title text-2xl sm:text-3xl">
+    <main className="mx-auto w-full max-w-2xl">
+      <Workspace>
+        <PanelBar>
+          <BackLink href={`/projects/${project.id}`} label={project.name} />
+        </PanelBar>
+        <h1 className="display-title mt-8 text-2xl sm:text-3xl">
           Customize this project
         </h1>
 
@@ -49,7 +51,7 @@ export default async function CustomizeToolsPage({
                         "flex h-7 w-14 items-center rounded-full px-1 text-xs font-medium transition-colors duration-150 motion-reduce:transition-none",
                         on
                           ? "justify-start bg-primary text-primary-foreground"
-                          : "justify-end bg-muted text-muted-foreground",
+                          : "justify-end border-2 border-foreground/40 bg-muted text-muted-foreground",
                       )}
                     >
                       {on ? "On" : "Off"}

@@ -1,13 +1,12 @@
 import { Plus } from "lucide-react";
 import { ActivityTimeline } from "@/components/activity-list";
 import { AvatarStack } from "@/components/avatar";
-import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { ListRow } from "@/components/list-row";
 import { Popover } from "@/components/popover";
 import { ProjectMenu } from "@/components/project-menu";
 import { ToolIcon } from "@/components/tool-icon";
-import { Workspace } from "@/components/workspace";
+import { PanelBar, Workspace } from "@/components/workspace";
 import { formatShortDate } from "@/lib/format";
 import { TOOLS, toolById } from "@/lib/tools";
 import { requireMember } from "@/server/access";
@@ -16,7 +15,7 @@ import { listActivity, listMembers } from "@/server/projects/queries";
 import { setProjectTool } from "@/server/projects/tools";
 import { InviteForm } from "./invite-form";
 
-// Basecamp-style project home: a blank page you build up. Tools you turn on appear as cards; Latest activity is always there.
+// Basecamp-style project home on the notebook panel: a blank page you build up. Tools you turn on appear as cards, the "+" sits beside the last one.
 export default async function ProjectPage({
   params,
 }: {
@@ -27,27 +26,25 @@ export default async function ProjectPage({
   const [members, pending, activity] = await Promise.all([
     listMembers(project.id),
     listPendingInvites(project.id),
-    listActivity(user, { projectId: project.id, limit: 30 }),
+    listActivity(user, { projectId: project.id, limit: 40 }),
   ]);
   const enabled = project.tools.flatMap((t) => toolById(t) ?? []);
   const available = TOOLS.filter((t) => !project.tools.includes(t.id));
   const latest = activity[0];
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-8">
-      <BackLink href="/" label="Projects" />
-
-      <Workspace className="mt-2">
-        <div className="flex items-center justify-between gap-3">
+    <main className="mx-auto w-full max-w-4xl">
+      <Workspace>
+        <PanelBar>
           <Popover
             label="Invite people"
             trigger={
               <>
                 <AvatarStack people={members} max={3} />
-                <span className="text-sm font-medium">Invite people</span>
+                <span className="text-sm font-semibold">Invite people</span>
               </>
             }
-            triggerClassName="border bg-card px-3 hover:bg-muted"
+            triggerClassName="border-2 border-foreground/70 bg-card px-3 shadow-sm hover:bg-muted"
             panelClassName="left-0 w-[min(30rem,calc(100vw-2rem))]"
           >
             <ul className="divide-y rounded-xl border">
@@ -80,10 +77,10 @@ export default async function ProjectPage({
             <InviteForm projectId={project.id} />
           </Popover>
           <ProjectMenu projectId={project.id} />
-        </div>
+        </PanelBar>
 
         <header className="mt-8 max-w-2xl">
-          <h1 className="text-2xl font-semibold leading-snug break-words sm:text-4xl">
+          <h1 className="text-3xl leading-snug font-semibold break-words sm:text-5xl">
             {project.name}
           </h1>
           {project.description && (
@@ -92,7 +89,7 @@ export default async function ProjectPage({
             </p>
           )}
           {latest && (
-            <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
               <span className="break-words">
                 {latest.actorName} active recently, latest{" "}
                 {formatShortDate(latest.createdAt)}
@@ -106,23 +103,31 @@ export default async function ProjectPage({
         </header>
 
         <section aria-label="Tools" className="mt-10">
-          <ul className="grid items-start gap-6 sm:grid-cols-2">
+          <ul className="flex flex-wrap items-start gap-6">
             {enabled.map((t) => (
-              <li key={t.id} className="min-w-0">
+              <li key={t.id} className="w-full sm:w-64">
                 <h2 className="display-title mb-2 flex items-center gap-2 text-sm text-primary">
                   <ToolIcon id={t.id} className="size-4" />
                   {t.name}
                 </h2>
-                <div className="min-h-24 rounded-xl border border-dashed" />
+                {/* Placeholder until the tool is built (later steps fill it with a live preview). */}
+                <div
+                  aria-hidden
+                  className="flex min-h-40 flex-col gap-3 rounded-xl border bg-card p-4"
+                >
+                  <div className="h-3 w-3/4 rounded bg-muted" />
+                  <div className="h-3 w-full rounded bg-muted" />
+                  <div className="h-3 w-1/2 rounded bg-muted" />
+                </div>
               </li>
             ))}
             {available.length > 0 && (
-              <li className="min-w-0">
+              <li className="sm:mt-8">
                 <Popover
                   label="Add a tool"
                   trigger={<Plus aria-hidden className="size-6" />}
-                  triggerClassName="size-14 justify-center rounded-xl border border-dashed hover:bg-muted"
-                  panelClassName="left-0 w-[min(24rem,calc(100vw-2rem))] p-1"
+                  triggerClassName="size-12 justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-[background-color,scale] duration-150 ease-out hover:bg-primary/90 active:scale-95 motion-reduce:transition-none"
+                  panelClassName="left-0 w-[min(20rem,calc(100vw-2rem))] p-1"
                 >
                   <ul>
                     {available.map((t) => (
@@ -154,7 +159,7 @@ export default async function ProjectPage({
           </ul>
         </section>
 
-        <section aria-labelledby="latest" className="mt-12 scroll-mt-24">
+        <section aria-labelledby="latest" className="mt-12 scroll-mt-20">
           <h2 id="latest" className="display-title mb-4 text-lg">
             Latest activity
           </h2>

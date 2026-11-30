@@ -26,7 +26,7 @@ export function ProjectMenu({ projectId }: { projectId: string }) {
     <Popover
       label="Project menu"
       trigger={<MoreHorizontal aria-hidden className="size-5" />}
-      triggerClassName="min-w-11 justify-center border bg-card hover:bg-muted"
+      triggerClassName="min-w-11 justify-center border-2 border-foreground/70 bg-card shadow-sm hover:bg-muted"
       panelClassName="right-0 w-56 p-1"
     >
       <Link href={`/projects/${projectId}/tools`} className={ITEM}>
