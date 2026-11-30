@@ -15,7 +15,7 @@ export default async function AppLayout({
     <div className="min-h-dvh">
       <AppNav projects={projects} />
       <div className="pt-14">{children}</div>
-      <BottomBar name={user.name} isAdmin={user.role === "admin"} />
+      <BottomBar />
     </div>
   );
 }
