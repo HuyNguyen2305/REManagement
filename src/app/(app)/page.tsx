@@ -31,8 +31,8 @@ export default async function Home() {
   ]);
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 sm:px-8">
-      <div className="grid gap-x-8 lg:grid-cols-[13rem_minmax(0,1fr)_17rem]">
+    <main className="mx-auto w-full max-w-7xl px-4 sm:px-8">
+      <div className="grid gap-x-8 lg:grid-cols-[13rem_minmax(0,1fr)_19rem]">
         <aside className="flex flex-col gap-4 py-8 lg:items-end">
           <h1 className="display-title text-2xl sm:text-3xl lg:text-right">
             Projects

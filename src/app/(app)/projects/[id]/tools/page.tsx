@@ -18,7 +18,7 @@ export default async function CustomizeToolsPage({
   const { project } = await requireMember(id);
 
   return (
-    <main className="mx-auto w-full max-w-2xl">
+    <main className="mx-auto w-full max-w-4xl">
       <Workspace>
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />

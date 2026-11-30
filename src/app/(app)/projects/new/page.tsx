@@ -6,7 +6,7 @@ import { NewProjectForm } from "./new-project-form";
 export default async function NewProjectPage() {
   await getCurrentUser();
   return (
-    <main className="mx-auto w-full max-w-2xl">
+    <main className="mx-auto w-full max-w-4xl">
       <Workspace>
         <PanelBar>
           <BackLink href="/" label="Projects" />

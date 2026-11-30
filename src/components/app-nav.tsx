@@ -1,9 +1,11 @@
+import { Bell } from "lucide-react";
 import Link from "next/link";
-import { signOut } from "@/server/auth/sign-out";
+import { EmptyState } from "@/components/empty-state";
+import { Popover } from "@/components/popover";
 import { NavSearch } from "./nav-search";
 import { Wordmark } from "./wordmark";
 
-// No bar, like Basecamp: wordmark at the far left, project search in the middle, Sign out at the far right, all on the ground.
+// No bar, like Basecamp: wordmark at the far left, project search in the middle, Pings (notifications) at the far right, all on the ground.
 export function AppNav({
   projects,
 }: {
@@ -22,14 +24,21 @@ export function AppNav({
           <Wordmark />
         </Link>
         <NavSearch projects={projects} />
-        <form action={signOut} className="justify-self-end">
-          <button
-            type="submit"
-            className="inline-flex min-h-11 items-center rounded-lg bg-paper px-3 text-sm font-semibold text-paper-foreground shadow-sm outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-paper/80 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.97] motion-reduce:transition-none"
+        <div className="justify-self-end">
+          <Popover
+            label="Pings"
+            trigger={
+              <>
+                <Bell aria-hidden className="size-4" />
+                <span className="text-sm font-semibold">Pings</span>
+              </>
+            }
+            triggerClassName="rounded-lg bg-primary/15 px-3 transition-[background-color,scale] duration-150 ease-out hover:bg-primary/25 active:scale-[0.97] motion-reduce:transition-none"
+            panelClassName="right-0 w-[min(18rem,calc(100vw-2rem))]"
           >
-            Sign out
-          </button>
-        </form>
+            <EmptyState title="No new pings" />
+          </Popover>
+        </div>
       </nav>
     </header>
   );

@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "bg_hue" integer DEFAULT 264 NOT NULL;

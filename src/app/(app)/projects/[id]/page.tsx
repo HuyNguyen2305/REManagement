@@ -33,7 +33,7 @@ export default async function ProjectPage({
   const latest = activity[0];
 
   return (
-    <main className="mx-auto w-full max-w-4xl">
+    <main className="mx-auto w-full max-w-6xl">
       <Workspace>
         <PanelBar>
           <Popover
@@ -83,7 +83,7 @@ export default async function ProjectPage({
           <ProjectMenu projectId={project.id} />
         </PanelBar>
 
-        <header className="mt-10 max-w-2xl">
+        <header className="mt-10 max-w-3xl">
           <h1 className="text-4xl leading-tight font-bold break-words sm:text-5xl">
             {project.name}
           </h1>
@@ -115,7 +115,7 @@ export default async function ProjectPage({
         <section aria-label="Tools" className="mt-10">
           <ul className="flex flex-wrap items-start gap-6">
             {enabled.map((t) => (
-              <li key={t.id} className="w-full sm:w-64">
+              <li key={t.id} className="w-full sm:w-96">
                 <h2 className="display-title mb-2 flex items-center gap-2 text-lg text-primary">
                   <ToolIcon id={t.id} className="size-5" />
                   {t.name}
@@ -123,7 +123,7 @@ export default async function ProjectPage({
                 {/* Faint skeleton until the tool is built (later steps fill it with a live preview). */}
                 <div
                   aria-hidden
-                  className="flex min-h-60 flex-col gap-4 rounded-xl border bg-card p-5"
+                  className="flex min-h-80 flex-col gap-5 rounded-xl border bg-card p-6"
                 >
                   <div className="flex items-center gap-3">
                     <div className="size-8 shrink-0 rounded-full bg-muted" />

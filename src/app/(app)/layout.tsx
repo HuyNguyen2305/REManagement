@@ -12,10 +12,14 @@ export default async function AppLayout({
   const user = await getCurrentUser();
   const projects = await listProjects(user);
   return (
-    <div className="min-h-dvh">
+    <div
+      id="app-ground"
+      className="app-ground min-h-dvh"
+      style={{ "--hue": user.bgHue } as React.CSSProperties}
+    >
       <AppNav projects={projects} />
       <div className="pt-14">{children}</div>
-      <BottomBar />
+      <BottomBar name={user.name} hue={user.bgHue} />
     </div>
   );
 }

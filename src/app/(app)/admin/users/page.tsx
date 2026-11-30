@@ -11,7 +11,7 @@ export default async function UsersPage() {
   const users = await listUsers();
 
   return (
-    <main className="mx-auto w-full max-w-3xl">
+    <main className="mx-auto w-full max-w-5xl">
       <Workspace>
         <PanelBar>
           <BackLink href="/" label="Projects" />
