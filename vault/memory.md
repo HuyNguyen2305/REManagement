@@ -72,6 +72,10 @@ Browser PUTs the file to a signed Supabase Storage link (private bucket `files`,
 - Invite links are the proof: whoever opens one can join as the invited email, so a member can add an address they don't own. Fine for a trusted team; before outside users, join only after the first sign-in.
 - The database is Supabase-only (`unaccent` lives in the `extensions` schema).
 
+## Folders and files (step 8)
+
+Tables `folders` (parent_id nests; null = project root) and `files` (display name, size, mime, `storage_key`, uploader), both RLS on. Route `/projects/[id]/files/[[...folder]]`: one folder id per URL, breadcrumb built from the folder tree; the Files tool must be on. Upload: `UploadZone` sends each file with `uploadFile`, then `saveFile` records it plus an "uploaded" Activity row; creating a folder writes a "created" row. Download is a form action that redirects to a 5-minute signed link (`downloadFile`). Folders can be renamed, not moved. Delete, versions and trash come in step 9. File size in the row is what the browser reported (display only; the 50 MB cap is enforced by storage and checked again in `saveFile`).
+
 ## Later
 
 - Basecamp project extras: Project settings (edit name/description), Leave this project, trash page, Delete project, webhooks, Notifications on, Add another tool / external link, rename and reorder tools (with Files, step 8)

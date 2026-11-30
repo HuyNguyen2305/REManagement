@@ -1,4 +1,5 @@
 import { Plus, Users } from "lucide-react";
+import Link from "next/link";
 import { ActivityTimeline } from "@/components/activity-list";
 import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
@@ -117,7 +118,16 @@ export default async function ProjectPage({
             {enabled.map((t) => (
               <li key={t.id} className="w-full sm:w-[325px]">
                 <h2 className="display-title mb-2 text-lg text-primary">
-                  {t.name}
+                  {t.id === "files" ? (
+                    <Link
+                      href={`/projects/${project.id}/files`}
+                      className="underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {t.name}
+                    </Link>
+                  ) : (
+                    t.name
+                  )}
                 </h2>
                 {/* Faint skeleton until the tool is built (later steps fill it with a live preview). */}
                 <div

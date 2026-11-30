@@ -15,3 +15,10 @@ const time = fmt({ hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 export const formatShortDate = (d: Date) => shortDate.format(d);
 export const formatDay = (d: Date) => longDay.format(d);
 export const formatTime = (d: Date) => time.format(d);
+
+export function formatSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
+  if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+  return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
+}
