@@ -3,22 +3,18 @@ export const TOOLS = [
   {
     id: "files",
     name: "Files",
-    description: "Store docs, files and images.",
   },
   {
     id: "todos",
     name: "To-dos",
-    description: "Make lists, assign tasks, get things done.",
   },
   {
     id: "messages",
     name: "Message board",
-    description: "Post announcements and keep things on topic.",
   },
   {
     id: "schedule",
     name: "Schedule",
-    description: "Events and due dates on one calendar.",
   },
 ] as const;
 

@@ -41,7 +41,7 @@ Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgr
 
 ## Customisable tools (after step 6)
 
-A new project is blank. Members (or Admins) turn tools on and off: the `+ Add a tool` tile on the project page, or `Customize tools` in the project's `…` menu (`/projects/[id]/tools`, On/Off switches). Stored in `projects.tools` (ids from `src/lib/tools.ts`: files, todos, messages, schedule; migration 0002). Latest activity is always shown. Turning a tool off must never delete its data. All dates show in Asia/Ho_Chi_Minh (`src/lib/format.ts`). Nav and floating panels use the `paper` colour (same in light and dark).
+A new project is blank. Members (or Admins) turn tools on and off: the `+ Add a tool` tile on the project page, or `Customize tools` in the project's `…` menu (`/projects/[id]/tools`, On/Off switches). Stored in `projects.tools` (ids from `src/lib/tools.ts`: files, todos, messages, schedule; migration 0002). Latest activity is always shown. Turning a tool off must never delete its data. All dates show in Asia/Ho_Chi_Minh (`src/lib/format.ts`). Nav and floating panels use the `paper` colour (same in light and dark). Page features sit on a `Workspace` sheet (paper with a faint square grid, dark-on-paper colours inside). Keep UI text minimal: titles and icons, no explanatory sentences.
 
 ## Layout (from Basecamp, UI overhaul after step 6)
 

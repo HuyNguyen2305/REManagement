@@ -132,6 +132,34 @@
   letter-spacing: 0.04em;
 }
 
+/* The workspace: a paper sheet with a faint square grid, like a writing notebook. Colours inside switch to dark-on-paper in both themes. */
+@utility workspace {
+  --background: var(--paper);
+  --foreground: var(--paper-foreground);
+  --card: oklch(0.99 0.004 85);
+  --card-foreground: var(--paper-foreground);
+  --popover: oklch(0.99 0.004 85);
+  --popover-foreground: var(--paper-foreground);
+  --primary: oklch(0.42 0.17 264);
+  --primary-foreground: oklch(0.98 0 0);
+  --muted: oklch(0.92 0.01 85);
+  --muted-foreground: oklch(0.42 0.02 265);
+  --accent: oklch(0.92 0.01 85);
+  --accent-foreground: var(--paper-foreground);
+  --secondary: oklch(0.92 0.01 85);
+  --secondary-foreground: var(--paper-foreground);
+  --border: oklch(0.82 0.012 85);
+  --input: oklch(0.82 0.012 85);
+  --ring: oklch(0.42 0.17 264);
+  --destructive: oklch(0.52 0.22 27);
+  color: var(--paper-foreground);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, oklch(0.2 0.04 265 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(0.2 0.04 265 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
 /* The sign-in hero: blurred royal-blue blobs on navy. Static, no animation. */
 @utility hero-gradient {
   background:

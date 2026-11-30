@@ -68,9 +68,9 @@ export function InviteForm({ projectId }: { projectId: string }) {
           className="mt-4 flex flex-col gap-2 rounded-xl border p-4"
         >
           <p className="text-sm leading-relaxed">
-            Send this link to{" "}
-            <span className="font-medium break-all">{state.email}</span>. It
-            works once and expires in 7 days. It won&apos;t be shown again.
+            Link for{" "}
+            <span className="font-medium break-all">{state.email}</span>: one
+            use, 7 days.
           </p>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
