@@ -20,9 +20,7 @@ export default async function Home() {
     <main className="mx-auto w-full max-w-5xl px-4 py-8 sm:px-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="display-title text-2xl font-semibold sm:text-3xl">
-            Projects
-          </h1>
+          <h1 className="display-title text-2xl sm:text-3xl">Projects</h1>
           <p
             title={user.email}
             className="mt-1 truncate text-sm leading-relaxed text-muted-foreground"

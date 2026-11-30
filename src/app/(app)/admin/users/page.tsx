@@ -11,9 +11,7 @@ export default async function UsersPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-8">
       <BackLink href="/" label="Projects" />
-      <h1 className="display-title mt-4 text-2xl font-semibold sm:text-3xl">
-        Users
-      </h1>
+      <h1 className="display-title mt-4 text-2xl sm:text-3xl">Users</h1>
       <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
         Deactivated people can&apos;t sign in. Their content stays.
       </p>

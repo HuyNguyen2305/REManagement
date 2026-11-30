@@ -43,7 +43,7 @@ Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgr
 
 - Flat light-grey ground (about #e0e1e1), navy ink, royal-blue accent (`oklch(0.42 0.17 264)`). Dark mode follows the OS: deep navy surfaces, light-blue accent. Small radii (0.5rem), no heavy shadows.
 - Font: JetBrains Mono (OFL, covers Vietnamese) for all text, loaded from `src/app/fonts/`. User content (project names, messages) always stays mono.
-- Display font slot: `--font-display` and the `display-title` class, for fixed English labels and page titles (uppercase). Today it is JetBrains Mono. The owner's Nothing 5x7 dot-matrix font is NOT used: its licence (section 2.5) forbids serving it as a web font, and it has none of the 74 Vietnamese accented letters. The `assets/` folder is git-ignored so it can't be committed by accident. To use a dot-matrix face: get a web licence, or pick an OFL one, then set `--font-display`.
+- Display font: Matrix Sans Print (OFL, round-dot 5x7, covers all Vietnamese letters; woff2 in `src/app/fonts/`) via `--font-display` and the `display-title` class: fixed English labels and page titles only, uppercase, one weight. The `REMSTUDIO` wordmark is a PNG made from the Nothing 5x7 font (`src/assets/wordmark-*.png`, `Wordmark` component): its licence allows images, not serving the font as a web font (section 2.5), and it lacks Vietnamese. Never put the Nothing font in the app. `assets/` (downloads) is git-ignored.
 - Floating translucent pill nav (`REMSTUDIO` wordmark, Projects, Users for Admins, Sign out), a menu below 640px. The sign-in page has the blue blob gradient hero.
 - Linked cards lift 2px on mouse hover and press on touch; 44px touch targets on phones; inputs 16px on phones (no iOS zoom).
 

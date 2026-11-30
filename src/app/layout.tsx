@@ -14,6 +14,13 @@ const mono = localFont({
   display: "swap",
 });
 
+// Matrix Sans Print (OFL, round-dot 5x7). Covers Vietnamese, but only fixed labels and page titles use it; user content stays mono.
+const display = localFont({
+  src: "./fonts/MatrixSansPrint-Regular.woff2",
+  variable: "--font-display-app",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   title: "REManagement",
   description: "Projects, files and to-dos for the team.",
@@ -33,7 +40,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={cn("font-sans", mono.variable)}>
+    <html
+      lang="en"
+      className={cn("font-sans", mono.variable, display.variable)}
+    >
       <body className="antialiased">{children}</body>
     </html>
   );

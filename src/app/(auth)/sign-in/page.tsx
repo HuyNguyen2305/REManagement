@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/wordmark";
 import { SignInForm } from "./sign-in-form";
 
 const ERRORS: Record<string, string> = {
@@ -14,10 +15,8 @@ export default async function SignInPage({
   return (
     <div className="hero-gradient min-h-dvh">
       <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
-        <p className="display-title text-sm text-white/80">REMSTUDIO</p>
-        <h1 className="display-title text-3xl font-semibold text-white">
-          Sign in
-        </h1>
+        <Wordmark tone="light" className="h-5 self-start" />
+        <h1 className="display-title text-3xl text-white">Sign in</h1>
         <div className="flex flex-col gap-4 rounded-lg border bg-card p-5 text-card-foreground">
           {error && ERRORS[error] && (
             <p role="alert" className="text-sm text-destructive">

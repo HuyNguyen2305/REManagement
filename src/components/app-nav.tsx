@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Wordmark } from "./wordmark";
 import { signOut } from "@/server/auth/sign-out";
 import { MobileMenu } from "./mobile-menu";
 
@@ -35,9 +36,9 @@ export function AppNav({ isAdmin }: { isAdmin: boolean }) {
       >
         <Link
           href="/"
-          className="display-title -ml-1 inline-flex min-h-11 items-center rounded-md px-1 font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
+          className="-ml-1 inline-flex min-h-11 items-center rounded-md px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
         >
-          REMSTUDIO
+          <Wordmark />
         </Link>
         <div className="hidden items-center gap-1 sm:flex">{links}</div>
         <MobileMenu>{links}</MobileMenu>
