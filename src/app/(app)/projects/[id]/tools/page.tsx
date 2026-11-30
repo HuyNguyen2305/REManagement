@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { ToolIcon } from "@/components/tool-icon";
-import { PanelBar, Workspace } from "@/components/workspace";
+import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { TOOLS } from "@/lib/tools";
+import { TOOLS, toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { setProjectTool } from "@/server/projects/tools";
 
@@ -18,7 +18,7 @@ export default async function CustomizeToolsPage({
   const { project } = await requireMember(id);
 
   return (
-    <main className="mx-auto w-full max-w-4xl">
+    <PageFrame>
       <Workspace>
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
@@ -36,14 +36,14 @@ export default async function CustomizeToolsPage({
                   <ToolIcon id={t.id} className="size-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{t.name}</p>
+                  <p className="font-medium">{toolName(project, t.id)}</p>
                 </div>
                 <form action={setProjectTool.bind(null, project.id, t.id, !on)}>
                   <button
                     type="submit"
                     role="switch"
                     aria-checked={on}
-                    aria-label={t.name}
+                    aria-label={toolName(project, t.id)}
                     className="flex min-h-11 min-w-11 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     <span
@@ -73,6 +73,6 @@ export default async function CustomizeToolsPage({
           All set, back to the project
         </Link>
       </Workspace>
-    </main>
+    </PageFrame>
   );
 }

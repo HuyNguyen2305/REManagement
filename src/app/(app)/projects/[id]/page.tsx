@@ -1,15 +1,19 @@
 import { Plus, Users } from "lucide-react";
+import Link from "next/link";
 import { ActivityTimeline } from "@/components/activity-list";
 import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
 import { ListRow } from "@/components/list-row";
 import { Popover } from "@/components/popover";
 import { ProjectMenu } from "@/components/project-menu";
+import { FilesPreview } from "@/components/files/files-preview";
+import { RenameName } from "@/components/files/rename-name";
 import { ToolIcon } from "@/components/tool-icon";
-import { PanelBar, Workspace } from "@/components/workspace";
+import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate } from "@/lib/format";
-import { TOOLS, toolById } from "@/lib/tools";
+import { TOOLS, toolById, toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
+import { listRecentFiles } from "@/server/files/queries";
 import { listPendingInvites } from "@/server/invites/queries";
 import { listActivity, listMembers } from "@/server/projects/queries";
 import { setProjectTool } from "@/server/projects/tools";
@@ -23,17 +27,18 @@ export default async function ProjectPage({
 }) {
   const { id } = await params;
   const { user, project } = await requireMember(id);
-  const [members, pending, activity] = await Promise.all([
+  const [members, pending, activity, recentFiles] = await Promise.all([
     listMembers(project.id),
     listPendingInvites(project.id),
     listActivity(user, { projectId: project.id, limit: 40 }),
+    project.tools.includes("files") ? listRecentFiles(project.id) : [],
   ]);
   const enabled = project.tools.flatMap((t) => toolById(t) ?? []);
   const available = TOOLS.filter((t) => !project.tools.includes(t.id));
   const latest = activity[0];
 
   return (
-    <main className="mx-auto w-full max-w-[68rem]">
+    <PageFrame>
       <Workspace>
         <PanelBar>
           <Popover
@@ -115,30 +120,50 @@ export default async function ProjectPage({
         <section aria-label="Tools" className="mt-10">
           <ul className="flex flex-wrap items-start gap-4">
             {enabled.map((t) => (
-              <li key={t.id} className="w-full sm:w-[325px]">
+              // The whole card opens the tool (stretched link, Files only for now); the name above it renames.
+              <li
+                key={t.id}
+                className="group relative w-full transition-[translate] duration-150 ease-out hover:-translate-y-0.5 motion-reduce:transition-none sm:w-[325px]"
+              >
+                {t.id === "files" && (
+                  <Link
+                    href={`/projects/${project.id}/files`}
+                    aria-label={`Open ${toolName(project, t.id)}`}
+                    className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  />
+                )}
                 <h2 className="display-title mb-2 text-lg text-primary">
-                  {t.name}
+                  <RenameName
+                    kind="tool"
+                    projectId={project.id}
+                    id={t.id}
+                    name={toolName(project, t.id)}
+                  />
                 </h2>
-                {/* Faint skeleton until the tool is built (later steps fill it with a live preview). */}
-                <div
-                  aria-hidden
-                  className="flex min-h-[325px] flex-col gap-5 rounded-xl border bg-card p-6"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="size-8 shrink-0 rounded-full bg-muted" />
-                    <div className="h-3 flex-1 rounded-full bg-muted" />
-                  </div>
-                  <div className="h-3 w-full rounded-full bg-muted" />
-                  <div className="h-3 w-2/3 rounded-full bg-muted" />
-                  <div className="mt-2 flex items-center gap-3">
-                    <div className="size-8 shrink-0 rounded-full bg-muted" />
-                    <div className="h-3 w-1/2 rounded-full bg-muted" />
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <div className="size-8 shrink-0 rounded-full bg-muted" />
+                {t.id === "files" ? (
+                  <FilesPreview files={recentFiles} />
+                ) : (
+                  // Faint skeleton until the tool is built (later steps fill it with a live preview).
+                  <div
+                    aria-hidden
+                    className="flex min-h-[325px] flex-col gap-5 rounded-xl border bg-card p-6 transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/30 group-hover:shadow-md motion-reduce:transition-none"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="size-8 shrink-0 rounded-full bg-muted" />
+                      <div className="h-3 flex-1 rounded-full bg-muted" />
+                    </div>
+                    <div className="h-3 w-full rounded-full bg-muted" />
                     <div className="h-3 w-2/3 rounded-full bg-muted" />
+                    <div className="mt-2 flex items-center gap-3">
+                      <div className="size-8 shrink-0 rounded-full bg-muted" />
+                      <div className="h-3 w-1/2 rounded-full bg-muted" />
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <div className="size-8 shrink-0 rounded-full bg-muted" />
+                      <div className="h-3 w-2/3 rounded-full bg-muted" />
+                    </div>
                   </div>
-                </div>
+                )}
               </li>
             ))}
             {available.length > 0 && (
@@ -169,7 +194,9 @@ export default async function ProjectPage({
                             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
                               <ToolIcon id={t.id} className="size-4" />
                             </span>
-                            <span className="font-medium">{t.name}</span>
+                            <span className="font-medium">
+                              {toolName(project, t.id)}
+                            </span>
                           </button>
                         </form>
                       </li>
@@ -192,6 +219,6 @@ export default async function ProjectPage({
           )}
         </section>
       </Workspace>
-    </main>
+    </PageFrame>
   );
 }

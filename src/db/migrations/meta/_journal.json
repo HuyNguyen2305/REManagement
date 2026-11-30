@@ -36,6 +36,34 @@
       "when": 1796014180262,
       "tag": "0004_lowercase_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796023660042,
+      "tag": "0005_confused_zarda",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796024550712,
+      "tag": "0006_lazy_sunfire",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796024981979,
+      "tag": "0007_lame_speed",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796025419047,
+      "tag": "0008_woozy_tattoo",
+      "breakpoints": true
     }
   ]
 }

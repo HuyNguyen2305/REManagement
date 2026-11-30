@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "tool_names" jsonb DEFAULT '{}'::jsonb NOT NULL;

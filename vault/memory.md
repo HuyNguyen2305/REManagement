@@ -72,6 +72,10 @@ Browser PUTs the file to a signed Supabase Storage link (private bucket `files`,
 - Invite links are the proof: whoever opens one can join as the invited email, so a member can add an address they don't own. Fine for a trusted team; before outside users, join only after the first sign-in.
 - The database is Supabase-only (`unaccent` lives in the `extensions` schema).
 
+## Folders and files (step 8)
+
+Tables `folders` (parent_id nests; null = project root) and `files` (display name, size, mime, `storage_key`, uploader), both RLS on. Route `/projects/[id]/files/[[...folder]]`: one folder id per URL, breadcrumb built from the folder tree; the Files tool must be on. Upload: `UploadZone` sends each file with `uploadFile`, then `saveFile` records it plus an "uploaded" Activity row; creating a folder writes a "created" row. Download is a form action that redirects to a 5-minute signed link (`downloadFile`). Folders can be renamed, not moved. Delete, versions and trash come in step 9. File size in the row is what the browser reported (display only; the 50 MB cap is enforced by storage and checked again in `saveFile`).
+
 ## Later
 
 - Basecamp project extras: Project settings (edit name/description), Leave this project, trash page, Delete project, webhooks, Notifications on, Add another tool / external link, rename and reorder tools (with Files, step 8)
@@ -80,3 +84,11 @@ Browser PUTs the file to a signed Supabase Storage link (private bucket `files`,
 
 - Group chat (next after phase 1)
 - Email notifications
+
+## Working space and file panels (decided 2026-11-30)
+
+Every page inside the app uses the same panel width (`PageFrame` in `src/components/workspace.tsx`, 68rem). Only a special tool that needs more room passes `wide` (90rem); none does yet. Home keeps its own 3-column layout. Files: no `source` column (the owner decided files don't need one; migration 0008 drops it). The Files tool lists every file row in the project. On a folder or file panel, clicking the panel opens it (folder opens, file downloads, until previews in step 10), and clicking the name opens a small dropdown with a text field and Save / Never mind to rename (`RenameName`).
+
+## Tool cards on the project page (decided 2026-11-30)
+
+A tool card is one clickable panel: clicking it opens the tool (only Files has a page so far); clicking its name opens a small dropdown (text field, Save, Never mind) that renames the tool for this project only (`projects.tool_names`, `toolName()` in `src/lib/tools.ts`, `renameTool`). The custom name shows on the card, the Add a tool list, Customize tools and the Files page. The Files card previews the five newest files from every source. Hovering a card lifts it 2px and darkens its border and shadow slightly (150ms, off under reduced motion). Folder and file rename stays too.

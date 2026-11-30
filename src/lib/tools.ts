@@ -24,3 +24,9 @@ export const isToolId = (value: unknown): value is ToolId =>
   TOOLS.some((t) => t.id === value);
 
 export const toolById = (id: string) => TOOLS.find((t) => t.id === id);
+
+// The name shown for a tool in one project: the project's own name for it, else the default.
+export const toolName = (
+  project: { toolNames: Record<string, string> },
+  id: ToolId,
+) => project.toolNames[id] || toolById(id)!.name;

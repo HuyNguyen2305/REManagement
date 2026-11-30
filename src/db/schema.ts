@@ -1,7 +1,10 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
+  bigint,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -38,6 +41,11 @@ export const projects = pgTable("projects", {
     .array()
     .notNull()
     .default(sql`'{}'::text[]`), // tool ids turned on for this project, in the order added (src/lib/tools.ts); blank at first
+  // Custom tool names, {toolId: name}; a tool with no entry shows its default name (src/lib/tools.ts toolName).
+  toolNames: jsonb("tool_names")
+    .$type<Record<string, string>>()
+    .notNull()
+    .default(sql`'{}'::jsonb`),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -100,4 +108,51 @@ export const activity = pgTable(
       .defaultNow(),
   },
   (t) => [index().on(t.projectId, t.createdAt)],
+).enableRLS();
+
+// Folders nest by parentId (null = the project's root). Step 9 adds trash (deleted_at).
+export const folders = pgTable(
+  "folders",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    parentId: uuid("parent_id").references((): AnyPgColumn => folders.id, {
+      onDelete: "cascade",
+    }),
+    name: text("name").notNull(),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.projectId, t.parentId)],
+).enableRLS();
+
+// One row per uploaded file. name is the real (Vietnamese-safe) name; storageKey is ASCII (see lib/upload-keys.ts).
+export const files = pgTable(
+  "files",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    folderId: uuid("folder_id").references(() => folders.id, {
+      onDelete: "cascade",
+    }),
+    name: text("name").notNull(),
+    size: bigint("size", { mode: "number" }).notNull(),
+    mimeType: text("mime_type").notNull(),
+    storageKey: text("storage_key").notNull().unique(),
+    uploadedById: uuid("uploaded_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.projectId, t.folderId)],
 ).enableRLS();
