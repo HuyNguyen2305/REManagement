@@ -81,6 +81,19 @@ export async function restoreItem(projectId: string, kind: Kind, id: string) {
   await db.transaction(async (tx) => {
     let name: string;
     if (kind === "file") {
+      // A file whose folder is still in the trash would come back unreachable.
+      const [inTrashedFolder] = await tx
+        .select({ id: folders.id })
+        .from(files)
+        .innerJoin(folders, eq(folders.id, files.folderId))
+        .where(
+          and(
+            eq(files.id, id),
+            eq(files.projectId, projectId),
+            isNotNull(folders.deletedAt),
+          ),
+        );
+      if (inTrashedFolder) throw new Error("Restore the folder first.");
       const [row] = await tx
         .update(files)
         .set({ deletedAt: null, deletedById: null })

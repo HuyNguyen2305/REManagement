@@ -160,7 +160,7 @@ export async function downloadFile(
   redirect(await signDownload(key, file.name));
 }
 
-export type RenameFileState = { error?: string; ok?: boolean };
+type RenameFileState = { error?: string; ok?: boolean };
 
 export async function renameFile(
   projectId: string,
@@ -176,7 +176,13 @@ export async function renameFile(
   const updated = await db
     .update(files)
     .set({ name })
-    .where(and(eq(files.id, fileId), eq(files.projectId, projectId)))
+    .where(
+      and(
+        eq(files.id, fileId),
+        eq(files.projectId, projectId),
+        isNull(files.deletedAt),
+      ),
+    )
     .returning({ id: files.id });
   if (updated.length === 0) return { error: "That file no longer exists." };
   revalidatePath(`/projects/${projectId}/files`, "layout");

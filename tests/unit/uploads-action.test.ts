@@ -2,12 +2,25 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 // The upload actions with storage and the session mocked: who may upload, which keys are accepted.
 const P = "11111111-1111-4111-8111-111111111111";
-const mocks = vi.hoisted(() => ({ member: true, remove: vi.fn() }));
+const mocks = vi.hoisted(() => ({
+  member: true,
+  inUse: false,
+  remove: vi.fn(),
+}));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/access", () => ({
   requireMember: async () => {
     if (!mocks.member) throw new Error("NOT_FOUND");
+  },
+}));
+vi.mock("@/db", () => ({
+  db: {
+    query: {
+      fileVersions: {
+        findFirst: async () => (mocks.inUse ? { id: "v" } : undefined),
+      },
+    },
   },
 }));
 vi.mock("@/lib/storage", () => ({
@@ -19,6 +32,7 @@ const { startUpload, abortUpload } = await import("@/server/files/uploads");
 
 beforeEach(() => {
   mocks.member = true;
+  mocks.inUse = false;
   mocks.remove.mockClear();
 });
 
@@ -50,4 +64,13 @@ test("abort deletes the file, but refuses a key from another project", async () 
     abortUpload(P, "projects/22222222-2222-4222-8222-222222222222/x"),
   ).rejects.toThrow("Not found");
   expect(mocks.remove).not.toHaveBeenCalled();
+});
+
+test("abort never deletes a key that a file version already uses", async () => {
+  mocks.inUse = true;
+  await abortUpload(P, `projects/${P}/live`);
+  expect(mocks.remove).not.toHaveBeenCalled();
+  mocks.inUse = false;
+  await abortUpload(P, `projects/${P}/half-sent`);
+  expect(mocks.remove).toHaveBeenCalledWith(`projects/${P}/half-sent`);
 });

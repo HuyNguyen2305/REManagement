@@ -6,6 +6,7 @@ const F = "33333333-3333-4333-8333-333333333333";
 const mocks = vi.hoisted(() => ({
   member: true,
   found: true,
+  folderTrashed: false,
   inserted: [] as unknown[],
   activity: [] as { verb: string; summary: string }[],
   executed: 0,
@@ -35,6 +36,9 @@ vi.mock("@/db", () => {
     from: () => chain,
     where: () => chain,
     returning: async () => rows(),
+    innerJoin: () => ({
+      where: async () => (mocks.folderTrashed ? [{ id: "f" }] : []),
+    }),
     then: (resolve: (r: unknown[]) => void) => resolve(rows()),
   };
   const tx = {
@@ -66,6 +70,7 @@ const upload = { key: `projects/${P}/new`, size: 10, type: "application/pdf" };
 beforeEach(() => {
   mocks.member = true;
   mocks.found = true;
+  mocks.folderTrashed = false;
   mocks.inserted.length = 0;
   mocks.activity.length = 0;
   mocks.executed = 0;
@@ -117,4 +122,12 @@ test("trashing and restoring a folder moves its whole tree (folders, then files)
   await restoreItem(P, "folder", F);
   expect(mocks.executed).toBe(4);
   expect(mocks.activity.map((a) => a.verb)).toEqual(["trashed", "restored"]);
+});
+
+test("a file whose folder is still trashed can't be restored on its own", async () => {
+  mocks.folderTrashed = true;
+  await expect(restoreItem(P, "file", F)).rejects.toThrow("Restore the folder");
+  mocks.folderTrashed = false;
+  await restoreItem(P, "file", F);
+  expect(mocks.activity.map((a) => a.verb)).toEqual(["restored"]);
 });
