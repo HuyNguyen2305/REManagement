@@ -88,3 +88,7 @@ Tables `folders` (parent_id nests; null = project root) and `files` (display nam
 ## Working space and file panels (decided 2026-11-30)
 
 Every page inside the app uses the same panel width (`PageFrame` in `src/components/workspace.tsx`, 68rem). Only a special tool that needs more room passes `wide` (90rem); none does yet. Home keeps its own 3-column layout. Files: `files.source` (files | message | todo | comment) marks where a file came from; the Files tool lists files from every source in the project (other tools write rows into the same table when they get attachments). On a folder or file panel, clicking the panel opens it (folder opens, file downloads, until previews in step 10), and clicking the name opens a small dropdown with a text field and Save / Never mind to rename (`RenameName`).
+
+## Tool cards on the project page (decided 2026-11-30)
+
+A tool card is one clickable panel: clicking it opens the tool (only Files has a page so far); clicking its name opens a small dropdown (text field, Save, Never mind) that renames the tool for this project only (`projects.tool_names`, `toolName()` in `src/lib/tools.ts`, `renameTool`). The custom name shows on the card, the Add a tool list, Customize tools and the Files page. The Files card previews the five newest files from every source. Hovering a card lifts it 2px and darkens its border and shadow slightly (150ms, off under reduced motion). Folder and file rename stays too.

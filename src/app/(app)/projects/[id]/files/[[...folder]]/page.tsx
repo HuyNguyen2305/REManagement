@@ -8,6 +8,7 @@ import { RenameName } from "@/components/files/rename-name";
 import { UploadZone } from "@/components/files/upload-zone";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
+import { toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
 import { getFolderView } from "@/server/files/queries";
@@ -35,6 +36,7 @@ export default async function FilesPage({
   const here = view.path.at(-1);
   const parent = view.path.at(-2);
   const base = `/projects/${project.id}/files`;
+  const filesName = toolName(project, "files");
   const empty = view.subfolders.length === 0 && view.files.length === 0;
 
   return (
@@ -49,7 +51,7 @@ export default async function FilesPage({
                   : base
                 : `/projects/${project.id}`
             }
-            label={here ? (parent?.name ?? "Files") : project.name}
+            label={here ? (parent?.name ?? filesName) : project.name}
           />
         </PanelBar>
 
@@ -60,7 +62,7 @@ export default async function FilesPage({
                 href={base}
                 className="inline-flex min-h-11 items-center rounded-lg px-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                Files
+                {filesName}
               </Link>
             </li>
             {view.path.map((p, i) => (
@@ -88,7 +90,12 @@ export default async function FilesPage({
               name={here.name}
             />
           ) : (
-            "Files"
+            <RenameName
+              kind="tool"
+              projectId={project.id}
+              id="files"
+              name={filesName}
+            />
           )}
         </h1>
 

@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { renameFile } from "@/server/files/actions";
 import { renameFolder } from "@/server/files/folders";
+import { renameTool } from "@/server/projects/tools";
 import { cn } from "@/lib/utils";
 
-// The name on a panel is a button: it opens a small dropdown with a text field, Save and Never mind.
+// The name on a panel (folder, file or project tool) is a button: it opens a small dropdown with a text field, Save and Never mind.
 // Sits above the panel's own "open" link (relative z-10), and lifts above later rows while open.
 export function RenameName({
   kind,
@@ -18,7 +19,7 @@ export function RenameName({
   className,
   children,
 }: {
-  kind: "folder" | "file";
+  kind: "folder" | "file" | "tool";
   projectId: string;
   id: string;
   name: string;
@@ -26,7 +27,11 @@ export function RenameName({
   children?: React.ReactNode;
 }) {
   const [state, action, pending] = useActionState(
-    (kind === "folder" ? renameFolder : renameFile).bind(null, projectId, id),
+    { folder: renameFolder, file: renameFile, tool: renameTool }[kind].bind(
+      null,
+      projectId,
+      id,
+    ),
     {} as { error?: string; ok?: boolean },
   );
 
@@ -45,7 +50,7 @@ export function RenameName({
           <Input
             name="name"
             required
-            maxLength={kind === "folder" ? 100 : 200}
+            maxLength={{ folder: 100, file: 200, tool: 40 }[kind]}
             autoComplete="off"
             enterKeyHint="done"
             defaultValue={name}
