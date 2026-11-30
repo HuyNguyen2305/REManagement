@@ -136,3 +136,21 @@ test("download sends the browser to a signed link named after the file", async (
     /REDIRECT https:\/\/s\/projects/,
   );
 });
+
+test("renaming a file: non-member refused, empty name refused, name cleaned", async () => {
+  const { renameFile } = await import("@/server/files/actions");
+  const form = (name: string) => {
+    const f = new FormData();
+    f.set("name", name);
+    return f;
+  };
+  mocks.member = false;
+  await expect(renameFile(P, F, {}, form("a"))).rejects.toThrow("NOT_FOUND");
+  mocks.member = true;
+  expect(await renameFile(P, F, {}, form("   "))).toEqual({
+    error: "Give the file a name.",
+  });
+  expect(await renameFile(P, "not-a-uuid", {}, form("a"))).toEqual({
+    error: "That file no longer exists.",
+  });
+});

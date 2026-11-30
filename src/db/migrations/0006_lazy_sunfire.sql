@@ -1,0 +1,1 @@
+ALTER TABLE "files" ADD COLUMN "source" text DEFAULT 'files' NOT NULL;

@@ -43,6 +43,13 @@
       "when": 1796023660042,
       "tag": "0005_confused_zarda",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796024550712,
+      "tag": "0006_lazy_sunfire",
+      "breakpoints": true
     }
   ]
 }

@@ -7,7 +7,7 @@ import { ListRow } from "@/components/list-row";
 import { Popover } from "@/components/popover";
 import { ProjectMenu } from "@/components/project-menu";
 import { ToolIcon } from "@/components/tool-icon";
-import { PanelBar, Workspace } from "@/components/workspace";
+import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate } from "@/lib/format";
 import { TOOLS, toolById } from "@/lib/tools";
 import { requireMember } from "@/server/access";
@@ -34,7 +34,7 @@ export default async function ProjectPage({
   const latest = activity[0];
 
   return (
-    <main className="mx-auto w-full max-w-[68rem]">
+    <PageFrame>
       <Workspace>
         <PanelBar>
           <Popover
@@ -202,6 +202,6 @@ export default async function ProjectPage({
           )}
         </section>
       </Workspace>
-    </main>
+    </PageFrame>
   );
 }

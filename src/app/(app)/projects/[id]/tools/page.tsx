@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { ToolIcon } from "@/components/tool-icon";
-import { PanelBar, Workspace } from "@/components/workspace";
+import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TOOLS } from "@/lib/tools";
@@ -18,7 +18,7 @@ export default async function CustomizeToolsPage({
   const { project } = await requireMember(id);
 
   return (
-    <main className="mx-auto w-full max-w-4xl">
+    <PageFrame>
       <Workspace>
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
@@ -73,6 +73,6 @@ export default async function CustomizeToolsPage({
           All set, back to the project
         </Link>
       </Workspace>
-    </main>
+    </PageFrame>
   );
 }

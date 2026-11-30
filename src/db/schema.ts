@@ -141,6 +141,8 @@ export const files = pgTable(
     size: bigint("size", { mode: "number" }).notNull(),
     mimeType: text("mime_type").notNull(),
     storageKey: text("storage_key").notNull().unique(),
+    // Where the file came from: files (the Files tool) | message | todo | comment. The Files tool lists every source.
+    source: text("source").notNull().default("files"),
     uploadedById: uuid("uploaded_by_id")
       .notNull()
       .references(() => users.id),

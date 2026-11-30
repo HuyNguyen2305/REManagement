@@ -78,3 +78,26 @@ export async function downloadFile(projectId: string, fileId: string) {
   if (!file) throw new Error("Not found");
   redirect(await signDownload(file.storageKey, file.name));
 }
+
+export type RenameFileState = { error?: string; ok?: boolean };
+
+export async function renameFile(
+  projectId: string,
+  fileId: string,
+  _prev: RenameFileState,
+  formData: FormData,
+): Promise<RenameFileState> {
+  await requireMember(projectId);
+  if (!String(formData.get("name") ?? "").trim())
+    return { error: "Give the file a name." };
+  const name = cleanFilename(String(formData.get("name")));
+  if (!isUuid(fileId)) return { error: "That file no longer exists." };
+  const updated = await db
+    .update(files)
+    .set({ name })
+    .where(and(eq(files.id, fileId), eq(files.projectId, projectId)))
+    .returning({ id: files.id });
+  if (updated.length === 0) return { error: "That file no longer exists." };
+  revalidatePath(`/projects/${projectId}/files`, "layout");
+  return { ok: true };
+}

@@ -3,13 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
-import { FolderForm } from "@/components/files/folder-form";
+import { NewFolderForm } from "@/components/files/folder-form";
+import { RenameName } from "@/components/files/rename-name";
 import { UploadZone } from "@/components/files/upload-zone";
-import { PanelBar, Workspace } from "@/components/workspace";
+import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
 import { requireMember } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
 import { getFolderView } from "@/server/files/queries";
+
+// Where a file came from, when it is not a direct upload (other tools attach files to the same project store).
+const SOURCE_LABEL: Record<string, string> = {
+  message: "Message board",
+  todo: "To-dos",
+  comment: "Comment",
+};
 
 // Basecamp-style "Docs & Files": folders first, then files, newest on top. /files is the root, /files/<folderId> a folder.
 export default async function FilesPage({
@@ -30,7 +38,7 @@ export default async function FilesPage({
   const empty = view.subfolders.length === 0 && view.files.length === 0;
 
   return (
-    <main className="mx-auto w-full max-w-4xl">
+    <PageFrame>
       <Workspace>
         <PanelBar>
           <BackLink
@@ -71,27 +79,25 @@ export default async function FilesPage({
           </ol>
         </nav>
 
-        <div className="mt-1 flex items-center gap-2">
-          <h1 className="display-title min-w-0 text-2xl break-words sm:text-3xl">
-            {here?.name ?? "Files"}
-          </h1>
-          {here && (
-            <FolderForm
-              mode="rename"
+        <h1 className="display-title mt-1 min-w-0 text-2xl break-words sm:text-3xl">
+          {here ? (
+            <RenameName
+              kind="folder"
               projectId={project.id}
-              folderId={here.id}
-              currentName={here.name}
+              id={here.id}
+              name={here.name}
             />
+          ) : (
+            "Files"
           )}
-        </div>
+        </h1>
 
         <div className="mt-6">
           <UploadZone
             projectId={project.id}
             folderId={here?.id ?? null}
             toolbar={
-              <FolderForm
-                mode="create"
+              <NewFolderForm
                 projectId={project.id}
                 parentId={here?.id ?? null}
               />
@@ -102,50 +108,69 @@ export default async function FilesPage({
             ) : (
               <ul className="divide-y rounded-xl border bg-card">
                 {view.subfolders.map((f) => (
-                  <li key={f.id}>
+                  // The whole panel opens the folder (stretched link); the name above it renames.
+                  <li
+                    key={f.id}
+                    className="relative flex min-h-14 items-center gap-3 px-4 py-2 transition-colors focus-within:bg-muted hover:bg-muted"
+                  >
                     <Link
                       href={`${base}/${f.id}`}
-                      className="flex min-h-14 items-center gap-3 px-4 py-2 outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-                    >
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                        <Folder aria-hidden className="size-4" />
-                      </span>
-                      <span
-                        title={f.name}
-                        className="min-w-0 flex-1 truncate font-medium"
-                      >
-                        {f.name}
-                      </span>
-                      <ChevronRight
-                        aria-hidden
-                        className="size-4 shrink-0 text-muted-foreground"
+                      aria-label={`Open ${f.name}`}
+                      className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                    />
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
+                      <Folder aria-hidden className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <RenameName
+                        kind="folder"
+                        projectId={project.id}
+                        id={f.id}
+                        name={f.name}
+                        className="font-medium"
                       />
-                    </Link>
+                    </div>
+                    <ChevronRight
+                      aria-hidden
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
                   </li>
                 ))}
                 {view.files.map((f) => (
-                  <li key={f.id} className="flex items-center gap-3 px-4 py-2">
+                  // The whole panel downloads the file (stretched button); the name above it renames.
+                  <li
+                    key={f.id}
+                    className="relative flex items-center gap-3 px-4 py-2 transition-colors focus-within:bg-muted hover:bg-muted"
+                  >
+                    <form action={downloadFile.bind(null, project.id, f.id)}>
+                      <button
+                        type="submit"
+                        aria-label={`Open ${f.name}`}
+                        className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                      />
+                    </form>
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
                       <FileIcon aria-hidden className="size-4" />
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p title={f.name} className="truncate font-medium">
-                        {f.name}
-                      </p>
+                      <RenameName
+                        kind="file"
+                        projectId={project.id}
+                        id={f.id}
+                        name={f.name}
+                        className="font-medium"
+                      />
                       <p className="truncate text-sm text-muted-foreground">
                         {formatSize(f.size)} · {f.uploaderName} ·{" "}
                         {formatShortDate(f.createdAt)}
+                        {SOURCE_LABEL[f.source] &&
+                          ` · ${SOURCE_LABEL[f.source]}`}
                       </p>
                     </div>
-                    <form action={downloadFile.bind(null, project.id, f.id)}>
-                      <button
-                        type="submit"
-                        aria-label={`Download ${f.name}`}
-                        className="flex size-11 items-center justify-center rounded-full outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-9"
-                      >
-                        <Download aria-hidden className="size-4" />
-                      </button>
-                    </form>
+                    <Download
+                      aria-hidden
+                      className="size-4 shrink-0 text-muted-foreground"
+                    />
                   </li>
                 ))}
               </ul>
@@ -153,6 +178,6 @@ export default async function FilesPage({
           </UploadZone>
         </div>
       </Workspace>
-    </main>
+    </PageFrame>
   );
 }

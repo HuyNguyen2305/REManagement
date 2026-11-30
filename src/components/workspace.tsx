@@ -29,3 +29,21 @@ export function PanelBar({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+
+// Every page inside the app uses this width, so the panel never jumps between pages.
+// Only a tool that really needs more room (a wide calendar, say) passes `wide`.
+export function PageFrame({
+  wide,
+  children,
+}: {
+  wide?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <main
+      className={cn("mx-auto w-full", wide ? "max-w-[90rem]" : "max-w-[68rem]")}
+    >
+      {children}
+    </main>
+  );
+}

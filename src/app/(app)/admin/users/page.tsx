@@ -1,7 +1,7 @@
 import { BackLink } from "@/components/back-link";
 import { ListRow } from "@/components/list-row";
 import { Button } from "@/components/ui/button";
-import { PanelBar, Workspace } from "@/components/workspace";
+import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { requireAdmin } from "@/server/access";
 import { setUserActive } from "@/server/users/actions";
 import { listUsers } from "@/server/users/queries";
@@ -11,7 +11,7 @@ export default async function UsersPage() {
   const users = await listUsers();
 
   return (
-    <main className="mx-auto w-full max-w-5xl">
+    <PageFrame>
       <Workspace>
         <PanelBar>
           <BackLink href="/" label="Projects" />
@@ -45,6 +45,6 @@ export default async function UsersPage() {
           })}
         </ul>
       </Workspace>
-    </main>
+    </PageFrame>
   );
 }

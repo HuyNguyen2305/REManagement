@@ -1,12 +1,12 @@
 import { BackLink } from "@/components/back-link";
-import { PanelBar, Workspace } from "@/components/workspace";
+import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { getCurrentUser } from "@/lib/auth";
 import { NewProjectForm } from "./new-project-form";
 
 export default async function NewProjectPage() {
   await getCurrentUser();
   return (
-    <main className="mx-auto w-full max-w-4xl">
+    <PageFrame>
       <Workspace>
         <PanelBar>
           <BackLink href="/" label="Projects" />
@@ -16,6 +16,6 @@ export default async function NewProjectPage() {
           <NewProjectForm />
         </div>
       </Workspace>
-    </main>
+    </PageFrame>
   );
 }
