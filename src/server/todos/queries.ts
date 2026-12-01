@@ -1,14 +1,16 @@
 import "server-only";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   todoAssignees,
   todoComments,
   todoLists,
+  projects,
   todos,
   users,
 } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
+import { memberOf } from "@/server/projects/queries";
 
 type Person = { id: string; name: string };
 
@@ -123,4 +125,54 @@ export async function getTodo(projectId: string, todoId: string) {
     .where(eq(todoComments.todoId, todo.id))
     .orderBy(asc(todoComments.createdAt));
   return { ...todo, assignees, completedByName: done?.name ?? null, comments };
+}
+
+// Open to-dos assigned to the viewer across their projects, grouped by project. Skips archived projects, projects
+// where the To-dos tool is off, and projects the viewer is no longer in. Due date first, undated last.
+export async function listMyTodos(viewer: Parameters<typeof memberOf>[0]) {
+  const rows = await db
+    .select({
+      id: todos.id,
+      title: todos.title,
+      dueOn: todos.dueOn,
+      hasNotes: todos.notes,
+      commentCount: sql<number>`(select count(*) from todo_comments c where c.todo_id = "todos"."id")::int`,
+      listName: todoLists.name,
+      projectId: projects.id,
+      projectName: projects.name,
+    })
+    .from(todoAssignees)
+    .innerJoin(todos, eq(todos.id, todoAssignees.todoId))
+    .innerJoin(todoLists, eq(todoLists.id, todos.listId))
+    .innerJoin(projects, eq(projects.id, todos.projectId))
+    .where(
+      and(
+        eq(todoAssignees.userId, viewer.id),
+        isNull(todos.completedAt),
+        isNull(projects.archivedAt),
+        sql`'todos' = any(${projects.tools})`,
+        viewer.role === "admin" ? undefined : memberOf(viewer),
+      ),
+    )
+    .orderBy(sql`${todos.dueOn} asc nulls last`, asc(todos.createdAt));
+  const groups = new Map<
+    string,
+    { projectId: string; projectName: string; todos: typeof items }
+  >();
+  const items = rows.map(({ projectId, projectName, hasNotes, ...t }) => ({
+    ...t,
+    hasNotes: hasNotes.length > 0,
+    projectId,
+    projectName,
+  }));
+  for (const t of items) {
+    const g = groups.get(t.projectId) ?? {
+      projectId: t.projectId,
+      projectName: t.projectName,
+      todos: [],
+    };
+    g.todos.push(t);
+    groups.set(t.projectId, g);
+  }
+  return [...groups.values()];
 }

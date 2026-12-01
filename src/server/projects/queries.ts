@@ -6,7 +6,7 @@ import { activity, memberships, projects, users } from "@/db/schema";
 
 type Viewer = Pick<typeof users.$inferSelect, "id" | "role">;
 
-const memberOf = (viewer: Viewer) =>
+export const memberOf = (viewer: Viewer) =>
   exists(
     db
       .select()

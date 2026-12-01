@@ -65,7 +65,7 @@ Tick a step when its PR is merged. Each step is one PR.
 
 13. [x] To-do lists and to-dos: create, edit, several assignees, due date, notes
 14. [x] Complete and reopen, comments, Activity rows
-15. [ ] My assignments: open to-dos assigned to me across projects
+15. [x] My assignments: open to-dos assigned to me across projects
 
 **→ Review 5 (steps 13–15)**
 
@@ -231,4 +231,11 @@ Skipped:
 - Completing writes a `completed` Activity row; reopening writes none; comments write `commented`. `CommentForm` and `CommentList` are now shared with the file page (`src/components/`); `CommentForm` takes a bound `post` action.
 - Gotcha: in a Drizzle `sql` subquery on a single table, `${todos.id}` prints an unqualified `"id"` that binds to the subquery's own table. Write `"todos"."id"` by hand.
 - Checked in Chrome: complete, fold, reopen, Vietnamese comment. Not yet: phone width, break-ui (long titles, many chips, 50 to-dos), the home To-dos card with a completed to-do. Left out: list/grid toggle, subtasks, notify-on-done, "..." menu. Not committed yet.
-- Steps since last review: 2 of 3 (13, 14). Step 15, then Review 5.
+- Steps since last review: 3 of 3 (13, 14, 15). Review 5 is next, before step 16.
+
+## Step 15: My Tasks (2026-12-01)
+
+- Page `/my-tasks` (link "My Tasks" in the bottom bar): my open to-dos across projects, grouped by project, due date first (undated last, overdue in red), list name and comment count on each row, Filter box, empty state "You don't have any tasks right now". The checkbox completes through the same `setTodoDone` as the To-dos page. `listMyTodos` skips archived projects, projects with the To-dos tool off, and projects I'm not in (Admins pass the membership rule). `memberOf` is now exported from `src/server/projects/queries.ts`; `todayDay()` in `src/lib/format.ts`.
+- Real-database test added (16 tests in `tests/integration/todos.test.ts`). Checked in Chrome: list, complete from the page. Not yet: phone width, break-ui (long titles, 50 tasks), overdue colour.
+- Left out (Later): "Stuff I've assigned" tab, "Emailing tasks every Monday", My Events / My Activity / My Notes. Dev server note: after a fix, Turbopack once kept serving the old build; restarting `npm run dev` cleared it.
+- The test to-do "Lắp đèn chùm phòng ngủ" is now completed in the test project (checked from My Tasks).

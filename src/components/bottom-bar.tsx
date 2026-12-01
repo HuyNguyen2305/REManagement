@@ -1,4 +1,5 @@
 import { LogOut, Palette } from "lucide-react";
+import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { HueSlider } from "@/components/hue-slider";
 import { Popover } from "@/components/popover";
@@ -32,6 +33,17 @@ export function BottomBar({ name, hue }: { name: string; hue: number }) {
             </button>
           </form>
         </Popover>
+        <nav
+          aria-label="Personal"
+          className="absolute inset-x-0 flex justify-center"
+        >
+          <Link
+            href="/my-tasks"
+            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            My Tasks
+          </Link>
+        </nav>
       </div>
     </footer>
   );

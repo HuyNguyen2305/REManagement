@@ -10,17 +10,21 @@ export type RowTodo = {
   dueOn: string | null;
   hasNotes: boolean;
   commentCount: number;
-  completedAt: Date | null;
-  assignees: { id: string; name: string }[];
+  completedAt?: Date | null; // absent on the open-only My Tasks list
+  assignees?: { id: string; name: string }[]; // absent on My Tasks, where every row is mine
 };
 
 // One to-do on the list page: checkbox, title, then small chips on the same line (they wrap on a phone).
 export function TodoRow({
   projectId,
   todo: t,
+  listName,
+  overdue,
 }: {
   projectId: string;
   todo: RowTodo;
+  listName?: string; // shown when the row sits outside its list (My Tasks)
+  overdue?: boolean;
 }) {
   const done = !!t.completedAt;
   return (
@@ -45,15 +49,18 @@ export function TodoRow({
         {t.title}
       </p>
       <span className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm text-muted-foreground max-sm:ml-8 max-sm:w-full max-sm:justify-start">
+        {listName && <span className="max-w-48 truncate">{listName}</span>}
         {t.hasNotes && (
           <span className="inline-flex items-center">
             <FileText aria-hidden className="size-4" />
             <span className="sr-only">Has notes</span>
           </span>
         )}
-        <Assignees people={t.assignees} />
+        {t.assignees && <Assignees people={t.assignees} />}
         {t.dueOn && (
-          <span className="inline-flex items-center gap-1">
+          <span
+            className={`inline-flex items-center gap-1 ${overdue ? "font-medium text-destructive" : ""}`}
+          >
             <CalendarDays aria-hidden className="size-4" />
             {formatDue(t.dueOn)}
           </span>
