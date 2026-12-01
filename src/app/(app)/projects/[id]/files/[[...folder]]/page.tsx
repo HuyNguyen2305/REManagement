@@ -5,6 +5,7 @@ import {
   Folder,
   LayoutGrid,
   List,
+  Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -13,6 +14,7 @@ import { EmptyState } from "@/components/empty-state";
 import { FileThumb } from "@/components/files/file-thumb";
 import { FilterBox } from "@/components/files/filter-box";
 import { RenameName } from "@/components/files/rename-name";
+import { RowMenu, RowMenuItem } from "@/components/files/row-menu";
 import { TrashButton } from "@/components/files/trash-button";
 import { UploadZone } from "@/components/files/upload-zone";
 import { Popover } from "@/components/popover";
@@ -128,7 +130,7 @@ export default async function FilesPage({
     </>
   );
 
-  const tile = "group relative aspect-square border-r border-b bg-card";
+  const tile = "group relative -mt-px -ml-px aspect-square border bg-card";
   const stretched =
     "absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset";
   // Download and trash show on hover or focus (always on touch screens, which have no hover).
@@ -210,24 +212,34 @@ export default async function FilesPage({
             {empty ? (
               <EmptyState title="Drop files here or press New…" />
             ) : list ? (
-              <ul
-                id={ITEMS}
-                className="divide-y rounded-xl border bg-card [&>li[hidden]]:hidden"
-              >
+              <ul id={ITEMS} className="border-t [&>li[hidden]]:hidden">
                 {view.subfolders.map((f) => (
                   // The whole row opens the folder (stretched link); the name above it renames.
                   <li
                     key={f.id}
                     data-name={f.name}
-                    className="relative flex min-h-14 items-center gap-3 px-4 py-2 transition-colors focus-within:bg-muted hover:bg-muted"
+                    className="group relative flex items-center gap-3 border-b py-3 transition-colors focus-within:bg-foreground/5 hover:bg-foreground/5"
                   >
                     <Link
                       href={`${base}/${f.id}`}
                       aria-label={`Open ${f.name}`}
                       className={stretched}
                     />
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
-                      <Folder aria-hidden className="size-5" />
+                    <RowMenu name={f.name}>
+                      <RowMenuItem
+                        action={trashItem.bind(
+                          null,
+                          project.id,
+                          "folder",
+                          f.id,
+                        )}
+                        icon={<Trash2 aria-hidden className="size-4" />}
+                      >
+                        Put in the trash
+                      </RowMenuItem>
+                    </RowMenu>
+                    <span className="flex size-20 shrink-0 items-center justify-center text-muted-foreground">
+                      <Folder aria-hidden className="size-16" strokeWidth={1} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <RenameName
@@ -235,31 +247,42 @@ export default async function FilesPage({
                         projectId={project.id}
                         id={f.id}
                         name={f.name}
-                        className="font-medium"
+                        className="text-lg font-semibold"
                       />
                     </div>
-                    <TrashButton
-                      action={trashItem.bind(null, project.id, "folder", f.id)}
-                      name={f.name}
-                    />
-                    <ChevronRight
-                      aria-hidden
-                      className="size-4 shrink-0 text-muted-foreground"
-                    />
                   </li>
                 ))}
                 {items.map((f) => (
                   <li
                     key={f.id}
                     data-name={f.name}
-                    className="relative flex items-center gap-3 px-4 py-2 transition-colors focus-within:bg-muted hover:bg-muted"
+                    className="group relative flex items-center gap-3 border-b py-3 transition-colors focus-within:bg-foreground/5 hover:bg-foreground/5"
                   >
                     <Link
                       href={`${base}/f/${f.id}`}
                       aria-label={`Open ${f.name}`}
                       className={stretched}
                     />
-                    <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-muted">
+                    <RowMenu name={f.name}>
+                      <RowMenuItem
+                        action={downloadFile.bind(
+                          null,
+                          project.id,
+                          f.id,
+                          undefined,
+                        )}
+                        icon={<Download aria-hidden className="size-4" />}
+                      >
+                        Download
+                      </RowMenuItem>
+                      <RowMenuItem
+                        action={trashItem.bind(null, project.id, "file", f.id)}
+                        icon={<Trash2 aria-hidden className="size-4" />}
+                      >
+                        Put in the trash
+                      </RowMenuItem>
+                    </RowMenu>
+                    <span className="size-20 shrink-0 overflow-hidden rounded-md bg-muted">
                       <FileThumb
                         url={thumbs.get(f.storageKey)}
                         name={f.name}
@@ -273,43 +296,21 @@ export default async function FilesPage({
                         projectId={project.id}
                         id={f.id}
                         name={f.name}
-                        className="font-medium"
+                        className="text-lg font-semibold"
                       />
                       <p className="truncate text-sm text-muted-foreground">
-                        {formatSize(f.size)} · {f.uploaderName} ·{" "}
-                        {formatShortDate(f.createdAt)}
+                        {f.uploaderName} · {formatShortDate(f.createdAt)} ·{" "}
+                        {formatSize(f.size)}
                       </p>
                     </div>
                     <CommentCount n={f.commentCount} />
-                    <form
-                      action={downloadFile.bind(
-                        null,
-                        project.id,
-                        f.id,
-                        undefined,
-                      )}
-                      className="relative z-10 shrink-0"
-                    >
-                      <button
-                        type="submit"
-                        aria-label={`Download ${f.name}`}
-                        title="Download"
-                        className="flex size-11 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-9"
-                      >
-                        <Download aria-hidden className="size-4" />
-                      </button>
-                    </form>
-                    <TrashButton
-                      action={trashItem.bind(null, project.id, "file", f.id)}
-                      name={f.name}
-                    />
                   </li>
                 ))}
               </ul>
             ) : (
               <ul
                 id={ITEMS}
-                className="grid grid-cols-2 overflow-hidden rounded-xl border-t border-l bg-card sm:grid-cols-3 lg:grid-cols-4 [&>li[hidden]]:hidden"
+                className="grid grid-cols-2 pt-px pl-px sm:grid-cols-3 lg:grid-cols-4 [&>li[hidden]]:hidden"
               >
                 {view.subfolders.map((f) => (
                   <li key={f.id} data-name={f.name} className={tile}>

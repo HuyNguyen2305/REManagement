@@ -1,5 +1,6 @@
-import { Plus, Trash2, Users } from "lucide-react";
+import { Trash2, Users } from "lucide-react";
 import Link from "next/link";
+import { AddToolTile } from "@/components/add-tool-tile";
 import { ActivityTimeline } from "@/components/activity-list";
 import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
@@ -11,7 +12,6 @@ import {
   type PreviewTile,
 } from "@/components/files/files-preview";
 import { RenameName } from "@/components/files/rename-name";
-import { ToolIcon } from "@/components/tool-icon";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate } from "@/lib/format";
 import { previewKind } from "@/lib/preview";
@@ -221,42 +221,16 @@ export default async function ProjectPage({
               </li>
             ))}
             {available.length > 0 && (
-              <li>
-                {/* Same heading height as the tool columns, so the tile starts level with the cards. */}
-                <div aria-hidden className="mb-2 hidden h-7 sm:block" />
-                <Popover
-                  label="Add a tool"
-                  trigger={<Plus aria-hidden className="size-6" />}
-                  triggerClassName="size-12 justify-center rounded-lg border border-dashed border-foreground/50 text-foreground/70 transition-[background-color,scale] duration-150 ease-out hover:bg-muted active:scale-95 motion-reduce:transition-none"
-                  panelClassName="left-0 w-[min(20rem,calc(100vw-2rem))] p-1"
-                >
-                  <ul>
-                    {available.map((t) => (
-                      <li key={t.id}>
-                        <form
-                          action={setProjectTool.bind(
-                            null,
-                            project.id,
-                            t.id,
-                            true,
-                          )}
-                        >
-                          <button
-                            type="submit"
-                            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                          >
-                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                              <ToolIcon id={t.id} className="size-4" />
-                            </span>
-                            <span className="font-medium">
-                              {toolName(project, t.id)}
-                            </span>
-                          </button>
-                        </form>
-                      </li>
-                    ))}
-                  </ul>
-                </Popover>
+              // pt-9 = the heading row above the cards, so the tile and its square start level with them.
+              <li className="pt-9">
+                <AddToolTile
+                  projectId={project.id}
+                  tools={available.map((t) => ({
+                    id: t.id,
+                    name: toolName(project, t.id),
+                    description: t.description,
+                  }))}
+                />
               </li>
             )}
           </ul>

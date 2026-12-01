@@ -197,3 +197,10 @@ Skipped:
 - Project home: tool cards in a 3-column grid (2 on tablet, 1 on phone), each square and clipped. The Files card is a flush 3x3 tile grid of the tool's top level (folders first, then files, newest first, max 9), images as pictures. Hover: darker outline, "Add a file" pill on the heading line (links to the Files page), trash icon bottom-right (removes the tool; re-add from "+", content stays). Touch screens show both always.
 - `listRecentFiles` removed (the card now mirrors the top level, like Basecamp; a project whose files are all inside folders shows just the folders).
 - Checked in the browser at desktop width with one tool. Not yet: phone width, 2+ tools in a row, break-ui (long names, 0 and 20 files).
+
+## Files grid, list view and "+" tile (2026-12-01)
+
+- Files grid: no block background, so a row of 1-3 files leaves no white cells; tiles overlap their borders.
+- List view: 80px pictures, no white box (rows on the working space with thin dividers), the name larger; download and trash moved into a vertical "⋮" at the left of each row (hover, always on touch) with "Download" and "Put in the trash"; only the comment-count circle stays on the right.
+- Project home "+" tile: click turns it into a card-sized "ADD A TOOL" square (dark round icon, name, one-line description per tool; Escape or an outside click closes). Tool descriptions are in `src/lib/tools.ts`.
+- Not done: folder "N items" count in the list; folder links don't keep ?view and ?sort yet.
