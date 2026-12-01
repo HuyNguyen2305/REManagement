@@ -7,6 +7,12 @@ const IMAGES = new Set([
   "image/avif",
 ]);
 
+// The storage key to show a file's picture from: its small copy when it has one, else the original.
+export const previewKey = (f: {
+  storageKey: string;
+  thumbKey: string | null;
+}) => f.thumbKey ?? f.storageKey;
+
 export function previewKind(mimeType: string) {
   const type = mimeType.toLowerCase();
   if (IMAGES.has(type)) return "image" as const;

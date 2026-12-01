@@ -1,3 +1,4 @@
+import { makeThumbnail } from "@/lib/thumbnail";
 import { abortUpload, startUpload } from "@/server/files/uploads";
 
 const TRIES = 3;
@@ -5,7 +6,7 @@ const TRIES = 3;
 // One PUT to the signed link. XHR (not fetch) so we get upload progress. Supabase expects multipart form data.
 function put(
   url: string,
-  file: File,
+  file: Blob,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
 ) {
@@ -27,7 +28,23 @@ function put(
   });
 }
 
-// Uploads a file (up to 50 MB), retrying on a network or server error. Returns the storage key.
+// An image also gets a small copy for the Files grid. It is best effort: any failure just means no thumbnail.
+async function uploadThumbnail(projectId: string, file: File) {
+  const thumb = await makeThumbnail(file);
+  if (!thumb) return undefined;
+  try {
+    const { key, url } = await startUpload(projectId, { size: thumb.size });
+    try {
+      await put(url, thumb, () => {});
+      return key;
+    } catch {
+      await abortUpload(projectId, key).catch(() => {});
+    }
+  } catch {}
+  return undefined;
+}
+
+// Uploads a file (up to 50 MB), retrying on a network or server error. Returns the storage key (and the thumbnail's, for images).
 // On failure or cancel it removes whatever was stored.
 export async function uploadFile(
   projectId: string,
@@ -42,7 +59,11 @@ export async function uploadFile(
     for (let attempt = 1; ; attempt++) {
       try {
         await put(url, file, (f) => options.onProgress?.(f), options.signal);
-        return { key, size: file.size };
+        return {
+          key,
+          size: file.size,
+          thumbKey: await uploadThumbnail(projectId, file),
+        };
       } catch (error) {
         if (options.signal?.aborted || attempt >= TRIES) throw error;
         options.onProgress?.(0);

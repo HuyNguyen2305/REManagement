@@ -1,7 +1,7 @@
 "use client";
 
 import { FolderPlus, Plus, Upload } from "lucide-react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Popover } from "@/components/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,13 +17,22 @@ export function NewMenu({
   parentId: string | null;
   onUpload: () => void;
 }) {
+  // Remounting the popover (new key) closes it and clears the field, but only after a folder was made;
+  // a rejected name keeps the menu open so its error is seen.
+  const [made, setMade] = useState(0);
   const [state, action, pending] = useActionState<FolderState, FormData>(
-    createFolder.bind(null, projectId, parentId),
+    async (prev, formData) => {
+      const result = await createFolder(projectId, parentId, prev, formData);
+      if (result.ok) setMade((n) => n + 1);
+      return result;
+    },
     {},
   );
 
   return (
     <Popover
+      key={made}
+      closeOnSubmit={false}
       label="New"
       trigger={
         <>

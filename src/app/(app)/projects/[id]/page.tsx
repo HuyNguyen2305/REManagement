@@ -14,7 +14,7 @@ import {
 import { RenameName } from "@/components/files/rename-name";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate } from "@/lib/format";
-import { previewKind } from "@/lib/preview";
+import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
 import { TOOLS, toolById, toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
@@ -36,7 +36,9 @@ export default async function ProjectPage({
     listMembers(project.id),
     listPendingInvites(project.id),
     listActivity(user, { projectId: project.id, limit: 40 }),
-    project.tools.includes("files") ? getFolderView(project.id, null) : null,
+    project.tools.includes("files")
+      ? getFolderView(project.id, null, { fileLimit: 9 })
+      : null,
   ]);
   // The Files card shows the tool's top level, 9 tiles: folders first, then files; images get their picture.
   const shown = root
@@ -48,7 +50,7 @@ export default async function ProjectPage({
   const thumbs = await signPreviews(
     shown.flatMap((s) =>
       "file" in s && previewKind(s.file.mimeType) === "image"
-        ? [s.file.storageKey]
+        ? [previewKey(s.file)]
         : [],
     ),
   ).catch(() => new Map<string, string>());
@@ -60,7 +62,7 @@ export default async function ProjectPage({
           id: s.file.id,
           name: s.file.name,
           mimeType: s.file.mimeType,
-          url: thumbs.get(s.file.storageKey),
+          url: thumbs.get(previewKey(s.file)),
         },
   );
   const enabled = project.tools.flatMap((t) => toolById(t) ?? []);

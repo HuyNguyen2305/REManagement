@@ -17,7 +17,9 @@ export async function addComment(
   prev: CommentState,
   formData: FormData,
 ): Promise<CommentState> {
-  const { user } = await requireMember(projectId);
+  const { user, project } = await requireMember(projectId);
+  if (!project.tools.includes("files"))
+    return { error: "That file no longer exists." };
   const parsed = parseComment(formData.get("body"));
   if ("error" in parsed) return parsed;
   if (!isUuid(fileId)) return { error: "That file no longer exists." };

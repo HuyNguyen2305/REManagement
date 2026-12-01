@@ -154,3 +154,15 @@ test("renaming a file: non-member refused, empty name refused, name cleaned", as
     error: "That file no longer exists.",
   });
 });
+
+test("a thumbnail key from another project is refused, a project's own is stored", async () => {
+  await expect(
+    saveFile(P, null, {
+      ...upload,
+      thumbKey: "projects/22222222-2222-4222-8222-222222222222/t",
+    }),
+  ).rejects.toThrow("Not found");
+  expect(mocks.inserted).toHaveLength(0);
+  await saveFile(P, null, { ...upload, thumbKey: `projects/${P}/thumb` });
+  expect(mocks.inserted[0]).toMatchObject({ thumbKey: `projects/${P}/thumb` });
+});

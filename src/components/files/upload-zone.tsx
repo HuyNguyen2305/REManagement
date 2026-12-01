@@ -62,8 +62,9 @@ export function UploadZone({
     }
     setItems((all) => [...all, { ...base, progress: 0 }]);
     let key = "";
+    let thumbKey: string | undefined;
     try {
-      ({ key } = await uploadFile(projectId, file, {
+      ({ key, thumbKey } = await uploadFile(projectId, file, {
         signal: abort.signal,
         onProgress: (progress) => patch(id, { progress }),
       }));
@@ -72,12 +73,13 @@ export function UploadZone({
         name: file.name,
         size: file.size,
         type: file.type,
+        thumbKey,
       });
       remove(id);
       router.refresh();
     } catch (error) {
       // The file reached storage but was not recorded: remove it so no orphan stays.
-      if (key) await abortUpload(projectId, key).catch(() => {});
+      if (key) await abortUpload(projectId, key, thumbKey).catch(() => {});
       if (abort.signal.aborted) return remove(id);
       patch(id, {
         error: error instanceof Error ? error.message : "Upload failed.",

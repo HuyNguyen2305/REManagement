@@ -204,3 +204,10 @@ Skipped:
 - List view: 80px pictures, no white box (rows on the working space with thin dividers), the name larger; download and trash moved into a vertical "⋮" at the left of each row (hover, always on touch) with "Download" and "Put in the trash"; only the comment-count circle stays on the right.
 - Project home "+" tile: click turns it into a card-sized "ADD A TOOL" square (dark round icon, name, one-line description per tool; Escape or an outside click closes). Tool descriptions are in `src/lib/tools.ts`.
 - Not done: folder "N items" count in the list; folder links don't keep ?view and ?sort yet.
+
+## Review 4 fixes (2026-12-01)
+
+- New-folder menu stays open on a rejected name (shows the error); closes and clears only after a folder is made (`Popover closeOnSubmit`).
+- Thumbnails: images over 150 KB get a 480px JPEG copy made in the browser at upload (`src/lib/thumbnail.ts`), stored under `files.thumb_key` and `file_versions.thumb_key` (migration 0011). Grid, list and home card show it (`previewKey`), older files fall back to the original. Checked: a 5.6 MB image got a 56 KB copy. **Step 22 (30-day purge) must delete `thumb_key` objects too.**
+- CI now runs the real-database tests against a Postgres 16 service (creates the empty `extensions` schema first because migration 0001 uses it). Not yet run on GitHub; the Docker check could not be done locally (Docker Desktop was off).
+- Comments are refused when the project's Files tool is off. Home Files card loads only 9 root files. Folder links and the breadcrumb keep ?view and ?sort. `ui/*` import `cn` from `@/lib/utils`. `search.test.ts` renamed `fold-accents.test.ts`; nav-search comment fixed. The `unaccent` extension (migration 0001) is unused for now; the migration is left as is.

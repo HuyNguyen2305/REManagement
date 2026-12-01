@@ -150,6 +150,8 @@ export const files = pgTable(
     size: bigint("size", { mode: "number" }).notNull(),
     mimeType: text("mime_type").notNull(),
     storageKey: text("storage_key").notNull().unique(),
+    // A small copy of an image for the Files grid (null: none, show the original).
+    thumbKey: text("thumb_key"),
     uploadedById: uuid("uploaded_by_id")
       .notNull()
       .references(() => users.id),
@@ -173,6 +175,7 @@ export const fileVersions = pgTable(
     size: bigint("size", { mode: "number" }).notNull(),
     mimeType: text("mime_type").notNull(),
     storageKey: text("storage_key").notNull().unique(),
+    thumbKey: text("thumb_key"),
     uploadedById: uuid("uploaded_by_id")
       .notNull()
       .references(() => users.id),

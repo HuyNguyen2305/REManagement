@@ -20,7 +20,7 @@ import { UploadZone } from "@/components/files/upload-zone";
 import { Popover } from "@/components/popover";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
-import { previewKind } from "@/lib/preview";
+import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
 import { toolName } from "@/lib/tools";
 import { cn } from "@/lib/utils";
@@ -61,20 +61,24 @@ export default async function FilesPage({
       : view.files;
   // One batch of signed links for the pictures; a failure just leaves the icons.
   const thumbs = await signPreviews(
-    items
-      .filter((f) => previewKind(f.mimeType) === "image")
-      .map((f) => f.storageKey),
+    items.filter((f) => previewKind(f.mimeType) === "image").map(previewKey),
   ).catch(() => new Map<string, string>());
 
   const current = `${base}${here ? `/${here.id}` : ""}`;
-  const link = (next: { sort?: string; view?: string }) => {
+  // A link to `to` (this page by default) that keeps the grid/list and sort choices.
+  const link = (next: { sort?: string; view?: string }, to = current) => {
     const q = new URLSearchParams();
     const s = next.sort ?? sort;
     const v = next.view ?? (list ? "list" : "grid");
     if (s === "name") q.set("sort", s);
     if (v === "list") q.set("view", v);
-    return q.size ? `${current}?${q}` : current;
+    return q.size ? `${to}?${q}` : to;
   };
+  const backTo = here
+    ? parent
+      ? `${base}/${parent.id}`
+      : base
+    : `/projects/${project.id}`;
 
   const toolbar = (
     <>
@@ -142,13 +146,7 @@ export default async function FilesPage({
       <Workspace>
         <PanelBar>
           <BackLink
-            href={
-              here
-                ? parent
-                  ? `${base}/${parent.id}`
-                  : base
-                : `/projects/${project.id}`
-            }
+            href={here ? link({}, backTo) : backTo}
             label={here ? (parent?.name ?? filesName) : project.name}
           />
         </PanelBar>
@@ -158,7 +156,7 @@ export default async function FilesPage({
             <ol className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
               <li>
                 <Link
-                  href={base}
+                  href={link({}, base)}
                   className="inline-flex min-h-11 items-center rounded-lg px-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   {filesName}
@@ -168,7 +166,7 @@ export default async function FilesPage({
                 <li key={p.id} className="flex min-w-0 items-center gap-1">
                   <ChevronRight aria-hidden className="size-4 shrink-0" />
                   <Link
-                    href={`${base}/${p.id}`}
+                    href={link({}, `${base}/${p.id}`)}
                     aria-current={
                       i === view.path.length - 1 ? "page" : undefined
                     }
@@ -221,7 +219,7 @@ export default async function FilesPage({
                     className="group relative flex items-center gap-3 border-b py-3 transition-colors focus-within:bg-foreground/5 hover:bg-foreground/5"
                   >
                     <Link
-                      href={`${base}/${f.id}`}
+                      href={link({}, `${base}/${f.id}`)}
                       aria-label={`Open ${f.name}`}
                       className={stretched}
                     />
@@ -284,7 +282,7 @@ export default async function FilesPage({
                     </RowMenu>
                     <span className="size-24 shrink-0 overflow-hidden rounded-md bg-muted">
                       <FileThumb
-                        url={thumbs.get(f.storageKey)}
+                        url={thumbs.get(previewKey(f))}
                         name={f.name}
                         mimeType={f.mimeType}
                         className="text-xs"
@@ -315,7 +313,7 @@ export default async function FilesPage({
                 {view.subfolders.map((f) => (
                   <li key={f.id} data-name={f.name} className={tile}>
                     <Link
-                      href={`${base}/${f.id}`}
+                      href={link({}, `${base}/${f.id}`)}
                       aria-label={`Open ${f.name}`}
                       className={cn(
                         stretched,
@@ -349,7 +347,7 @@ export default async function FilesPage({
                   </li>
                 ))}
                 {items.map((f) => {
-                  const url = thumbs.get(f.storageKey);
+                  const url = thumbs.get(previewKey(f));
                   return (
                     <li key={f.id} data-name={f.name} className={tile}>
                       <Link

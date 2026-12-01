@@ -10,11 +10,17 @@ if (existsSync(".env.local"))
   }
 const live = !!process.env.DATABASE_URL;
 
-const ids = vi.hoisted(() => ({ user: crypto.randomUUID() }));
+const ids = vi.hoisted(() => ({
+  user: crypto.randomUUID(),
+  tools: ["files"] as string[],
+}));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/server/access", () => ({
-  requireMember: async () => ({ user: { id: ids.user } }),
+  requireMember: async () => ({
+    user: { id: ids.user },
+    project: { tools: ids.tools },
+  }),
 }));
 
 const d = test.skipIf(!live);
@@ -103,4 +109,23 @@ d("empty comments, unknown files and trashed files are refused", async () => {
   expect(
     await comments.addComment(projectId, fileId, {}, form("x")),
   ).toHaveProperty("error");
+});
+
+d("comments are refused while the Files tool is off", async () => {
+  // The file is live again here, so only the tool setting can cause the refusal.
+  await db
+    .update(s.files)
+    .set({ deletedAt: null })
+    .where(eq(s.files.id, fileId));
+  expect(await comments.addComment(projectId, fileId, {}, form("ok"))).toEqual({
+    posted: 1,
+  });
+  ids.tools = [];
+  try {
+    expect(
+      await comments.addComment(projectId, fileId, {}, form("x")),
+    ).toHaveProperty("error");
+  } finally {
+    ids.tools = ["files"];
+  }
 });

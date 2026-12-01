@@ -13,6 +13,18 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-placeholder
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
+    # A throwaway Postgres for the real-database tests (npm run test:db).
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,6 +36,15 @@ jobs:
       - run: npm run format:check --if-present
       - run: npm run typecheck --if-present
       - run: npm run test --if-present
+      # Migration 0001 puts the unaccent extension in Supabase's "extensions" schema; plain Postgres needs it created first.
+      - name: Real-database tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -c 'create schema if not exists extensions'
+          npm run db:migrate
+          npm run test:db
       - run: npm run build --if-present
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e

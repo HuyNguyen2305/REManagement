@@ -26,12 +26,19 @@ export async function startUpload(projectId: string, file: { size: number }) {
 
 // Called when an upload fails or is cancelled, so no half-sent file stays behind.
 // A key that a file version already uses is never deleted (every file row has a version row).
-export async function abortUpload(projectId: string, key: string) {
+export async function abortUpload(
+  projectId: string,
+  key: string,
+  thumbKey?: string,
+) {
   await requireMember(projectId);
   if (!keyBelongsToProject(key, projectId)) throw new Error("Not found");
+  if (thumbKey && !keyBelongsToProject(thumbKey, projectId))
+    throw new Error("Not found");
   const used = await db.query.fileVersions.findFirst({
     where: eq(fileVersions.storageKey, key),
   });
   if (used) return;
   await deleteObject(key);
+  if (thumbKey) await deleteObject(thumbKey);
 }

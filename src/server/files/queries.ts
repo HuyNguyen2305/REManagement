@@ -9,6 +9,7 @@ import { isUuid } from "@/lib/uuid";
 export async function getFolderView(
   projectId: string,
   folderId: string | null,
+  options: { fileLimit?: number } = {},
 ) {
   const all = await db
     .select({ id: folders.id, parentId: folders.parentId, name: folders.name })
@@ -46,6 +47,7 @@ export async function getFolderView(
         size: files.size,
         mimeType: files.mimeType,
         storageKey: files.storageKey,
+        thumbKey: files.thumbKey,
         commentCount: sql<number>`(select count(*) from file_comments c where c.file_id = ${files.id})::int`,
         createdAt: files.createdAt,
         uploaderName: users.name,
@@ -59,7 +61,8 @@ export async function getFolderView(
           folderId ? eq(files.folderId, folderId) : isNull(files.folderId),
         ),
       )
-      .orderBy(desc(files.createdAt)),
+      .orderBy(desc(files.createdAt))
+      .limit(options.fileLimit ?? Number.MAX_SAFE_INTEGER),
   ]);
   return { path, subfolders, files: items };
 }

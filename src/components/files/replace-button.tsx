@@ -28,18 +28,20 @@ export function ReplaceButton({
       return setError(file.size < 1 ? "Empty file." : "Over 50 MB.");
     setProgress(0);
     let key = "";
+    let thumbKey: string | undefined;
     try {
-      ({ key } = await uploadFile(projectId, file, {
+      ({ key, thumbKey } = await uploadFile(projectId, file, {
         onProgress: setProgress,
       }));
       await replaceFile(projectId, fileId, {
         key,
         size: file.size,
         type: file.type,
+        thumbKey,
       });
       router.refresh();
     } catch (e) {
-      if (key) await abortUpload(projectId, key).catch(() => {});
+      if (key) await abortUpload(projectId, key, thumbKey).catch(() => {});
       setError(e instanceof Error ? e.message : "Upload failed.");
     } finally {
       setProgress(null);
