@@ -63,7 +63,7 @@ Tick a step when its PR is merged. Each step is one PR.
 
 ### Phase 3: To-dos
 
-13. [ ] To-do lists and to-dos: create, edit, several assignees, due date, notes
+13. [x] To-do lists and to-dos: create, edit, several assignees, due date, notes
 14. [ ] Complete and reopen, comments, Activity rows
 15. [ ] My assignments: open to-dos assigned to me across projects
 
@@ -211,3 +211,16 @@ Skipped:
 - Thumbnails: images over 150 KB get a 480px JPEG copy made in the browser at upload (`src/lib/thumbnail.ts`), stored under `files.thumb_key` and `file_versions.thumb_key` (migration 0011). Grid, list and home card show it (`previewKey`), older files fall back to the original. Checked: a 5.6 MB image got a 56 KB copy. **Step 22 (30-day purge) must delete `thumb_key` objects too.**
 - CI now runs the real-database tests against a Postgres 16 service (creates the empty `extensions` schema first because migration 0001 uses it). Not yet run on GitHub; the Docker check could not be done locally (Docker Desktop was off).
 - Comments are refused when the project's Files tool is off. Home Files card loads only 9 root files. Folder links and the breadcrumb keep ?view and ?sort. `ui/*` import `cn` from `@/lib/utils`. `search.test.ts` renamed `fold-accents.test.ts`; nav-search comment fixed. The `unaccent` extension (migration 0001) is unused for now; the migration is left as is.
+
+## Step 13: to-do lists and to-dos (2026-12-01)
+
+- New tables `todo_lists`, `todos`, `todo_assignees` (migration 0012, applied). Page `/projects/[id]/todos` (lists, to-do rows with assignee chips and due date, "+ New list", Filter, "Add a to-do" form in place) and `/projects/[id]/todos/[todoId]` (details and Edit). The project-home To-dos card is clickable and previews the first two lists. Creating a list or a to-do writes an `added` Activity row.
+- Rules in `src/server/todos/validate.ts` (title 200, notes 5,000, real due date, assignees deduped); assignees must be project members; every action needs the To-dos tool on. Notes are plain text for now.
+- Not done (on purpose): delete or trash for lists and to-dos (Later, with step 22 trash), reordering, subtasks, repeats; completing, the progress circle, the completed fold and comments are step 14.
+- `Popover` focuses an element marked `data-autofocus` when it opens (autoFocus does nothing inside a closed dropdown).
+- Checked in Chrome: turned the tool on, made a list with a Vietnamese name, added a to-do with an assignee, opened it. Not yet: editing in the browser, due-date entry, phone width, break-ui (long titles, many assignees, 0 and 50 to-dos). The test list and to-do remain in Test Project (no delete yet).
+
+## To-do page like Basecamp (2026-12-01)
+
+- `/projects/[id]/todos/[todoId]` now follows Basecamp's: breadcrumb `Project ‹ To-dos ‹ List` and an "Edit" text link in the top bar; big title, "Added by (avatar) Name on <date>", then a label column (Assigned to, Due on, Notes). Edit swaps in place: title becomes the heading input, due date is two radios (No due date / a date), Never mind and a blue Save sit in the top bar and again under the fields. `TodoPage` (client) replaces `EditTodo`; `TodoForm` has a `rows` variant for this and keeps the stacked one for "Add a to-do".
+- Left out on purpose: "When done: notify", Repeat, multi-day, subtasks. Checked in Chrome: view, edit, top-bar Save. Not yet: phone width, changing the due date and notes in the browser.

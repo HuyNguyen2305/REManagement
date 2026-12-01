@@ -41,7 +41,15 @@ export function Popover({
   }, []);
 
   return (
-    <details ref={ref} className="relative">
+    <details
+      ref={ref}
+      // autoFocus does nothing inside a closed <details>, so a field marked data-autofocus gets focus when it opens.
+      onToggle={(e) =>
+        e.currentTarget.open &&
+        e.currentTarget.querySelector<HTMLElement>("[data-autofocus]")?.focus()
+      }
+      className="relative"
+    >
       <summary
         aria-label={label}
         className={cn(

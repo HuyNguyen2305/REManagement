@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
+  date,
   index,
   integer,
   jsonb,
@@ -203,4 +204,62 @@ export const fileComments = pgTable(
       .defaultNow(),
   },
   (t) => [index().on(t.fileId, t.createdAt)],
+).enableRLS();
+
+// A to-do list on a project's To-dos tool. Step 22 adds trash; until then lists are not deleted.
+export const todoLists = pgTable(
+  "todo_lists",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.projectId)],
+).enableRLS();
+
+// projectId repeats the list's project so every query can be scoped to the project without a join.
+export const todos = pgTable(
+  "todos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    listId: uuid("list_id")
+      .notNull()
+      .references(() => todoLists.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    notes: text("notes").notNull().default(""),
+    dueOn: date("due_on", { mode: "string" }), // a calendar day, no time zone
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.listId), index().on(t.projectId)],
+).enableRLS();
+
+// Several people can share one to-do.
+export const todoAssignees = pgTable(
+  "todo_assignees",
+  {
+    todoId: uuid("todo_id")
+      .notNull()
+      .references(() => todos.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.todoId, t.userId] })],
 ).enableRLS();

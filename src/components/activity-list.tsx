@@ -1,5 +1,6 @@
 import {
   LayoutGrid,
+  ListTodo,
   Mail,
   MessageSquare,
   UserPlus,
@@ -63,6 +64,7 @@ export function ActivityList({ items }: { items: Item[] }) {
 const KIND: Record<string, { icon: LucideIcon; color: string }> = {
   created: { icon: LayoutGrid, color: "oklch(0.5 0.08 250)" },
   invited: { icon: Mail, color: "oklch(0.5 0.1 200)" },
+  added: { icon: ListTodo, color: "oklch(0.5 0.1 25)" },
   commented: { icon: MessageSquare, color: "oklch(0.5 0.1 300)" },
   joined: { icon: UserPlus, color: "oklch(0.5 0.12 155)" },
 };
