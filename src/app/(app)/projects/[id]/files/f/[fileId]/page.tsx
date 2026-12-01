@@ -7,6 +7,8 @@ import { TrashButton } from "@/components/files/trash-button";
 import { Button } from "@/components/ui/button";
 import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
 import { formatDay, formatShortDate, formatSize } from "@/lib/format";
+import { previewKind } from "@/lib/preview";
+import { signPreview } from "@/lib/storage";
 import { toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
@@ -24,6 +26,9 @@ export default async function FilePage({
   if (!project.tools.includes("files")) notFound();
   const file = await getFile(project.id, fileId);
   if (!file) notFound();
+
+  const kind = previewKind(file.mimeType);
+  const previewUrl = kind ? await signPreview(file.storageKey) : null;
 
   const back = `/projects/${project.id}/files${file.folderId ? `/${file.folderId}` : ""}`;
   async function trash() {
@@ -66,6 +71,26 @@ export default async function FilePage({
           </form>
           <ReplaceButton projectId={project.id} fileId={file.id} />
         </div>
+
+        {kind && previewUrl && (
+          <div className="mt-6 overflow-hidden rounded-xl border bg-card">
+            {kind === "image" ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not something next/image can optimise
+              <img
+                src={previewUrl}
+                alt={file.name}
+                className="mx-auto max-h-[70vh] w-auto max-w-full object-contain"
+              />
+            ) : (
+              // shortcut: unsandboxed, because Chrome's PDF viewer won't run in a sandboxed frame; fine while only team members upload.
+              <iframe
+                src={previewUrl}
+                title={`Preview of ${file.name}`}
+                className="h-[70vh] w-full"
+              />
+            )}
+          </div>
+        )}
 
         <h2 className="mt-10 text-lg font-semibold">Versions</h2>
         <ul className="mt-3 divide-y rounded-xl border bg-card">

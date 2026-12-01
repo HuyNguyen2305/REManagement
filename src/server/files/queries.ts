@@ -86,6 +86,8 @@ export async function getFile(projectId: string, fileId: string) {
       id: files.id,
       name: files.name,
       size: files.size,
+      mimeType: files.mimeType,
+      storageKey: files.storageKey,
       folderId: files.folderId,
       createdAt: files.createdAt,
       uploaderName: users.name,

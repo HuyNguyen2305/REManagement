@@ -55,7 +55,7 @@ Tick a step when its PR is merged. Each step is one PR.
 
 **→ Review 3 (steps 7–9)**
 
-10. [ ] Previews: images and PDFs
+10. [x] Previews: images and PDFs
 11. [ ] File comments, plus Activity rows for uploads and comments
 12. [ ] File search by name (accent-insensitive)
 
@@ -165,3 +165,10 @@ Skipped:
 
 - Replaced magic links with email + password. Removed `/auth/callback`. Invite accept now asks new people for a password and signs them in. Admins add users at `/admin/users`.
 - Not yet tried in the browser. Check: sign in, wrong password, deactivated user, accept an invite signed out, add a user as Admin. Existing Supabase users have no password: set one in Supabase Auth > Users.
+
+## Step 10: previews (2026-12-01)
+
+- The file page shows an image or PDF inline (signed link without the download header). PNG, JPEG, GIF, WebP, AVIF and PDF only; SVG is left out. Older versions have no preview.
+- Not tried in the browser (sign-in needs the owner's password). Check: upload a PNG and a PDF, see both show; a `.docx` shows none; phone width.
+- The PDF frame is unsandboxed (Chrome's viewer won't run sandboxed). Fine while only team members upload.
+- Branch is stacked on `claude/password-auth` so sign-in works while testing; merge that PR first.

@@ -25,6 +25,16 @@ export async function signDownload(key: string, filename: string) {
   return data.signedUrl;
 }
 
+// Same as a download link but without the attachment header, so an <img> or <iframe> can show it.
+export async function signPreview(key: string) {
+  const { data, error } = await bucket().createSignedUrl(
+    key,
+    DOWNLOAD_LINK_SECONDS,
+  );
+  if (error) throw new Error(error.message);
+  return data.signedUrl;
+}
+
 export async function deleteObject(key: string) {
   const { error } = await bucket().remove([key]);
   if (error) throw new Error(error.message);
