@@ -4,7 +4,7 @@ import { Assignees } from "@/components/todos/assignees";
 import { TodoCheck } from "@/components/todos/todo-check";
 import { formatDue } from "@/lib/format";
 
-export type RowTodo = {
+type RowTodo = {
   id: string;
   title: string;
   dueOn: string | null;
@@ -44,7 +44,7 @@ export function TodoRow({
         done={done}
       />
       <p
-        className={`min-w-0 font-medium break-words ${done ? "text-muted-foreground line-through" : ""}`}
+        className={`min-w-0 font-medium break-words max-sm:flex-1 ${done ? "text-muted-foreground line-through" : ""}`}
       >
         {t.title}
       </p>

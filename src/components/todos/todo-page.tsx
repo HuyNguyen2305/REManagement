@@ -71,7 +71,7 @@ export function TodoPage({
             </Link>
             <ChevronLeft
               aria-hidden
-              className="size-3.5 shrink-0 text-muted-foreground"
+              className="size-3.5 shrink-0 text-muted-foreground max-sm:hidden"
             />
             <span className="truncate text-muted-foreground max-sm:hidden">
               {todo.listName}

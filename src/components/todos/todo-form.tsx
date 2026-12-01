@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 import type { TodoState } from "@/server/todos/actions";
 import { NOTES_MAX, TITLE_MAX } from "@/server/todos/validate";
 
-export type TodoFormValues = {
+type TodoFormValues = {
   title: string;
   notes: string;
   dueOn: string | null;

@@ -93,6 +93,27 @@ Tick a step when its PR is merged. Each step is one PR.
 
 ## Review log
 
+### Review 5 (steps 13-15), 2026-12-01
+
+Ran `/ponytail-review` and `/code-review` by hand on the diff since Review 4, plus an unused-export search (no dead files).
+
+Fixed:
+
+- Completing an already-completed to-do (two tabs, two people) overwrote "completed by" and logged a second `completed` Activity row. Completing now only touches an open to-do.
+- The `completed` verb had no Activity icon (grey default). It now has a green check.
+- The checkbox did nothing when its to-do no longer existed. It now refreshes the page.
+- Project home loaded every list and to-do for the To-dos card. New `listTodoPreview` loads two lists and their open to-dos.
+- Dropped `export` from `RowTodo` and `TodoFormValues`.
+- Phone width (390px, checked in a frame): a long unbreakable title dropped under its checkbox and pushed the chips down. The title now shares the checkbox's line. A stray chevron in the to-do page breadcrumb is hidden on phones.
+- Added tests: complete twice logs once, the home preview (two lists, open only), `todayDay`. 77 unit tests, 16 real-database tests.
+
+Skipped, with reasons:
+
+- Any member can complete any to-do: on purpose, like Basecamp.
+- The To-dos page still loads every list and to-do (needed there; fine for a team of five).
+- Not checked: several assignees on one to-do on screen (only one test user exists), the overdue colour, My Tasks with 50 tasks.
+- Worst-case entries (a 200-character title with no spaces, a 5,000-character comment) stay in Test Project until trash exists.
+
 ### Review 3 (steps 7-9), 2026-11-30
 
 Ran `/ponytail-review` by hand, plus an unused-export and unused-file search (no separate `/code-review`).
@@ -231,7 +252,7 @@ Skipped:
 - Completing writes a `completed` Activity row; reopening writes none; comments write `commented`. `CommentForm` and `CommentList` are now shared with the file page (`src/components/`); `CommentForm` takes a bound `post` action.
 - Gotcha: in a Drizzle `sql` subquery on a single table, `${todos.id}` prints an unqualified `"id"` that binds to the subquery's own table. Write `"todos"."id"` by hand.
 - Checked in Chrome: complete, fold, reopen, Vietnamese comment. Not yet: phone width, break-ui (long titles, many chips, 50 to-dos), the home To-dos card with a completed to-do. Left out: list/grid toggle, subtasks, notify-on-done, "..." menu. Not committed yet.
-- Steps since last review: 3 of 3 (13, 14, 15). Review 5 is next, before step 16.
+- Steps since last review: 0 of 3 (Review 5 done 2026-12-01; next review after step 18). Next: step 16.
 
 ## Step 15: My Tasks (2026-12-01)
 

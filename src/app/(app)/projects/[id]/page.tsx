@@ -20,7 +20,7 @@ import { signPreviews } from "@/lib/storage";
 import { TOOLS, toolById, toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { getFolderView } from "@/server/files/queries";
-import { listTodoLists } from "@/server/todos/queries";
+import { listTodoPreview } from "@/server/todos/queries";
 import { listPendingInvites } from "@/server/invites/queries";
 import { listActivity, listMembers } from "@/server/projects/queries";
 import { setProjectTool } from "@/server/projects/tools";
@@ -41,8 +41,7 @@ export default async function ProjectPage({
     project.tools.includes("files")
       ? getFolderView(project.id, null, { fileLimit: 9 })
       : null,
-    // shortcut: loads every list to show the first two; fine for a team's handful of lists, add a limit if it grows.
-    project.tools.includes("todos") ? listTodoLists(project.id) : [],
+    project.tools.includes("todos") ? listTodoPreview(project.id) : [],
   ]);
   // The Files card shows the tool's top level, 9 tiles: folders first, then files; images get their picture.
   const shown = root

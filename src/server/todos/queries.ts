@@ -176,3 +176,32 @@ export async function listMyTodos(viewer: Parameters<typeof memberOf>[0]) {
   }
   return [...groups.values()];
 }
+
+// The project home's To-dos card: the first two lists and their open to-dos, nothing else. Call only after requireMember.
+export async function listTodoPreview(projectId: string) {
+  const lists = await db
+    .select({ id: todoLists.id, name: todoLists.name })
+    .from(todoLists)
+    .where(eq(todoLists.projectId, projectId))
+    .orderBy(asc(todoLists.createdAt))
+    .limit(2);
+  const open = lists.length
+    ? await db
+        .select({ id: todos.id, listId: todos.listId, title: todos.title })
+        .from(todos)
+        .where(
+          and(
+            inArray(
+              todos.listId,
+              lists.map((l) => l.id),
+            ),
+            isNull(todos.completedAt),
+          ),
+        )
+        .orderBy(asc(todos.createdAt))
+    : [];
+  return lists.map((l) => ({
+    ...l,
+    todos: open.filter((t) => t.listId === l.id).slice(0, 3),
+  }));
+}
