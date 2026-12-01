@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 type PreviewList = {
   id: string;
   name: string;
-  todos: { id: string; title: string }[];
+  todos: { id: string; title: string }[]; // open to-dos only
 };
 
 const card =

@@ -64,7 +64,7 @@ Tick a step when its PR is merged. Each step is one PR.
 ### Phase 3: To-dos
 
 13. [x] To-do lists and to-dos: create, edit, several assignees, due date, notes
-14. [ ] Complete and reopen, comments, Activity rows
+14. [x] Complete and reopen, comments, Activity rows
 15. [ ] My assignments: open to-dos assigned to me across projects
 
 **→ Review 5 (steps 13–15)**
@@ -224,3 +224,11 @@ Skipped:
 
 - `/projects/[id]/todos/[todoId]` now follows Basecamp's: breadcrumb `Project ‹ To-dos ‹ List` and an "Edit" text link in the top bar; big title, "Added by (avatar) Name on <date>", then a label column (Assigned to, Due on, Notes). Edit swaps in place: title becomes the heading input, due date is two radios (No due date / a date), Never mind and a blue Save sit in the top bar and again under the fields. `TodoPage` (client) replaces `EditTodo`; `TodoForm` has a `rows` variant for this and keeps the stacked one for "Add a to-do".
 - Left out on purpose: "When done: notify", Repeat, multi-day, subtasks. Checked in Chrome: view, edit, top-bar Save. Not yet: phone width, changing the due date and notes in the browser.
+
+## Step 14 and the list page like Basecamp (2026-12-01)
+
+- Migration 0013 (applied): `todos.completed_at` / `completed_by_id`, new `todo_comments`. To-do list page: round checkbox completes or reopens, one-line rows with chips (notes, assignees, due date, blue comment count), a progress ring on each list, a "N completed" fold, "Add a to-do" at the top of the first list and under every list. To-do page: "Mark as complete" / "Completed. Reopen" button, "Completed by … on …", plain-text comments (5,000 characters).
+- Completing writes a `completed` Activity row; reopening writes none; comments write `commented`. `CommentForm` and `CommentList` are now shared with the file page (`src/components/`); `CommentForm` takes a bound `post` action.
+- Gotcha: in a Drizzle `sql` subquery on a single table, `${todos.id}` prints an unqualified `"id"` that binds to the subquery's own table. Write `"todos"."id"` by hand.
+- Checked in Chrome: complete, fold, reopen, Vietnamese comment. Not yet: phone width, break-ui (long titles, many chips, 50 to-dos), the home To-dos card with a completed to-do. Left out: list/grid toggle, subtasks, notify-on-done, "..." menu. Not committed yet.
+- Steps since last review: 2 of 3 (13, 14). Step 15, then Review 5.

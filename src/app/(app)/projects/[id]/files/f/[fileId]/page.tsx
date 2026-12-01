@@ -1,8 +1,8 @@
 import { Download } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { BackLink } from "@/components/back-link";
-import { Avatar } from "@/components/avatar";
-import { CommentForm } from "@/components/files/comment-form";
+import { CommentForm } from "@/components/comment-form";
+import { CommentList } from "@/components/comment-list";
 import { RenameName } from "@/components/files/rename-name";
 import { ReplaceButton } from "@/components/files/replace-button";
 import { TrashButton } from "@/components/files/trash-button";
@@ -14,6 +14,7 @@ import { signPreview } from "@/lib/storage";
 import { toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
+import { addComment } from "@/server/files/comments";
 import { getFile } from "@/server/files/queries";
 import { trashItem } from "@/server/files/trash";
 
@@ -123,28 +124,8 @@ export default async function FilePage({
         </ul>
 
         <h2 className="mt-10 text-lg font-semibold">Comments</h2>
-        {file.comments.length > 0 && (
-          <ul className="mt-3 flex flex-col gap-4">
-            {file.comments.map((c) => (
-              <li key={c.id} className="flex gap-3">
-                <Avatar name={c.authorName} className="size-8" />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm">
-                    <span className="font-semibold">{c.authorName}</span>
-                    <span className="text-muted-foreground">
-                      {" "}
-                      · {formatShortDate(c.createdAt)}
-                    </span>
-                  </p>
-                  <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-wrap">
-                    {c.body}
-                  </p>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <CommentForm projectId={project.id} fileId={file.id} />
+        <CommentList comments={file.comments} />
+        <CommentForm post={addComment.bind(null, project.id, file.id)} />
       </Workspace>
     </PageFrame>
   );

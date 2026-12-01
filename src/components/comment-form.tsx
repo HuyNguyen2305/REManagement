@@ -5,19 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { COMMENT_MAX } from "@/lib/comment";
-import { addComment, type CommentState } from "@/server/files/comments";
+import type { CommentState } from "@/server/files/comments";
 
+// Posts to whichever action it is given (a file's or a to-do's), already bound to its ids.
 export function CommentForm({
-  projectId,
-  fileId,
+  post,
 }: {
-  projectId: string;
-  fileId: string;
+  post: (prev: CommentState, formData: FormData) => Promise<CommentState>;
 }) {
-  const [state, action, pending] = useActionState<CommentState, FormData>(
-    addComment.bind(null, projectId, fileId),
-    {},
-  );
+  const [state, action, pending] = useActionState(post, {});
 
   return (
     <form

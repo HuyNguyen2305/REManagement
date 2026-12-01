@@ -240,6 +240,8 @@ export const todos = pgTable(
     title: text("title").notNull(),
     notes: text("notes").notNull().default(""),
     dueOn: date("due_on", { mode: "string" }), // a calendar day, no time zone
+    completedAt: timestamp("completed_at", { withTimezone: true }), // null = open
+    completedById: uuid("completed_by_id").references(() => users.id),
     createdById: uuid("created_by_id")
       .notNull()
       .references(() => users.id),
@@ -248,6 +250,24 @@ export const todos = pgTable(
       .defaultNow(),
   },
   (t) => [index().on(t.listId), index().on(t.projectId)],
+).enableRLS();
+
+export const todoComments = pgTable(
+  "todo_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    todoId: uuid("todo_id")
+      .notNull()
+      .references(() => todos.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.todoId, t.createdAt)],
 ).enableRLS();
 
 // Several people can share one to-do.

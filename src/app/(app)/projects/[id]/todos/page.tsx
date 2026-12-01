@@ -1,15 +1,14 @@
-import { CalendarDays, FileText } from "lucide-react";
-import Link from "next/link";
+import { Check, ChevronRight } from "lucide-react";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBox } from "@/components/files/filter-box";
 import { RenameName } from "@/components/files/rename-name";
 import { AddTodo } from "@/components/todos/add-todo";
-import { Assignees } from "@/components/todos/assignees";
 import { NewListMenu } from "@/components/todos/new-list-menu";
+import { ProgressCircle } from "@/components/todos/progress-circle";
+import { TodoRow } from "@/components/todos/todo-row";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { formatDue } from "@/lib/format";
 import { toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { listMembers } from "@/server/projects/queries";
@@ -30,7 +29,6 @@ export default async function TodosPage({
     listTodoLists(project.id),
     listMembers(project.id),
   ]);
-  const base = `/projects/${project.id}/todos`;
   const name = toolName(project, "todos");
 
   return (
@@ -58,56 +56,60 @@ export default async function TodosPage({
           {lists.length === 0 ? (
             <EmptyState title="No lists yet. Press New list" />
           ) : (
-            lists.map((list) => (
+            lists.map((list, i) => (
               <section
                 key={list.id}
                 aria-labelledby={`list-${list.id}`}
                 className="mb-10"
               >
-                <h2
-                  id={`list-${list.id}`}
-                  className="text-xl font-semibold break-words"
-                >
-                  {list.name}
-                </h2>
+                <div className="flex items-center gap-2">
+                  <ProgressCircle
+                    done={list.completed.length}
+                    total={list.completed.length + list.todos.length}
+                  />
+                  <h2
+                    id={`list-${list.id}`}
+                    className="min-w-0 text-xl font-semibold break-words"
+                  >
+                    {list.name}
+                  </h2>
+                </div>
                 {list.description && (
                   <p className="mt-1 break-words whitespace-pre-line text-muted-foreground">
                     {list.description}
                   </p>
                 )}
+                {i === 0 && (
+                  <div className="mt-2">
+                    <AddTodo
+                      projectId={project.id}
+                      listId={list.id}
+                      members={members}
+                    />
+                  </div>
+                )}
                 <ul className="mt-3 border-t [&>li[hidden]]:hidden">
                   {list.todos.map((t) => (
-                    <li
-                      key={t.id}
-                      data-name={t.title}
-                      className="group relative flex flex-col gap-1 border-b py-3 transition-colors focus-within:bg-foreground/5 hover:bg-foreground/5"
-                    >
-                      <Link
-                        href={`${base}/${t.id}`}
-                        aria-label={`Open ${t.title}`}
-                        className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-                      />
-                      <p className="font-medium break-words">{t.title}</p>
-                      {(t.assignees.length > 0 || t.dueOn || t.hasNotes) && (
-                        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                          <Assignees people={t.assignees} />
-                          {t.dueOn && (
-                            <span className="inline-flex items-center gap-1">
-                              <CalendarDays aria-hidden className="size-4" />
-                              {formatDue(t.dueOn)}
-                            </span>
-                          )}
-                          {t.hasNotes && (
-                            <span className="inline-flex items-center gap-1">
-                              <FileText aria-hidden className="size-4" />
-                              <span className="sr-only">Has notes</span>
-                            </span>
-                          )}
-                        </p>
-                      )}
-                    </li>
+                    <TodoRow key={t.id} projectId={project.id} todo={t} />
                   ))}
                 </ul>
+                {list.completed.length > 0 && (
+                  <details className="group/done mt-2">
+                    <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+                      <ChevronRight
+                        aria-hidden
+                        className="size-4 transition-transform group-open/done:rotate-90 motion-reduce:transition-none"
+                      />
+                      <Check aria-hidden className="size-4 text-emerald-600" />
+                      {list.completed.length} completed
+                    </summary>
+                    <ul className="border-t [&>li[hidden]]:hidden">
+                      {list.completed.map((t) => (
+                        <TodoRow key={t.id} projectId={project.id} todo={t} />
+                      ))}
+                    </ul>
+                  </details>
+                )}
                 <div className="mt-1">
                   <AddTodo
                     projectId={project.id}

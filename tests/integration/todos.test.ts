@@ -174,3 +174,62 @@ d("nothing can be added while the To-dos tool is off", async () => {
   }
   expect(await q.listTodoLists(projectId)).toHaveLength(1);
 });
+
+d(
+  "completing logs once, reopening leaves no trace, and the list folds it away",
+  async () => {
+    const [list] = await q.listTodoLists(projectId);
+    const id = list.todos[0].id;
+    expect(await actions.setTodoDone(projectId, id, true)).toEqual({
+      ok: true,
+    });
+    const [done] = await q.listTodoLists(projectId);
+    expect(done.todos).toHaveLength(0);
+    expect(done.completed.map((t) => t.id)).toEqual([id]);
+    expect((await q.getTodo(projectId, id))?.completedByName).toBe("Me");
+
+    expect(await actions.setTodoDone(projectId, id, false)).toEqual({
+      ok: true,
+    });
+    expect((await q.listTodoLists(projectId))[0].todos).toHaveLength(1);
+    expect((await q.getTodo(projectId, id))?.completedAt).toBeNull();
+
+    const rows = await db
+      .select()
+      .from(s.activity)
+      .where(eq(s.activity.projectId, projectId));
+    expect(rows.filter((r) => r.verb === "completed")).toHaveLength(1);
+  },
+);
+
+d(
+  "comments are saved, counted and logged; other projects can't reach them",
+  async () => {
+    const [list] = await q.listTodoLists(projectId);
+    const id = list.todos[0].id;
+    expect(
+      await actions.addTodoComment(
+        projectId,
+        id,
+        {},
+        form({ body: "Xong rồi" }),
+      ),
+    ).toEqual({ posted: 1 });
+    expect(
+      await actions.addTodoComment(projectId, id, {}, form({ body: "  " })),
+    ).toHaveProperty("error");
+    const todo = await q.getTodo(projectId, id);
+    expect(todo?.comments.map((c) => [c.authorName, c.body])).toEqual([
+      ["Me", "Xong rồi"],
+    ]);
+    expect((await q.listTodoLists(projectId))[0].todos[0].commentCount).toBe(1);
+
+    expect(
+      await actions.addTodoComment(otherProjectId, id, {}, form({ body: "x" })),
+    ).toHaveProperty("error");
+    expect(await actions.setTodoDone(otherProjectId, id, true)).toHaveProperty(
+      "error",
+    );
+    expect((await q.getTodo(projectId, id))?.completedAt).toBeNull();
+  },
+);
