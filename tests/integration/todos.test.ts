@@ -295,3 +295,32 @@ d(
     ).not.toContain("Elsewhere");
   },
 );
+
+d(
+  "completing twice logs once; the home preview shows two lists of open to-dos",
+  async () => {
+    await actions.createList(projectId, {}, form({ name: "Second" }));
+    await actions.createList(projectId, {}, form({ name: "Third" }));
+    const lists = await q.listTodoLists(projectId);
+    const list = lists.find((l) => l.name === "Second")!;
+    await actions.createTodo(projectId, list.id, {}, form({ title: "Twice" }));
+    const id = (await q.listTodoLists(projectId))
+      .flatMap((l) => l.todos)
+      .find((t) => t.title === "Twice")!.id;
+    await actions.setTodoDone(projectId, id, true);
+    const first = (await q.getTodo(projectId, id))?.completedAt;
+    expect(await actions.setTodoDone(projectId, id, true)).toEqual({
+      ok: true,
+    });
+    expect((await q.getTodo(projectId, id))?.completedAt).toEqual(first);
+    const rows = await db
+      .select()
+      .from(s.activity)
+      .where(eq(s.activity.subjectId, id));
+    expect(rows.filter((r) => r.verb === "completed")).toHaveLength(1);
+
+    const preview = await q.listTodoPreview(projectId);
+    expect(preview).toHaveLength(2);
+    expect(preview.flatMap((l) => l.todos.map((t) => t.id))).not.toContain(id);
+  },
+);

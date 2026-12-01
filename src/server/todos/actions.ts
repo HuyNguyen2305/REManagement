@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
@@ -184,9 +184,22 @@ export async function setTodoDone(
           ? { completedAt: new Date(), completedById: user.id }
           : { completedAt: null, completedById: null },
       )
-      .where(and(eq(todos.id, todoId), eq(todos.projectId, projectId)))
+      .where(
+        and(
+          eq(todos.id, todoId),
+          eq(todos.projectId, projectId),
+          // Completing only touches an open to-do, so a second click or tab changes nothing and logs nothing.
+          done ? isNull(todos.completedAt) : undefined,
+        ),
+      )
       .returning({ title: todos.title });
-    if (!todo) return false;
+    if (!todo) {
+      const [exists] = await tx
+        .select({ id: todos.id })
+        .from(todos)
+        .where(and(eq(todos.id, todoId), eq(todos.projectId, projectId)));
+      return !!exists;
+    }
     if (done)
       await logActivity(tx, {
         projectId,

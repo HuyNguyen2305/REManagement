@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { cn } from "@/lib/utils";
 import { setTodoDone } from "@/server/todos/actions";
@@ -18,6 +19,7 @@ export function TodoCheck({
   done: boolean;
 }) {
   const [pending, start] = useTransition();
+  const router = useRouter();
   return (
     <button
       type="button"
@@ -25,7 +27,13 @@ export function TodoCheck({
       aria-checked={done}
       aria-label={title}
       disabled={pending}
-      onClick={() => start(() => void setTodoDone(projectId, todoId, !done))}
+      onClick={() =>
+        start(async () => {
+          // An error means the to-do is gone: refresh so it leaves the list instead of the click doing nothing.
+          const r = await setTodoDone(projectId, todoId, !done);
+          if (r.error) router.refresh();
+        })
+      }
       // The padding makes a 44px touch target around the 20px circle.
       className="relative z-10 -m-3 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60"
     >
