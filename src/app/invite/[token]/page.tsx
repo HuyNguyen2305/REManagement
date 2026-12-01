@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { INVITE_PROBLEMS } from "@/lib/invite";
+import { createClient } from "@/lib/supabase/server";
 import { getInvitePreview } from "@/server/invites/queries";
 import { AcceptForm } from "./accept-form";
 
@@ -12,6 +13,9 @@ export default async function InvitePage({
 }) {
   const { token } = await params;
   const invite = await getInvitePreview(token);
+  const {
+    data: { user },
+  } = await (await createClient()).auth.getUser();
   const problem = invite ? invite.problem : "invalid";
 
   return (
@@ -29,7 +33,7 @@ export default async function InvitePage({
             </span>
             .
           </p>
-          <AcceptForm token={token} projectName={invite.projectName} />
+          <AcceptForm token={token} needsPassword={!user} />
         </>
       ) : (
         <>

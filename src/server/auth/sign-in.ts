@@ -1,34 +1,36 @@
 "use server";
 
-import { siteUrl } from "@/lib/site-url";
+import { eq } from "drizzle-orm";
+import { redirect } from "next/navigation";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { parseEmail } from "@/lib/invite";
 import { createClient } from "@/lib/supabase/server";
 
-export type SignInState = { sent?: boolean; error?: string };
+export type SignInState = { error?: string };
 
-export async function sendMagicLink(
+export async function signIn(
   _prev: SignInState,
   formData: FormData,
 ): Promise<SignInState> {
-  const email = String(formData.get("email") ?? "")
-    .trim()
-    .toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { error: "Enter a valid email address." };
-  }
+  const email = parseEmail(formData.get("email"));
+  const password = String(formData.get("password") ?? "");
+  if (!email || !password) return { error: "Enter your email and password." };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithOtp({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email,
-    // No open sign-up: only people who already have an account (or an invite, step 5) get a link.
-    options: {
-      shouldCreateUser: false,
-      emailRedirectTo: `${siteUrl()}/auth/callback`,
-    },
+    password,
   });
-  // Same answer whether or not the account exists, so the form can't be used to find accounts.
-  if (error && error.code !== "otp_disabled") {
-    console.error("signInWithOtp failed", error.code, error.message);
-    return { error: "Couldn't send the link. Try again in a minute." };
+  // One answer for a wrong password and an unknown email, so the form can't be used to find accounts.
+  if (error || !data.user) return { error: "Wrong email or password." };
+
+  const row = await db.query.users.findFirst({
+    where: eq(users.id, data.user.id),
+  });
+  if (row?.deactivatedAt) {
+    await supabase.auth.signOut();
+    redirect("/sign-in?error=deactivated");
   }
-  return { sent: true };
+  redirect("/");
 }

@@ -6,6 +6,7 @@ import {
   inviteProblem,
   newToken,
   parseEmail,
+  parsePassword,
 } from "@/lib/invite";
 
 const now = new Date("2026-12-01T00:00:00Z");
@@ -50,4 +51,12 @@ test("emails are trimmed and lower-cased; junk is rejected", () => {
   expect(parseEmail("  Me@Example.COM ")).toBe("me@example.com");
   expect(parseEmail("nope")).toBeNull();
   expect(parseEmail(null)).toBeNull();
+});
+
+test("parsePassword needs 8 characters and at most 72 bytes", () => {
+  expect(parsePassword("1234567")).toBeNull();
+  expect(parsePassword("12345678")).toBe("12345678");
+  expect(parsePassword("a".repeat(73))).toBeNull();
+  expect(parsePassword("ệ".repeat(25))).toBeNull(); // 75 bytes
+  expect(parsePassword(null)).toBeNull();
 });

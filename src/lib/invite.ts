@@ -9,6 +9,16 @@ export function parseEmail(value: FormDataEntryValue | null) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
+// Supabase hashes with bcrypt, which ignores everything past 72 bytes.
+export function parsePassword(value: FormDataEntryValue | null) {
+  const password = String(value ?? "");
+  return password.length >= 8 && Buffer.byteLength(password) <= 72
+    ? password
+    : null;
+}
+
+export const PASSWORD_HINT = "Use 8 or more characters.";
+
 export const newToken = () => randomBytes(32).toString("base64url");
 
 // Only the hash is stored, so a database leak doesn't leak working invite links.

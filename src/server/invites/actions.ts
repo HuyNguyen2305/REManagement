@@ -13,6 +13,8 @@ import {
   inviteProblem,
   newToken,
   parseEmail,
+  parsePassword,
+  PASSWORD_HINT,
 } from "@/lib/invite";
 import { siteUrl } from "@/lib/site-url";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -79,11 +81,15 @@ export async function createInvite(
   return { link: `${siteUrl()}/invite/${token}`, email };
 }
 
-export type AcceptState = { error?: string; sent?: boolean; email?: string };
+export type AcceptState = { error?: string };
 
 // Public: the link itself is the proof. Signed in as the invited email -> join and go to the project.
-// Not signed in -> create the account if needed, email a sign-in link, then join.
-export async function acceptInvite(token: string): Promise<AcceptState> {
+// Not signed in -> the invitee picks a password, we create the account, sign them in, then join.
+export async function acceptInvite(
+  token: string,
+  _prev: AcceptState,
+  formData: FormData,
+): Promise<AcceptState> {
   const invite = await db.query.invites.findFirst({
     where: eq(invites.tokenHash, hashToken(token)),
   });
@@ -109,49 +115,49 @@ export async function acceptInvite(token: string): Promise<AcceptState> {
     });
     if (existing?.deactivatedAt)
       return { error: "That account is deactivated. Ask an Admin." };
-    if (existing) {
-      userId = existing.id;
-    } else {
-      const { data, error } = await createAdminClient().auth.admin.createUser({
-        email: invite.email,
-        email_confirm: true,
-      });
-      if (error || !data.user) {
-        console.error("createUser failed", error?.code, error?.message);
-        // shortcut: an auth account that never signed in has no users row and can't be found cheaply; upgrade if it ever happens.
-        return {
-          error:
-            error?.code === "email_exists"
-              ? "This email already has an account. Sign in once, then open the invite again."
-              : "Couldn't set up your account. Try again in a minute.",
-        };
-      }
-      userId = data.user.id;
-      await db
-        .insert(users)
-        .values({
-          id: userId,
-          email: invite.email,
-          name: invite.email.split("@")[0],
-        })
-        .onConflictDoNothing({ target: users.id });
+    // An existing account has to prove itself with its password first; the link alone can't.
+    if (existing)
+      return {
+        error:
+          "You already have an account. Sign in, then open this link again.",
+      };
+    const password = parsePassword(formData.get("password"));
+    if (!password) return { error: `Choose a password. ${PASSWORD_HINT}` };
+    const { data, error } = await createAdminClient().auth.admin.createUser({
+      email: invite.email,
+      password,
+      email_confirm: true,
+    });
+    if (error || !data.user) {
+      console.error("createUser failed", error?.code, error?.message);
+      // shortcut: an auth account that never signed in has no users row and can't be found cheaply; upgrade if it ever happens.
+      return {
+        error:
+          error?.code === "email_exists"
+            ? "This email already has an account. Sign in once, then open the invite again."
+            : "Couldn't set up your account. Try again in a minute.",
+      };
     }
+    userId = data.user.id;
+    await db
+      .insert(users)
+      .values({
+        id: userId,
+        email: invite.email,
+        name: invite.email.split("@")[0],
+      })
+      .onConflictDoNothing({ target: users.id });
   }
 
-  // Signed out: email the sign-in link BEFORE spending the invite, so a failed send leaves the link usable.
+  // Sign in BEFORE spending the invite, so a failure leaves the link usable.
   if (!authUser) {
-    const { error } = await supabase.auth.signInWithOtp({
+    const { error } = await supabase.auth.signInWithPassword({
       email: invite.email,
-      options: {
-        shouldCreateUser: false,
-        emailRedirectTo: `${siteUrl()}/auth/callback`,
-      },
+      password: parsePassword(formData.get("password"))!,
     });
     if (error) {
-      console.error("signInWithOtp failed", error.code, error.message);
-      return {
-        error: "Couldn't email the sign-in link. Try again in a minute.",
-      };
+      console.error("sign-in after invite failed", error.code, error.message);
+      return { error: "Account created. Sign in to continue." };
     }
   }
 
@@ -179,6 +185,5 @@ export async function acceptInvite(token: string): Promise<AcceptState> {
   });
   if (!joined) return { error: INVITE_PROBLEMS.used };
 
-  if (authUser) redirect(`/projects/${invite.projectId}`);
-  return { sent: true, email: invite.email };
+  redirect(`/projects/${invite.projectId}`);
 }

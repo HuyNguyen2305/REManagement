@@ -2,31 +2,39 @@
 
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { PASSWORD_HINT } from "@/lib/invite";
 import { acceptInvite, type AcceptState } from "@/server/invites/actions";
 
 export function AcceptForm({
   token,
-  projectName,
+  needsPassword,
 }: {
   token: string;
-  projectName: string;
+  needsPassword: boolean;
 }) {
-  const [state, action, pending] = useActionState<AcceptState>(
-    () => acceptInvite(token),
+  const [state, action, pending] = useActionState<AcceptState, FormData>(
+    acceptInvite.bind(null, token),
     {},
   );
 
-  if (state.sent)
-    return (
-      <p role="status" className="mt-6 leading-relaxed">
-        You&apos;re in. We sent a sign-in link to{" "}
-        <span className="font-medium break-all">{state.email}</span>. Open it to
-        reach {projectName}.
-      </p>
-    );
-
   return (
     <form action={action} className="mt-6 flex flex-col gap-3">
+      {needsPassword && (
+        <>
+          <Label htmlFor="password">Choose a password</Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            minLength={8}
+            required
+          />
+          <p className="text-sm text-muted-foreground">{PASSWORD_HINT}</p>
+        </>
+      )}
       <Button
         type="submit"
         size="lg"
