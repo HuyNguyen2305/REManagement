@@ -233,3 +233,65 @@ d(
     expect((await q.getTodo(projectId, id))?.completedAt).toBeNull();
   },
 );
+
+d(
+  "My Tasks lists my open to-dos by due date, and only in projects I can see",
+  async () => {
+    const me = { id: ids.me, role: "member" as const };
+    const mine = async () =>
+      (await q.listMyTodos(me)).flatMap((g) => g.todos.map((t) => t.title));
+    const add = async (
+      project: string,
+      title: string,
+      assignee: string,
+      dueOn = "",
+    ) => {
+      await actions.createList(project, {}, form({ name: "Mine" }));
+      const list = (await q.listTodoLists(project)).find(
+        (l) => l.name === "Mine",
+      )!;
+      await actions.createTodo(
+        project,
+        list.id,
+        {},
+        form({ title, assignee, dueOn }),
+      );
+      return (await q.listTodoLists(project))
+        .flatMap((l) => l.todos)
+        .find((t) => t.title === title)!.id;
+    };
+
+    await add(projectId, "No date", ids.me);
+    await add(projectId, "Due", ids.me, "2026-12-24");
+    await add(projectId, "Friend's", ids.friend);
+    const doneId = await add(projectId, "Done", ids.me);
+    await actions.setTodoDone(projectId, doneId, true);
+    expect(await mine()).toEqual(["Due", "No date"]);
+
+    // A project I'm not in: its to-dos stay hidden (the assignee row alone is not enough).
+    await db
+      .insert(s.memberships)
+      .values({ projectId: otherProjectId, userId: ids.friend });
+    await add(otherProjectId, "Elsewhere", ids.friend);
+    await db.insert(s.todoAssignees).values({
+      todoId: (await q.listTodoLists(otherProjectId))[0].todos[0].id,
+      userId: ids.me,
+    });
+    expect(await mine()).toEqual(["Due", "No date"]);
+    // An Admin passes the membership rule, but not the tool-off rule.
+    expect(
+      (await q.listMyTodos({ id: ids.me, role: "admin" })).flatMap((g) =>
+        g.todos.map((t) => t.title),
+      ),
+    ).toContain("Elsewhere");
+    await db
+      .update(s.projects)
+      .set({ tools: [] })
+      .where(eq(s.projects.id, otherProjectId));
+    expect(
+      (await q.listMyTodos({ id: ids.me, role: "admin" })).flatMap((g) =>
+        g.todos.map((t) => t.title),
+      ),
+    ).not.toContain("Elsewhere");
+  },
+);

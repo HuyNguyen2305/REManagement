@@ -30,6 +30,10 @@ const dueDay = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
 });
+// Today as "2026-12-01" in the team's zone, to compare with a due date.
+export const todayDay = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
+
 export const formatDue = (day: string) =>
   dueDay.format(new Date(`${day}T00:00:00Z`));
 
