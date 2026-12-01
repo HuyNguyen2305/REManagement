@@ -219,3 +219,8 @@ Skipped:
 - Not done (on purpose): delete or trash for lists and to-dos (Later, with step 22 trash), reordering, subtasks, repeats; completing, the progress circle, the completed fold and comments are step 14.
 - `Popover` focuses an element marked `data-autofocus` when it opens (autoFocus does nothing inside a closed dropdown).
 - Checked in Chrome: turned the tool on, made a list with a Vietnamese name, added a to-do with an assignee, opened it. Not yet: editing in the browser, due-date entry, phone width, break-ui (long titles, many assignees, 0 and 50 to-dos). The test list and to-do remain in Test Project (no delete yet).
+
+## To-do page like Basecamp (2026-12-01)
+
+- `/projects/[id]/todos/[todoId]` now follows Basecamp's: breadcrumb `Project ‹ To-dos ‹ List` and an "Edit" text link in the top bar; big title, "Added by (avatar) Name on <date>", then a label column (Assigned to, Due on, Notes). Edit swaps in place: title becomes the heading input, due date is two radios (No due date / a date), Never mind and a blue Save sit in the top bar and again under the fields. `TodoPage` (client) replaces `EditTodo`; `TodoForm` has a `rows` variant for this and keeps the stacked one for "Add a to-do".
+- Left out on purpose: "When done: notify", Repeat, multi-day, subtasks. Checked in Chrome: view, edit, top-bar Save. Not yet: phone width, changing the due date and notes in the browser.
