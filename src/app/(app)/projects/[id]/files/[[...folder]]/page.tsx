@@ -50,33 +50,39 @@ export default async function FilesPage({
           />
         </PanelBar>
 
-        <nav aria-label="Folder path" className="mt-8">
-          <ol className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
-            <li>
-              <Link
-                href={base}
-                className="inline-flex min-h-11 items-center rounded-lg px-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                {filesName}
-              </Link>
-            </li>
-            {view.path.map((p, i) => (
-              <li key={p.id} className="flex min-w-0 items-center gap-1">
-                <ChevronRight aria-hidden className="size-4 shrink-0" />
+        {here && (
+          <nav aria-label="Folder path" className="mt-8">
+            <ol className="flex flex-wrap items-center gap-x-1 text-sm text-muted-foreground">
+              <li>
                 <Link
-                  href={`${base}/${p.id}`}
-                  aria-current={i === view.path.length - 1 ? "page" : undefined}
-                  title={p.name}
-                  className="inline-flex min-h-11 max-w-[14rem] items-center truncate rounded-lg px-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                  href={base}
+                  className="inline-flex min-h-11 items-center rounded-lg px-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  {p.name}
+                  {filesName}
                 </Link>
               </li>
-            ))}
-          </ol>
-        </nav>
+              {view.path.map((p, i) => (
+                <li key={p.id} className="flex min-w-0 items-center gap-1">
+                  <ChevronRight aria-hidden className="size-4 shrink-0" />
+                  <Link
+                    href={`${base}/${p.id}`}
+                    aria-current={
+                      i === view.path.length - 1 ? "page" : undefined
+                    }
+                    title={p.name}
+                    className="inline-flex min-h-11 max-w-[14rem] items-center truncate rounded-lg px-1 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    {p.name}
+                  </Link>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
 
-        <h1 className="display-title mt-1 min-w-0 text-2xl break-words sm:text-3xl">
+        <h1
+          className={`display-title min-w-0 text-2xl break-words sm:text-3xl ${here ? "mt-1" : "mt-8"}`}
+        >
           {here ? (
             <RenameName
               kind="folder"
