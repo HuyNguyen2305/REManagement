@@ -1,0 +1,176 @@
+import { existsSync, readFileSync } from "node:fs";
+import { eq } from "drizzle-orm";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+
+// To-do lists and to-dos against the real test database. Read .env.local directly: a blank .env would otherwise win.
+if (existsSync(".env.local"))
+  for (const line of readFileSync(".env.local", "utf8").split("\n")) {
+    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (m && m[2]) process.env[m[1]] = m[2].trim();
+  }
+const live = !!process.env.DATABASE_URL;
+
+const ids = vi.hoisted(() => ({
+  me: crypto.randomUUID(),
+  friend: crypto.randomUUID(),
+  outsider: crypto.randomUUID(),
+  tools: ["todos"] as string[],
+}));
+vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("@/server/access", () => ({
+  requireMember: async () => ({
+    user: { id: ids.me },
+    project: { tools: ids.tools },
+  }),
+}));
+
+const d = test.skipIf(!live);
+let projectId = "";
+let otherProjectId = "";
+let db: typeof import("@/db").db;
+let s: typeof import("@/db/schema");
+let actions: typeof import("@/server/todos/actions");
+let q: typeof import("@/server/todos/queries");
+
+const form = (entries: Record<string, string | string[]>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(entries))
+    for (const x of Array.isArray(v) ? v : [v]) f.append(k, x);
+  return f;
+};
+
+beforeAll(async () => {
+  if (!live) return;
+  ({ db } = await import("@/db"));
+  s = await import("@/db/schema");
+  actions = await import("@/server/todos/actions");
+  q = await import("@/server/todos/queries");
+  for (const [id, name] of [
+    [ids.me, "Me"],
+    [ids.friend, "Friend"],
+    [ids.outsider, "Outsider"],
+  ] as const)
+    await db
+      .insert(s.users)
+      .values({ id, email: `todo-${id}@example.test`, name });
+  const project = (name: string) =>
+    db
+      .insert(s.projects)
+      .values({ name, createdById: ids.me, tools: ["todos"] })
+      .returning({ id: s.projects.id })
+      .then((r) => r[0].id);
+  projectId = await project("Todo test");
+  otherProjectId = await project("Other");
+  await db.insert(s.memberships).values([
+    { projectId, userId: ids.me },
+    { projectId, userId: ids.friend },
+  ]);
+});
+
+afterAll(async () => {
+  if (!live) return;
+  for (const id of [projectId, otherProjectId])
+    await db.delete(s.projects).where(eq(s.projects.id, id));
+  for (const id of [ids.me, ids.friend, ids.outsider])
+    await db.delete(s.users).where(eq(s.users.id, id));
+});
+
+d("a list and a to-do with two assignees are saved and logged", async () => {
+  expect(
+    await actions.createList(projectId, {}, form({ name: "Phase 1" })),
+  ).toEqual({ ok: true });
+  const [list] = await q.listTodoLists(projectId);
+  expect(list.name).toBe("Phase 1");
+
+  expect(
+    await actions.createTodo(
+      projectId,
+      list.id,
+      {},
+      form({
+        title: "Lắp đèn",
+        notes: "tầng 2",
+        dueOn: "2026-12-24",
+        assignee: [ids.me, ids.friend],
+      }),
+    ),
+  ).toEqual({ ok: true });
+
+  const [after] = await q.listTodoLists(projectId);
+  const todo = after.todos[0];
+  expect(todo).toMatchObject({
+    title: "Lắp đèn",
+    dueOn: "2026-12-24",
+    hasNotes: true,
+  });
+  expect(todo.assignees.map((a) => a.name)).toEqual(["Friend", "Me"]);
+
+  const rows = await db
+    .select()
+    .from(s.activity)
+    .where(eq(s.activity.projectId, projectId));
+  expect(rows.map((r) => r.summary).sort()).toEqual([
+    "added a to-do: Lắp đèn",
+    "added the to-do list Phase 1",
+  ]);
+});
+
+d("someone outside the project can't be assigned", async () => {
+  const [list] = await q.listTodoLists(projectId);
+  const result = await actions.createTodo(
+    projectId,
+    list.id,
+    {},
+    form({ title: "x", assignee: [ids.outsider] }),
+  );
+  expect(result).toHaveProperty("error");
+  expect((await q.listTodoLists(projectId))[0].todos).toHaveLength(1);
+});
+
+d("editing replaces the assignees and the due date", async () => {
+  const [list] = await q.listTodoLists(projectId);
+  const id = list.todos[0].id;
+  expect(
+    await actions.updateTodo(
+      projectId,
+      id,
+      {},
+      form({ title: "Lắp đèn chùm", assignee: [ids.friend] }),
+    ),
+  ).toEqual({ ok: true });
+  const todo = await q.getTodo(projectId, id);
+  expect(todo).toMatchObject({
+    title: "Lắp đèn chùm",
+    dueOn: null,
+    notes: "",
+    authorName: "Me",
+  });
+  expect(todo?.assignees.map((a) => a.name)).toEqual(["Friend"]);
+});
+
+d("a to-do or list from another project is out of reach", async () => {
+  const [list] = await q.listTodoLists(projectId);
+  const id = list.todos[0].id;
+  // Same ids through the other project: nothing found, nothing changed.
+  expect(await q.getTodo(otherProjectId, id)).toBeNull();
+  expect(
+    await actions.updateTodo(otherProjectId, id, {}, form({ title: "hijack" })),
+  ).toHaveProperty("error");
+  expect(
+    await actions.createTodo(otherProjectId, list.id, {}, form({ title: "x" })),
+  ).toHaveProperty("error");
+  expect((await q.getTodo(projectId, id))?.title).toBe("Lắp đèn chùm");
+});
+
+d("nothing can be added while the To-dos tool is off", async () => {
+  ids.tools = [];
+  try {
+    expect(
+      await actions.createList(projectId, {}, form({ name: "Nope" })),
+    ).toHaveProperty("error");
+  } finally {
+    ids.tools = ["todos"];
+  }
+  expect(await q.listTodoLists(projectId)).toHaveLength(1);
+});

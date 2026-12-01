@@ -22,3 +22,20 @@ export function formatSize(bytes: number) {
   if (bytes < 1024 ** 3) return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
   return `${(bytes / 1024 ** 3).toFixed(1)} GB`;
 }
+
+// A due date ("2026-11-13", a calendar day with no time zone) as "Fri 13 Nov".
+const dueDay = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+});
+export const formatDue = (day: string) =>
+  dueDay.format(new Date(`${day}T00:00:00Z`));
+
+// "Nguyễn Văn An" -> "Nguyễn A.", "An" -> "An": first word and the initial of the last.
+export function shortName(name: string) {
+  const words = name.trim().split(/\s+/);
+  if (words.length < 2) return words[0] ?? "";
+  return `${words[0]} ${words[words.length - 1][0].toUpperCase()}.`;
+}

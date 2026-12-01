@@ -12,6 +12,7 @@ import {
   type PreviewTile,
 } from "@/components/files/files-preview";
 import { RenameName } from "@/components/files/rename-name";
+import { TodosPreview } from "@/components/todos/todos-preview";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate } from "@/lib/format";
 import { previewKey, previewKind } from "@/lib/preview";
@@ -19,6 +20,7 @@ import { signPreviews } from "@/lib/storage";
 import { TOOLS, toolById, toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { getFolderView } from "@/server/files/queries";
+import { listTodoLists } from "@/server/todos/queries";
 import { listPendingInvites } from "@/server/invites/queries";
 import { listActivity, listMembers } from "@/server/projects/queries";
 import { setProjectTool } from "@/server/projects/tools";
@@ -32,13 +34,15 @@ export default async function ProjectPage({
 }) {
   const { id } = await params;
   const { user, project } = await requireMember(id);
-  const [members, pending, activity, root] = await Promise.all([
+  const [members, pending, activity, root, todoLists] = await Promise.all([
     listMembers(project.id),
     listPendingInvites(project.id),
     listActivity(user, { projectId: project.id, limit: 40 }),
     project.tools.includes("files")
       ? getFolderView(project.id, null, { fileLimit: 9 })
       : null,
+    // shortcut: loads every list to show the first two; fine for a team's handful of lists, add a limit if it grows.
+    project.tools.includes("todos") ? listTodoLists(project.id) : [],
   ]);
   // The Files card shows the tool's top level, 9 tiles: folders first, then files; images get their picture.
   const shown = root
@@ -157,9 +161,9 @@ export default async function ProjectPage({
                 key={t.id}
                 className="group relative min-w-0 transition-[translate] duration-150 ease-out hover:-translate-y-0.5 motion-reduce:transition-none"
               >
-                {t.id === "files" && (
+                {(t.id === "files" || t.id === "todos") && (
                   <Link
-                    href={`/projects/${project.id}/files`}
+                    href={`/projects/${project.id}/${t.id}`}
                     aria-label={`Open ${toolName(project, t.id)}`}
                     className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   />
@@ -185,6 +189,8 @@ export default async function ProjectPage({
                 </div>
                 {t.id === "files" ? (
                   <FilesPreview tiles={tiles} />
+                ) : t.id === "todos" ? (
+                  <TodosPreview lists={todoLists} />
                 ) : (
                   // Faint skeleton until the tool is built (later steps fill it with a live preview).
                   <div
