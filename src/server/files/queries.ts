@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { fileVersions, files, folders, users } from "@/db/schema";
+import { fileComments, fileVersions, files, folders, users } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
 
 // One folder's view: its path from the root (for the breadcrumb), subfolders and files. folderId null = the project root.
@@ -113,7 +113,18 @@ export async function getFile(projectId: string, fileId: string) {
     .innerJoin(users, eq(users.id, fileVersions.uploadedById))
     .where(eq(fileVersions.fileId, file.id))
     .orderBy(desc(fileVersions.createdAt));
-  return { ...file, versions };
+  const comments = await db
+    .select({
+      id: fileComments.id,
+      body: fileComments.body,
+      createdAt: fileComments.createdAt,
+      authorName: users.name,
+    })
+    .from(fileComments)
+    .innerJoin(users, eq(users.id, fileComments.authorId))
+    .where(eq(fileComments.fileId, file.id))
+    .orderBy(asc(fileComments.createdAt));
+  return { ...file, versions, comments };
 }
 
 const TRASH_DAYS = 30;

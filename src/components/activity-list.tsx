@@ -1,4 +1,10 @@
-import { LayoutGrid, Mail, UserPlus, type LucideIcon } from "lucide-react";
+import {
+  LayoutGrid,
+  Mail,
+  MessageSquare,
+  UserPlus,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { formatDay, formatShortDate, formatTime } from "@/lib/format";
@@ -57,6 +63,7 @@ export function ActivityList({ items }: { items: Item[] }) {
 const KIND: Record<string, { icon: LucideIcon; color: string }> = {
   created: { icon: LayoutGrid, color: "oklch(0.5 0.08 250)" },
   invited: { icon: Mail, color: "oklch(0.5 0.1 200)" },
+  commented: { icon: MessageSquare, color: "oklch(0.5 0.1 300)" },
   joined: { icon: UserPlus, color: "oklch(0.5 0.12 155)" },
 };
 const OTHER = { icon: LayoutGrid, color: "oklch(0.5 0.04 260)" };

@@ -1,6 +1,8 @@
 import { Download } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { BackLink } from "@/components/back-link";
+import { Avatar } from "@/components/avatar";
+import { CommentForm } from "@/components/files/comment-form";
 import { RenameName } from "@/components/files/rename-name";
 import { ReplaceButton } from "@/components/files/replace-button";
 import { TrashButton } from "@/components/files/trash-button";
@@ -119,6 +121,30 @@ export default async function FilePage({
             </li>
           ))}
         </ul>
+
+        <h2 className="mt-10 text-lg font-semibold">Comments</h2>
+        {file.comments.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-4">
+            {file.comments.map((c) => (
+              <li key={c.id} className="flex gap-3">
+                <Avatar name={c.authorName} className="size-8" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm">
+                    <span className="font-semibold">{c.authorName}</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {formatShortDate(c.createdAt)}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-wrap">
+                    {c.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <CommentForm projectId={project.id} fileId={file.id} />
       </Workspace>
     </PageFrame>
   );

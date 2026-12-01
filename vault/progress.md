@@ -56,7 +56,7 @@ Tick a step when its PR is merged. Each step is one PR.
 **→ Review 3 (steps 7–9)**
 
 10. [x] Previews: images and PDFs
-11. [ ] File comments, plus Activity rows for uploads and comments
+11. [x] File comments, plus Activity rows for uploads and comments
 12. [ ] File search by name (accent-insensitive)
 
 **→ Review 4 (steps 10–12)**
@@ -172,3 +172,9 @@ Skipped:
 - Not tried in the browser (sign-in needs the owner's password). Check: upload a PNG and a PDF, see both show; a `.docx` shows none; phone width.
 - The PDF frame is unsandboxed (Chrome's viewer won't run sandboxed). Fine while only team members upload.
 - Branch is stacked on `claude/password-auth` so sign-in works while testing; merge that PR first.
+
+## Step 11: file comments (2026-12-01)
+
+- New `file_comments` table (migration 0010, applied). Plain-text comments on the file page, 5,000 characters max; posting writes a `commented` Activity row. Uploads already wrote theirs in step 8. No edit or delete yet; rich text comes with step 16.
+- `userRole` in `src/db/schema.ts` must stay exported: un-exporting it (step 9 review fix) made `drizzle-kit generate` emit `DROP TYPE user_role`.
+- Real-database tests: `tests/integration/file-comments.test.ts`. Not looked at in the browser yet (sign-in needs the owner). break-ui pass on the comment list (long words, Vietnamese, 100 comments) still to do.
