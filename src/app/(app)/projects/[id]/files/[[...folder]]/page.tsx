@@ -1,4 +1,10 @@
-import { ChevronRight, Download, File as FileIcon, Folder } from "lucide-react";
+import {
+  ChevronRight,
+  Download,
+  File as FileIcon,
+  Folder,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
@@ -12,22 +18,26 @@ import { formatShortDate, formatSize } from "@/lib/format";
 import { toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
-import { getFolderView } from "@/server/files/queries";
+import { getFolderView, searchFiles } from "@/server/files/queries";
 import { trashItem } from "@/server/files/trash";
 
 // Basecamp-style "Docs & Files": folders first, then files, newest on top. /files is the root, /files/<folderId> a folder.
 export default async function FilesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string; folder?: string[] }>;
+  searchParams: Promise<{ q?: string }>;
 }) {
   const { id, folder } = await params;
+  const term = ((await searchParams).q ?? "").trim().slice(0, 100);
   const { project } = await requireMember(id);
   if (!project.tools.includes("files") || (folder?.length ?? 0) > 1) notFound();
   const folderId = folder?.[0] ?? null;
   const view = await getFolderView(project.id, folderId);
   if (!view) notFound();
 
+  const found = term ? await searchFiles(project.id, term) : null;
   const here = view.path.at(-1);
   const parent = view.path.at(-2);
   const base = `/projects/${project.id}/files`;
@@ -100,7 +110,60 @@ export default async function FilesPage({
           )}
         </h1>
 
-        <div className="mt-6">
+        <form role="search" action={base} className="relative mt-4">
+          <Search
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+          />
+          <input
+            type="search"
+            name="q"
+            defaultValue={term}
+            maxLength={100}
+            placeholder="Search files and folders…"
+            aria-label="Search files and folders"
+            autoComplete="off"
+            enterKeyHint="search"
+            className="h-11 w-full rounded-lg border border-input bg-card pr-3 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring sm:h-10 sm:text-sm"
+          />
+        </form>
+
+        {found && (
+          <section aria-label="Search results" className="mt-4">
+            <p className="text-sm text-muted-foreground">
+              {found.files.length + found.folders.length === 0
+                ? `Nothing found for “${term}”. `
+                : `Results for “${term}”. `}
+              <Link href={base} className="text-primary underline">
+                Clear search
+              </Link>
+            </p>
+            {found.files.length + found.folders.length > 0 && (
+              <ul className="mt-3 divide-y rounded-xl border bg-card">
+                {found.folders.map((f) => (
+                  <ResultRow
+                    key={f.id}
+                    href={`${base}/${f.id}`}
+                    icon={<Folder aria-hidden className="size-4" />}
+                    name={f.name}
+                    detail={f.where ? `in ${f.where}` : filesName}
+                  />
+                ))}
+                {found.files.map((f) => (
+                  <ResultRow
+                    key={f.id}
+                    href={`${base}/f/${f.id}`}
+                    icon={<FileIcon aria-hidden className="size-4" />}
+                    name={f.name}
+                    detail={`${f.where ? `in ${f.where}` : filesName} · ${formatSize(f.size)} · ${f.uploaderName} · ${formatShortDate(f.createdAt)}`}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        <div className={found ? "hidden" : "mt-6"}>
           <UploadZone
             projectId={project.id}
             folderId={here?.id ?? null}
@@ -205,5 +268,39 @@ export default async function FilesPage({
         </div>
       </Workspace>
     </PageFrame>
+  );
+}
+
+// One search hit: icon, name and where it lives; the whole row opens it.
+function ResultRow({
+  href,
+  icon,
+  name,
+  detail,
+}: {
+  href: string;
+  icon: React.ReactNode;
+  name: string;
+  detail: string;
+}) {
+  return (
+    <li className="relative flex items-center gap-3 px-4 py-2 transition-colors focus-within:bg-muted hover:bg-muted">
+      <Link
+        href={href}
+        aria-label={`Open ${name}`}
+        className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+      />
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p title={name} className="truncate font-medium">
+          {name}
+        </p>
+        <p title={detail} className="truncate text-sm text-muted-foreground">
+          {detail}
+        </p>
+      </div>
+    </li>
   );
 }

@@ -2,6 +2,8 @@ import "server-only";
 import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import { fileComments, fileVersions, files, folders, users } from "@/db/schema";
+import { foldAccents } from "@/lib/fold-accents";
+import { containsFolded } from "@/lib/search";
 import { isUuid } from "@/lib/uuid";
 
 // One folder's view: its path from the root (for the breadcrumb), subfolders and files. folderId null = the project root.
@@ -79,6 +81,60 @@ export async function listRecentFiles(projectId: string, limit = 5) {
 }
 
 // One file with every version (newest first). Null when missing, trashed or in another project.
+const SEARCH_LIMIT = 50;
+const foldedIncludes = (name: string, term: string) =>
+  foldAccents(name).includes(foldAccents(term));
+
+// Files and folders whose name contains `term` (accents and case ignored), anywhere in the project, with where each one lives.
+// Trashed items, and anything inside a trashed folder, are left out.
+export async function searchFiles(projectId: string, term: string) {
+  const live = await db
+    .select({ id: folders.id, parentId: folders.parentId, name: folders.name })
+    .from(folders)
+    .where(and(eq(folders.projectId, projectId), isNull(folders.deletedAt)));
+  const byId = new Map(live.map((f) => [f.id, f]));
+  const where = (id: string | null) => {
+    const names: string[] = [];
+    let f = id ? byId.get(id) : undefined;
+    while (f) {
+      names.unshift(f.name);
+      f = f.parentId ? byId.get(f.parentId) : undefined;
+    }
+    return names.join(" / ");
+  };
+
+  const found = await db
+    .select({
+      id: files.id,
+      name: files.name,
+      size: files.size,
+      folderId: files.folderId,
+      createdAt: files.createdAt,
+      uploaderName: users.name,
+    })
+    .from(files)
+    .innerJoin(users, eq(users.id, files.uploadedById))
+    .where(
+      and(
+        eq(files.projectId, projectId),
+        isNull(files.deletedAt),
+        containsFolded(files.name, term),
+      ),
+    )
+    .orderBy(desc(files.createdAt))
+    .limit(SEARCH_LIMIT);
+
+  return {
+    files: found
+      .filter((f) => !f.folderId || byId.has(f.folderId))
+      .map((f) => ({ ...f, where: where(f.folderId) })),
+    folders: live
+      .filter((f) => foldedIncludes(f.name, term))
+      .slice(0, SEARCH_LIMIT)
+      .map((f) => ({ id: f.id, name: f.name, where: where(f.parentId) })),
+  };
+}
+
 export async function getFile(projectId: string, fileId: string) {
   if (!isUuid(fileId)) return null;
   const [file] = await db

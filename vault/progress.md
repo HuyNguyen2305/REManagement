@@ -57,7 +57,7 @@ Tick a step when its PR is merged. Each step is one PR.
 
 10. [x] Previews: images and PDFs
 11. [x] File comments, plus Activity rows for uploads and comments
-12. [ ] File search by name (accent-insensitive)
+12. [x] File search by name (accent-insensitive)
 
 **→ Review 4 (steps 10–12)**
 
@@ -178,3 +178,9 @@ Skipped:
 - New `file_comments` table (migration 0010, applied). Plain-text comments on the file page, 5,000 characters max; posting writes a `commented` Activity row. Uploads already wrote theirs in step 8. No edit or delete yet; rich text comes with step 16.
 - `userRole` in `src/db/schema.ts` must stay exported: un-exporting it (step 9 review fix) made `drizzle-kit generate` emit `DROP TYPE user_role`.
 - Real-database tests: `tests/integration/file-comments.test.ts`. Not looked at in the browser yet (sign-in needs the owner). break-ui pass on the comment list (long words, Vietnamese, 100 comments) still to do.
+
+## Step 12: file search (2026-12-01)
+
+- Search box on the Files page (`?q=`, plain GET form). Matches file and folder names anywhere in the project, ignoring accents and case; shows where each hit lives. Max 50 each, trashed items and anything in a trashed folder hidden. Not searched: file contents, comments, other projects.
+- Real-database tests in `tests/integration/file-search.test.ts`. Not looked at in the browser (sign-in needs the owner). break-ui pass on results (long names, 0 and 50 hits) still to do.
+- Review 4 (steps 10-12) is next.
