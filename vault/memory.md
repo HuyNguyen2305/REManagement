@@ -18,9 +18,9 @@ A Basecamp-inspired project management app with its own name and look. Target: t
 - Only project members see a project; Admins see all projects.
 - Anyone can create a project.
 - Deactivated users can't sign in, but their content stays.
-- No open sign-up: magic links go only to existing accounts (`shouldCreateUser: false`). New people join by invite (step 5). The first Admin is created by hand: add the user in Supabase Auth, sign in once, then set `role = 'admin'` on their `users` row.
+- Sign-in is email + password (changed 2026-12-01 from magic links: the free-plan email limit blocked sign-in, and 5 people don't need email). No open sign-up. New people join by invite, or an Admin adds them at `/admin/users` with a temporary password (no email sent). The first Admin is created by hand: in Supabase Auth > Users, add the user with a password and Auto confirm, sign in once, then set `role = 'admin'` on their `users` row.
 
-- Invites (step 5): per project, any member or Admin can create one. No email is sent: the inviter copies the link (shown once, works once, expires in 7 days; only its hash is stored). Accepting while signed out creates the Supabase account (service-role key, server only), joins, and emails a magic link. Admins deactivate or reactivate users at `/admin/users`; deactivating doesn't end a live session until the next page load.
+- Invites (step 5): per project, any member or Admin can create one. No email is sent: the inviter copies the link (shown once, works once, expires in 7 days; only its hash is stored). Accepting while signed out creates the Supabase account (service-role key, server only), the invitee picks a password, and joins signed in. An invited email that already has an account must sign in first, then open the link again. Admins deactivate or reactivate users at `/admin/users`; deactivating doesn't end a live session until the next page load.
 
 ## Phase 1 tools
 
@@ -34,7 +34,7 @@ Across tools: 30-day trash; in-app notifications (email later). Group chat comes
 
 ## Stack
 
-Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgres + Auth (magic links), Drizzle ORM, Tiptap, Supabase Storage, Vercel, Vitest + Playwright, ESLint + Prettier.
+Next.js (App Router) + React + TypeScript, Tailwind + shadcn/ui, Supabase Postgres + Auth (email + password), Drizzle ORM, Tiptap, Supabase Storage, Vercel, Vitest + Playwright, ESLint + Prettier.
 
 - Files go to Supabase Storage (private bucket `files`) on signed upload links, straight from the browser, never through a route. Chosen over Cloudflare R2 because R2 needs a credit card; limit is 50 MB per file on the free plan. To lift it: Supabase Pro, or swap `src/lib/storage.ts` for an S3 provider (R2 code is in git history, commit bf053c4).
 - Supabase Storage was rejected: 1 GB free storage and a 50 MB per-file cap are too small for lighting-design files.

@@ -1,5 +1,5 @@
 // Paths that work without a session. Everything else redirects to /sign-in.
-const PUBLIC_PATHS = ["/sign-in", "/auth/", "/invite/"];
+const PUBLIC_PATHS = ["/sign-in", "/invite/"];
 
 export function isPublicPath(pathname: string) {
   return PUBLIC_PATHS.some((p) =>

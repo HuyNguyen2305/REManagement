@@ -3,7 +3,6 @@ import { SignInForm } from "./sign-in-form";
 
 const ERRORS: Record<string, string> = {
   deactivated: "This account has been deactivated. Ask an Admin to restore it.",
-  link: "That sign-in link has expired or was already used. Request a new one.",
 };
 
 export default async function SignInPage({

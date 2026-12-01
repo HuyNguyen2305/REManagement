@@ -26,9 +26,8 @@ A review covers all changes since the previous review:
 - Step 4 not tried on real data yet (no keys). When keys are in: create a project, check it shows on home and opens, check a non-member gets "Not found", check one Activity row was written.
 - Not tested against real Supabase yet (no keys). When keys are in `.env.local`:
   1. Run `npm run db:migrate`.
-  2. In Supabase > Authentication > Email Templates > Magic Link, set the link to `{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email` (works across devices).
-  3. Add the site URL to Authentication > URL Configuration.
-  4. Try a real sign-in.
+  2. Sign-in is now email + password (see Password auth below); no email template or redirect setup is needed.
+  3. Try a real sign-in.
 
 ## Implementation plan
 
@@ -161,3 +160,8 @@ Skipped:
 - `lucide-react` is unused for now. shadcn components will use it.
 - `docs/PLAN.md` was stale (Prisma, Auth.js, no Files). Deleted with the owner's OK.
 - Not tested against real Supabase (no keys yet).
+
+## Password auth (2026-12-01)
+
+- Replaced magic links with email + password. Removed `/auth/callback`. Invite accept now asks new people for a password and signs them in. Admins add users at `/admin/users`.
+- Not yet tried in the browser. Check: sign in, wrong password, deactivated user, accept an invite signed out, add a user as Admin. Existing Supabase users have no password: set one in Supabase Auth > Users.

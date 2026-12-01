@@ -2,6 +2,7 @@ import { BackLink } from "@/components/back-link";
 import { ListRow } from "@/components/list-row";
 import { Button } from "@/components/ui/button";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
+import { AddUserForm } from "./add-user-form";
 import { requireAdmin } from "@/server/access";
 import { setUserActive } from "@/server/users/actions";
 import { listUsers } from "@/server/users/queries";
@@ -17,6 +18,8 @@ export default async function UsersPage() {
           <BackLink href="/" label="Projects" />
         </PanelBar>
         <h1 className="display-title mt-8 text-2xl sm:text-3xl">Users</h1>
+
+        <AddUserForm />
 
         <ul className="mt-6 divide-y rounded-xl border">
           {users.map((u) => {
