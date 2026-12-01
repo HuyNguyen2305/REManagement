@@ -3,10 +3,18 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { memberships, todoAssignees, todoLists, todos } from "@/db/schema";
+import {
+  memberships,
+  todoAssignees,
+  todoComments,
+  todoLists,
+  todos,
+} from "@/db/schema";
+import { parseComment } from "@/lib/comment";
 import { isUuid } from "@/lib/uuid";
 import { requireMember } from "@/server/access";
 import { logActivity } from "@/server/activity";
+import type { CommentState } from "@/server/files/comments";
 import { parseListInput, parseTodoInput } from "./validate";
 
 export type TodoState = { error?: string; ok?: boolean };
@@ -158,4 +166,73 @@ export async function updateTodo(
   if (error) return { error };
   refresh(projectId);
   return { ok: true };
+}
+
+// Complete or reopen. Completing writes an Activity row; reopening leaves no trace, like Basecamp.
+export async function setTodoDone(
+  projectId: string,
+  todoId: string,
+  done: boolean,
+): Promise<TodoState> {
+  const user = await gate(projectId);
+  if (!user || !isUuid(todoId)) return { error: GONE };
+  const ok = await db.transaction(async (tx) => {
+    const [todo] = await tx
+      .update(todos)
+      .set(
+        done
+          ? { completedAt: new Date(), completedById: user.id }
+          : { completedAt: null, completedById: null },
+      )
+      .where(and(eq(todos.id, todoId), eq(todos.projectId, projectId)))
+      .returning({ title: todos.title });
+    if (!todo) return false;
+    if (done)
+      await logActivity(tx, {
+        projectId,
+        actorId: user.id,
+        verb: "completed",
+        subjectType: "todo",
+        subjectId: todoId,
+        summary: `completed a to-do: ${todo.title}`,
+      });
+    return true;
+  });
+  if (!ok) return { error: GONE };
+  refresh(projectId);
+  return { ok: true };
+}
+
+export async function addTodoComment(
+  projectId: string,
+  todoId: string,
+  prev: CommentState,
+  formData: FormData,
+): Promise<CommentState> {
+  const user = await gate(projectId);
+  if (!user || !isUuid(todoId)) return { error: GONE };
+  const parsed = parseComment(formData.get("body"));
+  if ("error" in parsed) return parsed;
+  const ok = await db.transaction(async (tx) => {
+    const [todo] = await tx
+      .select({ title: todos.title })
+      .from(todos)
+      .where(and(eq(todos.id, todoId), eq(todos.projectId, projectId)));
+    if (!todo) return false;
+    await tx
+      .insert(todoComments)
+      .values({ todoId, authorId: user.id, body: parsed.body });
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "commented",
+      subjectType: "todo",
+      subjectId: todoId,
+      summary: `commented on ${todo.title}`,
+    });
+    return true;
+  });
+  if (!ok) return { error: GONE };
+  refresh(projectId);
+  return { posted: (prev.posted ?? 0) + 1 }; // a new value each time, so the form can clear itself
 }

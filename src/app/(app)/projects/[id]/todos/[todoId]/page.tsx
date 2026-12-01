@@ -1,8 +1,11 @@
 import { notFound } from "next/navigation";
+import { CommentForm } from "@/components/comment-form";
+import { CommentList } from "@/components/comment-list";
 import { TodoPage } from "@/components/todos/todo-page";
 import { formatDay, formatDue } from "@/lib/format";
 import { toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
+import { addTodoComment } from "@/server/todos/actions";
 import { listMembers } from "@/server/projects/queries";
 import { getTodo } from "@/server/todos/queries";
 
@@ -35,8 +38,14 @@ export default async function TodoRoute({
         addedLabel: formatDay(todo.createdAt),
         listName: todo.listName,
         authorName: todo.authorName,
+        completedLabel: todo.completedAt
+          ? `Completed${todo.completedByName ? ` by ${todo.completedByName}` : ""} on ${formatDay(todo.completedAt)}`
+          : null,
         assignees: todo.assignees,
       }}
-    />
+    >
+      <CommentList comments={todo.comments} />
+      <CommentForm post={addTodoComment.bind(null, project.id, todo.id)} />
+    </TodoPage>
   );
 }

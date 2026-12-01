@@ -1,14 +1,14 @@
 "use client";
 
-import { CalendarDays, ChevronLeft } from "lucide-react";
+import { CalendarDays, Check, ChevronLeft } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useState, useTransition, type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { Assignees } from "@/components/todos/assignees";
 import { TodoForm } from "@/components/todos/todo-form";
 import { Button } from "@/components/ui/button";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { updateTodo } from "@/server/todos/actions";
+import { setTodoDone, updateTodo } from "@/server/todos/actions";
 
 type Person = { id: string; name: string };
 
@@ -20,11 +20,13 @@ export function TodoPage({
   toolLabel,
   members,
   todo,
+  children,
 }: {
   projectId: string;
   projectName: string;
   toolLabel: string;
   members: Person[];
+  children?: ReactNode; // the comments, rendered on the server
   todo: {
     id: string;
     title: string;
@@ -34,11 +36,14 @@ export function TodoPage({
     addedLabel: string;
     listName: string;
     authorName: string;
+    completedLabel: string | null; // "Completed by Name on 3 Dec", or null while open
     assignees: Person[];
   };
 }) {
   const [editing, setEditing] = useState(false);
   const formId = useId();
+  const [pending, start] = useTransition();
+  const done = !!todo.completedLabel;
 
   return (
     <PageFrame>
@@ -126,7 +131,32 @@ export function TodoPage({
             <h1 className="mt-8 text-2xl font-bold break-words sm:text-4xl">
               {todo.title}
             </h1>
-            <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <Button
+                type="button"
+                variant={done ? "secondary" : "default"}
+                disabled={pending}
+                onClick={() =>
+                  start(() => void setTodoDone(projectId, todo.id, !done))
+                }
+                className="max-sm:h-11"
+              >
+                {done ? (
+                  <>
+                    <Check aria-hidden className="size-4 text-emerald-600" />
+                    Completed. Reopen
+                  </>
+                ) : (
+                  "Mark as complete"
+                )}
+              </Button>
+              {todo.completedLabel && (
+                <span className="text-sm text-muted-foreground">
+                  {todo.completedLabel}
+                </span>
+              )}
+            </div>
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
               Added by
               <Avatar
                 name={todo.authorName}
@@ -162,6 +192,8 @@ export function TodoPage({
                 )}
               </dd>
             </dl>
+            <h2 className="mt-10 text-lg font-semibold">Comments</h2>
+            {children}
           </>
         )}
       </Workspace>
