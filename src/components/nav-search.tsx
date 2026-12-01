@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { foldAccents } from "@/lib/fold-accents";
 
 // "Go, jump, or search": type part of a project name (accents optional), Enter opens the first match.
-// shortcut: filters the project list in the browser, fine for a team's handful of projects; move to the server with the real search (step 12).
+// shortcut: filters the project list in the browser, fine for a team's handful of projects; move to the server if the project list ever gets long.
 export function NavSearch({
   projects,
   className,

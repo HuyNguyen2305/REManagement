@@ -1,12 +1,16 @@
 import { Download } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { BackLink } from "@/components/back-link";
+import { Avatar } from "@/components/avatar";
+import { CommentForm } from "@/components/files/comment-form";
 import { RenameName } from "@/components/files/rename-name";
 import { ReplaceButton } from "@/components/files/replace-button";
 import { TrashButton } from "@/components/files/trash-button";
 import { Button } from "@/components/ui/button";
 import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
 import { formatDay, formatShortDate, formatSize } from "@/lib/format";
+import { previewKind } from "@/lib/preview";
+import { signPreview } from "@/lib/storage";
 import { toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
@@ -24,6 +28,9 @@ export default async function FilePage({
   if (!project.tools.includes("files")) notFound();
   const file = await getFile(project.id, fileId);
   if (!file) notFound();
+
+  const kind = previewKind(file.mimeType);
+  const previewUrl = kind ? await signPreview(file.storageKey) : null;
 
   const back = `/projects/${project.id}/files${file.folderId ? `/${file.folderId}` : ""}`;
   async function trash() {
@@ -67,6 +74,26 @@ export default async function FilePage({
           <ReplaceButton projectId={project.id} fileId={file.id} />
         </div>
 
+        {kind && previewUrl && (
+          <div className="mt-6 overflow-hidden rounded-xl border bg-card">
+            {kind === "image" ? (
+              // eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link, not something next/image can optimise
+              <img
+                src={previewUrl}
+                alt={file.name}
+                className="mx-auto max-h-[70vh] w-auto max-w-full object-contain"
+              />
+            ) : (
+              // shortcut: unsandboxed, because Chrome's PDF viewer won't run in a sandboxed frame; fine while only team members upload.
+              <iframe
+                src={previewUrl}
+                title={`Preview of ${file.name}`}
+                className="h-[70vh] w-full"
+              />
+            )}
+          </div>
+        )}
+
         <h2 className="mt-10 text-lg font-semibold">Versions</h2>
         <ul className="mt-3 divide-y rounded-xl border bg-card">
           {file.versions.map((v, i) => (
@@ -94,6 +121,30 @@ export default async function FilePage({
             </li>
           ))}
         </ul>
+
+        <h2 className="mt-10 text-lg font-semibold">Comments</h2>
+        {file.comments.length > 0 && (
+          <ul className="mt-3 flex flex-col gap-4">
+            {file.comments.map((c) => (
+              <li key={c.id} className="flex gap-3">
+                <Avatar name={c.authorName} className="size-8" />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm">
+                    <span className="font-semibold">{c.authorName}</span>
+                    <span className="text-muted-foreground">
+                      {" "}
+                      · {formatShortDate(c.createdAt)}
+                    </span>
+                  </p>
+                  <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-wrap">
+                    {c.body}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <CommentForm projectId={project.id} fileId={file.id} />
       </Workspace>
     </PageFrame>
   );

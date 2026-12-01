@@ -1,7 +1,7 @@
 import "server-only";
-import { and, asc, desc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { fileVersions, files, folders, users } from "@/db/schema";
+import { fileComments, fileVersions, files, folders, users } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
 
 // One folder's view: its path from the root (for the breadcrumb), subfolders and files. folderId null = the project root.
@@ -9,6 +9,7 @@ import { isUuid } from "@/lib/uuid";
 export async function getFolderView(
   projectId: string,
   folderId: string | null,
+  options: { fileLimit?: number } = {},
 ) {
   const all = await db
     .select({ id: folders.id, parentId: folders.parentId, name: folders.name })
@@ -45,6 +46,9 @@ export async function getFolderView(
         name: files.name,
         size: files.size,
         mimeType: files.mimeType,
+        storageKey: files.storageKey,
+        thumbKey: files.thumbKey,
+        commentCount: sql<number>`(select count(*) from file_comments c where c.file_id = ${files.id})::int`,
         createdAt: files.createdAt,
         uploaderName: users.name,
       })
@@ -57,25 +61,10 @@ export async function getFolderView(
           folderId ? eq(files.folderId, folderId) : isNull(files.folderId),
         ),
       )
-      .orderBy(desc(files.createdAt)),
+      .orderBy(desc(files.createdAt))
+      .limit(options.fileLimit ?? Number.MAX_SAFE_INTEGER),
   ]);
   return { path, subfolders, files: items };
-}
-
-// The newest files in the project from every source, for the Files card on the project page.
-export async function listRecentFiles(projectId: string, limit = 5) {
-  return db
-    .select({
-      id: files.id,
-      name: files.name,
-      createdAt: files.createdAt,
-      uploaderName: users.name,
-    })
-    .from(files)
-    .innerJoin(users, eq(users.id, files.uploadedById))
-    .where(and(eq(files.projectId, projectId), isNull(files.deletedAt)))
-    .orderBy(desc(files.createdAt))
-    .limit(limit);
 }
 
 // One file with every version (newest first). Null when missing, trashed or in another project.
@@ -86,6 +75,8 @@ export async function getFile(projectId: string, fileId: string) {
       id: files.id,
       name: files.name,
       size: files.size,
+      mimeType: files.mimeType,
+      storageKey: files.storageKey,
       folderId: files.folderId,
       createdAt: files.createdAt,
       uploaderName: users.name,
@@ -111,7 +102,18 @@ export async function getFile(projectId: string, fileId: string) {
     .innerJoin(users, eq(users.id, fileVersions.uploadedById))
     .where(eq(fileVersions.fileId, file.id))
     .orderBy(desc(fileVersions.createdAt));
-  return { ...file, versions };
+  const comments = await db
+    .select({
+      id: fileComments.id,
+      body: fileComments.body,
+      createdAt: fileComments.createdAt,
+      authorName: users.name,
+    })
+    .from(fileComments)
+    .innerJoin(users, eq(users.id, fileComments.authorId))
+    .where(eq(fileComments.fileId, file.id))
+    .orderBy(asc(fileComments.createdAt));
+  return { ...file, versions, comments };
 }
 
 const TRASH_DAYS = 30;

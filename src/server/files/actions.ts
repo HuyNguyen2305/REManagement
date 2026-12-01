@@ -19,10 +19,18 @@ import { logActivity } from "@/server/activity";
 export async function saveFile(
   projectId: string,
   folderId: string | null,
-  upload: { key: string; name: string; size: number; type: string },
+  upload: {
+    key: string;
+    name: string;
+    size: number;
+    type: string;
+    thumbKey?: string;
+  },
 ) {
   const { user } = await requireMember(projectId);
   if (!keyBelongsToProject(upload.key, projectId)) throw new Error("Not found");
+  if (upload.thumbKey && !keyBelongsToProject(upload.thumbKey, projectId))
+    throw new Error("Not found");
   if (
     !Number.isInteger(upload.size) ||
     upload.size < 1 ||
@@ -54,6 +62,7 @@ export async function saveFile(
         size: upload.size,
         mimeType,
         storageKey: upload.key,
+        thumbKey: upload.thumbKey ?? null,
         uploadedById: user.id,
       })
       .returning({ id: files.id });
@@ -62,6 +71,7 @@ export async function saveFile(
       size: upload.size,
       mimeType,
       storageKey: upload.key,
+      thumbKey: upload.thumbKey ?? null,
       uploadedById: user.id,
     });
     await logActivity(tx, {
@@ -80,10 +90,12 @@ export async function saveFile(
 export async function replaceFile(
   projectId: string,
   fileId: string,
-  upload: { key: string; size: number; type: string },
+  upload: { key: string; size: number; type: string; thumbKey?: string },
 ) {
   const { user } = await requireMember(projectId);
   if (!keyBelongsToProject(upload.key, projectId)) throw new Error("Not found");
+  if (upload.thumbKey && !keyBelongsToProject(upload.thumbKey, projectId))
+    throw new Error("Not found");
   if (
     !Number.isInteger(upload.size) ||
     upload.size < 1 ||
@@ -96,7 +108,12 @@ export async function replaceFile(
     const [file] = isUuid(fileId)
       ? await tx
           .update(files)
-          .set({ storageKey: upload.key, size: upload.size, mimeType })
+          .set({
+            storageKey: upload.key,
+            thumbKey: upload.thumbKey ?? null,
+            size: upload.size,
+            mimeType,
+          })
           .where(
             and(
               eq(files.id, fileId),
@@ -112,6 +129,7 @@ export async function replaceFile(
       size: upload.size,
       mimeType,
       storageKey: upload.key,
+      thumbKey: upload.thumbKey ?? null,
       uploadedById: user.id,
     });
     await logActivity(tx, {

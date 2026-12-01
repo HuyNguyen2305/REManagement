@@ -1,37 +1,60 @@
-import { File as FileIcon } from "lucide-react";
-import { EmptyState } from "@/components/empty-state";
-import { formatShortDate } from "@/lib/format";
+import { Folder } from "lucide-react";
+import { FileThumb } from "@/components/files/file-thumb";
+import { cn } from "@/lib/utils";
 
-// The Files card on the project page: the newest files from every source in the project.
-export function FilesPreview({
-  files,
-}: {
-  files: { id: string; name: string; uploaderName: string; createdAt: Date }[];
-}) {
-  if (files.length === 0)
+export type PreviewTile =
+  | { kind: "folder"; id: string; name: string }
+  | { kind: "file"; id: string; name: string; mimeType: string; url?: string };
+
+const card =
+  "aspect-square overflow-hidden rounded-xl border bg-card transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/60 group-hover:shadow-md motion-reduce:transition-none";
+
+// The Files card on the project page, like Basecamp's: a flush 3x3 grid of the tool's top level (folders first, then files).
+// Images show as pictures; everything else is an icon tile with its name.
+export function FilesPreview({ tiles }: { tiles: PreviewTile[] }) {
+  if (tiles.length === 0)
     return (
-      <EmptyState
-        title="No files yet"
-        className={
-          "flex min-h-[325px] items-center justify-center bg-card transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/30 group-hover:shadow-md motion-reduce:transition-none"
-        }
-      />
+      <div
+        className={cn(
+          card,
+          "flex items-center justify-center border-dashed p-6 text-center",
+        )}
+      >
+        <p className="font-medium">No files yet</p>
+      </div>
     );
   return (
-    <ul className="min-h-[325px] divide-y rounded-xl border bg-card transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/30 group-hover:shadow-md motion-reduce:transition-none">
-      {files.map((f) => (
-        <li key={f.id} className="flex items-center gap-3 px-4 py-3">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted">
-            <FileIcon aria-hidden className="size-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p title={f.name} className="truncate text-sm font-medium">
-              {f.name}
-            </p>
-            <p className="truncate text-xs text-muted-foreground">
-              {f.uploaderName} · {formatShortDate(f.createdAt)}
-            </p>
-          </div>
+    <ul className={cn(card, "grid grid-cols-3 grid-rows-3")}>
+      {tiles.map((t) => (
+        <li
+          key={t.id}
+          title={t.name}
+          className="relative min-h-0 min-w-0 overflow-hidden border-r border-b [&:nth-child(3n)]:border-r-0 [&:nth-child(n+7)]:border-b-0"
+        >
+          {t.kind === "file" && t.url ? (
+            <FileThumb url={t.url} name={t.name} mimeType={t.mimeType} />
+          ) : (
+            <div className="flex size-full flex-col items-center justify-center gap-1 p-1.5 text-center">
+              {t.kind === "folder" ? (
+                <Folder
+                  aria-hidden
+                  className="size-1/3 min-h-5 min-w-5 text-muted-foreground"
+                  strokeWidth={1.25}
+                />
+              ) : (
+                <div className="size-1/3 min-h-5 min-w-5">
+                  <FileThumb
+                    name={t.name}
+                    mimeType={t.mimeType}
+                    className="text-[0.6rem]"
+                  />
+                </div>
+              )}
+              <span className="line-clamp-2 w-full text-xs leading-tight font-semibold break-words">
+                {t.name}
+              </span>
+            </div>
+          )}
         </li>
       ))}
     </ul>

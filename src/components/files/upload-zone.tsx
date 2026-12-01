@@ -1,9 +1,9 @@
 "use client";
 
-import { Upload, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { NewMenu } from "@/components/files/new-menu";
 import { formatSize } from "@/lib/format";
 import { uploadFile } from "@/lib/upload-client";
 import { MAX_FILE_SIZE } from "@/lib/upload-keys";
@@ -22,7 +22,7 @@ type Item = {
 
 let nextId = 0;
 
-// Upload button, drag-and-drop over the whole file list, and a progress row per file (with cancel).
+// The "+ New…" menu (upload or new folder), drag-and-drop over the whole file list, and a progress row per file (with cancel).
 // The browser sends each file straight to storage; saveFile then records it.
 export function UploadZone({
   projectId,
@@ -62,8 +62,9 @@ export function UploadZone({
     }
     setItems((all) => [...all, { ...base, progress: 0 }]);
     let key = "";
+    let thumbKey: string | undefined;
     try {
-      ({ key } = await uploadFile(projectId, file, {
+      ({ key, thumbKey } = await uploadFile(projectId, file, {
         signal: abort.signal,
         onProgress: (progress) => patch(id, { progress }),
       }));
@@ -72,12 +73,13 @@ export function UploadZone({
         name: file.name,
         size: file.size,
         type: file.type,
+        thumbKey,
       });
       remove(id);
       router.refresh();
     } catch (error) {
       // The file reached storage but was not recorded: remove it so no orphan stays.
-      if (key) await abortUpload(projectId, key).catch(() => {});
+      if (key) await abortUpload(projectId, key, thumbKey).catch(() => {});
       if (abort.signal.aborted) return remove(id);
       patch(id, {
         error: error instanceof Error ? error.message : "Upload failed.",
@@ -108,15 +110,12 @@ export function UploadZone({
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
+        <NewMenu
+          projectId={projectId}
+          parentId={folderId}
+          onUpload={() => input.current?.click()}
+        />
         {toolbar}
-        <Button
-          type="button"
-          onClick={() => input.current?.click()}
-          className="max-sm:h-11"
-        >
-          <Upload aria-hidden />
-          Upload
-        </Button>
         <input
           ref={input}
           type="file"

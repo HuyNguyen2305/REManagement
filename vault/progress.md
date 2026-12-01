@@ -55,9 +55,9 @@ Tick a step when its PR is merged. Each step is one PR.
 
 **→ Review 3 (steps 7–9)**
 
-10. [ ] Previews: images and PDFs
-11. [ ] File comments, plus Activity rows for uploads and comments
-12. [ ] File search by name (accent-insensitive)
+10. [x] Previews: images and PDFs
+11. [x] File comments, plus Activity rows for uploads and comments
+12. [x] File search by name (accent-insensitive)
 
 **→ Review 4 (steps 10–12)**
 
@@ -165,3 +165,49 @@ Skipped:
 
 - Replaced magic links with email + password. Removed `/auth/callback`. Invite accept now asks new people for a password and signs them in. Admins add users at `/admin/users`.
 - Not yet tried in the browser. Check: sign in, wrong password, deactivated user, accept an invite signed out, add a user as Admin. Existing Supabase users have no password: set one in Supabase Auth > Users.
+
+## Step 10: previews (2026-12-01)
+
+- The file page shows an image or PDF inline (signed link without the download header). PNG, JPEG, GIF, WebP, AVIF and PDF only; SVG is left out. Older versions have no preview.
+- Not tried in the browser (sign-in needs the owner's password). Check: upload a PNG and a PDF, see both show; a `.docx` shows none; phone width.
+- The PDF frame is unsandboxed (Chrome's viewer won't run sandboxed). Fine while only team members upload.
+- Branch is stacked on `claude/password-auth` so sign-in works while testing; merge that PR first.
+
+## Step 11: file comments (2026-12-01)
+
+- New `file_comments` table (migration 0010, applied). Plain-text comments on the file page, 5,000 characters max; posting writes a `commented` Activity row. Uploads already wrote theirs in step 8. No edit or delete yet; rich text comes with step 16.
+- `userRole` in `src/db/schema.ts` must stay exported: un-exporting it (step 9 review fix) made `drizzle-kit generate` emit `DROP TYPE user_role`.
+- Real-database tests: `tests/integration/file-comments.test.ts`. Not looked at in the browser yet (sign-in needs the owner). break-ui pass on the comment list (long words, Vietnamese, 100 comments) still to do.
+
+## Step 12: file search (2026-12-01)
+
+- Search box on the Files page (`?q=`, plain GET form). Matches file and folder names anywhere in the project, ignoring accents and case; shows where each hit lives. Max 50 each, trashed items and anything in a trashed folder hidden. Not searched: file contents, comments, other projects.
+- Real-database tests in `tests/integration/file-search.test.ts`. Not looked at in the browser (sign-in needs the owner). break-ui pass on results (long names, 0 and 50 hits) still to do.
+- Review 4 (steps 10-12) is next.
+
+## Files page like Basecamp (2026-12-01, replaces the step 12 results page)
+
+- Files page is now a thumbnail grid (default) or a list (`?view=list`), sort Newest or Name (`?sort=name`), and a small live "Filter…" box that hides non-matching tiles in the current folder (accents and case ignored, in the browser). The blue "+ New…" menu holds Upload files and Make a new folder. Images show as pictures (one batch of signed links); folders and other files get icon tiles; a blue circle shows the comment count. Download and trash show on hover (always on touch screens).
+- Removed: the project-wide server search (`searchFiles`, `src/lib/search.ts`, its test, the results list). The filter only covers the folder you are in, like Basecamp. The `unaccent` extension stays installed.
+- Not done (Later): first-page picture for PDFs (needs a PDF renderer), File type chips, drag ordering ("Sort manually"), image lightbox, thumbnails on the project-home Files card, remembering the view per user, smaller thumbnails (Supabase image resizing is a paid feature, so the full image is loaded).
+- Checked in the browser: page, toolbar, "+ New…" menu, empty-of-images folder view. Not yet seen with real images and PDFs, nor the break-ui pass (long names, 100 files, phone width).
+
+## Tool cards like Basecamp (2026-12-01)
+
+- Project home: tool cards in a 3-column grid (2 on tablet, 1 on phone), each square and clipped. The Files card is a flush 3x3 tile grid of the tool's top level (folders first, then files, newest first, max 9), images as pictures. Hover: darker outline, "Add a file" pill on the heading line (links to the Files page), trash icon bottom-right (removes the tool; re-add from "+", content stays). Touch screens show both always.
+- `listRecentFiles` removed (the card now mirrors the top level, like Basecamp; a project whose files are all inside folders shows just the folders).
+- Checked in the browser at desktop width with one tool. Not yet: phone width, 2+ tools in a row, break-ui (long names, 0 and 20 files).
+
+## Files grid, list view and "+" tile (2026-12-01)
+
+- Files grid: no block background, so a row of 1-3 files leaves no white cells; tiles overlap their borders.
+- List view: 80px pictures, no white box (rows on the working space with thin dividers), the name larger; download and trash moved into a vertical "⋮" at the left of each row (hover, always on touch) with "Download" and "Put in the trash"; only the comment-count circle stays on the right.
+- Project home "+" tile: click turns it into a card-sized "ADD A TOOL" square (dark round icon, name, one-line description per tool; Escape or an outside click closes). Tool descriptions are in `src/lib/tools.ts`.
+- Not done: folder "N items" count in the list; folder links don't keep ?view and ?sort yet.
+
+## Review 4 fixes (2026-12-01)
+
+- New-folder menu stays open on a rejected name (shows the error); closes and clears only after a folder is made (`Popover closeOnSubmit`).
+- Thumbnails: images over 150 KB get a 480px JPEG copy made in the browser at upload (`src/lib/thumbnail.ts`), stored under `files.thumb_key` and `file_versions.thumb_key` (migration 0011). Grid, list and home card show it (`previewKey`), older files fall back to the original. Checked: a 5.6 MB image got a 56 KB copy. **Step 22 (30-day purge) must delete `thumb_key` objects too.**
+- CI now runs the real-database tests against a Postgres 16 service (creates the empty `extensions` schema first because migration 0001 uses it). Not yet run on GitHub; the Docker check could not be done locally (Docker Desktop was off).
+- Comments are refused when the project's Files tool is off. Home Files card loads only 9 root files. Folder links and the breadcrumb keep ?view and ?sort. `ui/*` import `cn` from `@/lib/utils`. `search.test.ts` renamed `fold-accents.test.ts`; nav-search comment fixed. The `unaccent` extension (migration 0001) is unused for now; the migration is left as is.

@@ -9,12 +9,15 @@ export function Popover({
   label,
   triggerClassName,
   panelClassName,
+  closeOnSubmit = true,
   children,
 }: {
   trigger: React.ReactNode;
   label?: string;
   triggerClassName?: string;
   panelClassName?: string;
+  // false: the form decides when to close (it needs to show an error), by remounting the popover.
+  closeOnSubmit?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -50,10 +53,12 @@ export function Popover({
       </summary>
       <div
         // Close after a form inside is sent or a link inside is followed (plain <details> stays open).
-        onSubmit={() => ref.current && (ref.current.open = false)}
+        onSubmit={() =>
+          closeOnSubmit && ref.current && (ref.current.open = false)
+        }
         onClick={(e) =>
           ref.current &&
-          (e.target as HTMLElement).closest("a") &&
+          (e.target as HTMLElement).closest("a, [data-close]") &&
           (ref.current.open = false)
         }
         className={cn(

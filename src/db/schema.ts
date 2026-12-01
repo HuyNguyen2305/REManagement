@@ -13,7 +13,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-const userRole = pgEnum("user_role", ["admin", "member"]);
+export const userRole = pgEnum("user_role", ["admin", "member"]);
 
 // RLS on with no policies on every table: blocks Supabase's public API (anon key). The app connects as the owner role, which bypasses RLS.
 // id matches the Supabase Auth user id (auth.users.id); the row is created on first sign-in.
@@ -150,6 +150,8 @@ export const files = pgTable(
     size: bigint("size", { mode: "number" }).notNull(),
     mimeType: text("mime_type").notNull(),
     storageKey: text("storage_key").notNull().unique(),
+    // A small copy of an image for the Files grid (null: none, show the original).
+    thumbKey: text("thumb_key"),
     uploadedById: uuid("uploaded_by_id")
       .notNull()
       .references(() => users.id),
@@ -173,6 +175,7 @@ export const fileVersions = pgTable(
     size: bigint("size", { mode: "number" }).notNull(),
     mimeType: text("mime_type").notNull(),
     storageKey: text("storage_key").notNull().unique(),
+    thumbKey: text("thumb_key"),
     uploadedById: uuid("uploaded_by_id")
       .notNull()
       .references(() => users.id),
@@ -181,4 +184,23 @@ export const fileVersions = pgTable(
       .defaultNow(),
   },
   (t) => [index().on(t.fileId)],
+).enableRLS();
+
+// Plain-text comments on a file (all versions share them).
+export const fileComments = pgTable(
+  "file_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    fileId: uuid("file_id")
+      .notNull()
+      .references(() => files.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.fileId, t.createdAt)],
 ).enableRLS();
