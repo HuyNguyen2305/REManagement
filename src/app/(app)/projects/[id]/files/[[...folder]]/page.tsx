@@ -238,8 +238,8 @@ export default async function FilesPage({
                         Put in the trash
                       </RowMenuItem>
                     </RowMenu>
-                    <span className="flex size-20 shrink-0 items-center justify-center text-muted-foreground">
-                      <Folder aria-hidden className="size-16" strokeWidth={1} />
+                    <span className="flex size-24 shrink-0 items-center justify-center text-muted-foreground">
+                      <Folder aria-hidden className="size-20" strokeWidth={1} />
                     </span>
                     <div className="min-w-0 flex-1">
                       <RenameName
@@ -282,7 +282,7 @@ export default async function FilesPage({
                         Put in the trash
                       </RowMenuItem>
                     </RowMenu>
-                    <span className="size-20 shrink-0 overflow-hidden rounded-md bg-muted">
+                    <span className="size-24 shrink-0 overflow-hidden rounded-md bg-muted">
                       <FileThumb
                         url={thumbs.get(f.storageKey)}
                         name={f.name}

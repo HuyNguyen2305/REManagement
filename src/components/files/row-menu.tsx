@@ -2,7 +2,7 @@ import { MoreVertical } from "lucide-react";
 import { Popover } from "@/components/popover";
 
 // The vertical "⋮" at the left of a list row: shows on hover or focus (always on touch screens, which have no hover)
-// and opens a small menu. Children are <RowMenuItem> forms. Sits above the row's stretched link (relative z-10).
+// and opens a small menu. On wider screens it hangs in the margin left of the row, so the pictures line up with the "New…" button. Children are <RowMenuItem> forms. Sits above the row's stretched link (relative z-10).
 export function RowMenu({
   name,
   children,
@@ -11,7 +11,7 @@ export function RowMenu({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative z-10 has-[details[open]]:z-30">
+    <div className="relative z-10 has-[details[open]]:z-30 sm:absolute sm:top-1/2 sm:right-full sm:-translate-y-1/2">
       <Popover
         label={`Options for ${name}`}
         trigger={<MoreVertical aria-hidden className="size-4" />}
