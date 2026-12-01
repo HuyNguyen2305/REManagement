@@ -35,6 +35,19 @@ export async function signPreview(key: string) {
   return data.signedUrl;
 }
 
+// Preview links for many files in one round trip (the Files grid). Keys that fail are simply left out.
+export async function signPreviews(keys: string[]) {
+  if (keys.length === 0) return new Map<string, string>();
+  const { data, error } = await bucket().createSignedUrls(
+    keys,
+    DOWNLOAD_LINK_SECONDS,
+  );
+  if (error) throw new Error(error.message);
+  return new Map(
+    data.flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl]] : [])),
+  );
+}
+
 export async function deleteObject(key: string) {
   const { error } = await bucket().remove([key]);
   if (error) throw new Error(error.message);

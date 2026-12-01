@@ -184,3 +184,10 @@ Skipped:
 - Search box on the Files page (`?q=`, plain GET form). Matches file and folder names anywhere in the project, ignoring accents and case; shows where each hit lives. Max 50 each, trashed items and anything in a trashed folder hidden. Not searched: file contents, comments, other projects.
 - Real-database tests in `tests/integration/file-search.test.ts`. Not looked at in the browser (sign-in needs the owner). break-ui pass on results (long names, 0 and 50 hits) still to do.
 - Review 4 (steps 10-12) is next.
+
+## Files page like Basecamp (2026-12-01, replaces the step 12 results page)
+
+- Files page is now a thumbnail grid (default) or a list (`?view=list`), sort Newest or Name (`?sort=name`), and a small live "Filter…" box that hides non-matching tiles in the current folder (accents and case ignored, in the browser). The blue "+ New…" menu holds Upload files and Make a new folder. Images show as pictures (one batch of signed links); folders and other files get icon tiles; a blue circle shows the comment count. Download and trash show on hover (always on touch screens).
+- Removed: the project-wide server search (`searchFiles`, `src/lib/search.ts`, its test, the results list). The filter only covers the folder you are in, like Basecamp. The `unaccent` extension stays installed.
+- Not done (Later): first-page picture for PDFs (needs a PDF renderer), File type chips, drag ordering ("Sort manually"), image lightbox, thumbnails on the project-home Files card, remembering the view per user, smaller thumbnails (Supabase image resizing is a paid feature, so the full image is loaded).
+- Checked in the browser: page, toolbar, "+ New…" menu, empty-of-images folder view. Not yet seen with real images and PDFs, nor the break-ui pass (long names, 100 files, phone width).

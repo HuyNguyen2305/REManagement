@@ -1,48 +1,139 @@
 import {
+  ArrowDownUp,
   ChevronRight,
   Download,
-  File as FileIcon,
   Folder,
-  Search,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
-import { NewFolderForm } from "@/components/files/folder-form";
+import { FileThumb } from "@/components/files/file-thumb";
+import { FilterBox } from "@/components/files/filter-box";
 import { RenameName } from "@/components/files/rename-name";
 import { TrashButton } from "@/components/files/trash-button";
 import { UploadZone } from "@/components/files/upload-zone";
+import { Popover } from "@/components/popover";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
+import { previewKind } from "@/lib/preview";
+import { signPreviews } from "@/lib/storage";
 import { toolName } from "@/lib/tools";
+import { cn } from "@/lib/utils";
 import { requireMember } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
-import { getFolderView, searchFiles } from "@/server/files/queries";
+import { getFolderView } from "@/server/files/queries";
 import { trashItem } from "@/server/files/trash";
 
-// Basecamp-style "Docs & Files": folders first, then files, newest on top. /files is the root, /files/<folderId> a folder.
+const ITEMS = "files-items"; // id the Filter box looks inside
+
+// Basecamp-style "Docs & Files": folders first, then files, as a grid of little pictures (or a list). /files is the root, /files/<folderId> a folder.
 export default async function FilesPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string; folder?: string[] }>;
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ sort?: string; view?: string }>;
 }) {
   const { id, folder } = await params;
-  const term = ((await searchParams).q ?? "").trim().slice(0, 100);
+  const query = await searchParams;
+  const sort = query.sort === "name" ? "name" : "newest";
+  const list = query.view === "list";
   const { project } = await requireMember(id);
   if (!project.tools.includes("files") || (folder?.length ?? 0) > 1) notFound();
   const folderId = folder?.[0] ?? null;
   const view = await getFolderView(project.id, folderId);
   if (!view) notFound();
 
-  const found = term ? await searchFiles(project.id, term) : null;
   const here = view.path.at(-1);
   const parent = view.path.at(-2);
   const base = `/projects/${project.id}/files`;
   const filesName = toolName(project, "files");
   const empty = view.subfolders.length === 0 && view.files.length === 0;
+
+  const items =
+    sort === "name"
+      ? [...view.files].sort((a, b) => a.name.localeCompare(b.name, "vi"))
+      : view.files;
+  // One batch of signed links for the pictures; a failure just leaves the icons.
+  const thumbs = await signPreviews(
+    items
+      .filter((f) => previewKind(f.mimeType) === "image")
+      .map((f) => f.storageKey),
+  ).catch(() => new Map<string, string>());
+
+  const current = `${base}${here ? `/${here.id}` : ""}`;
+  const link = (next: { sort?: string; view?: string }) => {
+    const q = new URLSearchParams();
+    const s = next.sort ?? sort;
+    const v = next.view ?? (list ? "list" : "grid");
+    if (s === "name") q.set("sort", s);
+    if (v === "list") q.set("view", v);
+    return q.size ? `${current}?${q}` : current;
+  };
+
+  const toolbar = (
+    <>
+      <Popover
+        label="Sort"
+        trigger={
+          <>
+            <ArrowDownUp aria-hidden className="size-4" />
+            <span className="text-sm font-medium">
+              {sort === "name" ? "Name" : "Newest"}
+            </span>
+          </>
+        }
+        triggerClassName="h-9 rounded-lg border border-input bg-card px-3 hover:bg-muted max-sm:h-11"
+        panelClassName="left-0 w-44 p-1"
+      >
+        {(
+          [
+            ["newest", "Newest first"],
+            ["name", "Name A–Z"],
+          ] as const
+        ).map(([value, label]) => (
+          <Link
+            key={value}
+            href={link({ sort: value })}
+            aria-current={sort === value ? "true" : undefined}
+            className="flex min-h-11 items-center rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:bg-muted aria-[current]:font-semibold sm:min-h-9"
+          >
+            {label}
+          </Link>
+        ))}
+      </Popover>
+      <FilterBox target={ITEMS} />
+      <nav aria-label="View" className="flex rounded-lg border border-input">
+        {(
+          [
+            ["grid", "Grid", LayoutGrid],
+            ["list", "List", List],
+          ] as const
+        ).map(([value, label, Icon]) => (
+          <Link
+            key={value}
+            href={link({ view: value })}
+            aria-label={`${label} view`}
+            title={`${label} view`}
+            aria-current={(value === "list") === list ? "true" : undefined}
+            className="flex size-9 items-center justify-center text-muted-foreground outline-none first:rounded-l-[7px] last:rounded-r-[7px] hover:text-foreground focus-visible:bg-muted aria-[current]:bg-muted aria-[current]:text-foreground max-sm:size-11"
+          >
+            <Icon aria-hidden className="size-4" />
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+
+  const tile = "group relative aspect-square border-r border-b bg-card";
+  const stretched =
+    "absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset";
+  // Download and trash show on hover or focus (always on touch screens, which have no hover).
+  const actions =
+    "absolute top-2 right-2 z-10 flex rounded-full bg-card/90 opacity-0 shadow-sm transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none";
 
   return (
     <PageFrame>
@@ -110,87 +201,33 @@ export default async function FilesPage({
           )}
         </h1>
 
-        <form role="search" action={base} className="relative mt-4">
-          <Search
-            aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <input
-            type="search"
-            name="q"
-            defaultValue={term}
-            maxLength={100}
-            placeholder="Search files and folders…"
-            aria-label="Search files and folders"
-            autoComplete="off"
-            enterKeyHint="search"
-            className="h-11 w-full rounded-lg border border-input bg-card pr-3 pl-9 text-base outline-none placeholder:text-muted-foreground focus-visible:border-ring sm:h-10 sm:text-sm"
-          />
-        </form>
-
-        {found && (
-          <section aria-label="Search results" className="mt-4">
-            <p className="text-sm text-muted-foreground">
-              {found.files.length + found.folders.length === 0
-                ? `Nothing found for “${term}”. `
-                : `Results for “${term}”. `}
-              <Link href={base} className="text-primary underline">
-                Clear search
-              </Link>
-            </p>
-            {found.files.length + found.folders.length > 0 && (
-              <ul className="mt-3 divide-y rounded-xl border bg-card">
-                {found.folders.map((f) => (
-                  <ResultRow
-                    key={f.id}
-                    href={`${base}/${f.id}`}
-                    icon={<Folder aria-hidden className="size-4" />}
-                    name={f.name}
-                    detail={f.where ? `in ${f.where}` : filesName}
-                  />
-                ))}
-                {found.files.map((f) => (
-                  <ResultRow
-                    key={f.id}
-                    href={`${base}/f/${f.id}`}
-                    icon={<FileIcon aria-hidden className="size-4" />}
-                    name={f.name}
-                    detail={`${f.where ? `in ${f.where}` : filesName} · ${formatSize(f.size)} · ${f.uploaderName} · ${formatShortDate(f.createdAt)}`}
-                  />
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
-
-        <div className={found ? "hidden" : "mt-6"}>
+        <div className="mt-6">
           <UploadZone
             projectId={project.id}
             folderId={here?.id ?? null}
-            toolbar={
-              <NewFolderForm
-                projectId={project.id}
-                parentId={here?.id ?? null}
-              />
-            }
+            toolbar={toolbar}
           >
             {empty ? (
-              <EmptyState title="Drop files here or press Upload" />
-            ) : (
-              <ul className="divide-y rounded-xl border bg-card">
+              <EmptyState title="Drop files here or press New…" />
+            ) : list ? (
+              <ul
+                id={ITEMS}
+                className="divide-y rounded-xl border bg-card [&>li[hidden]]:hidden"
+              >
                 {view.subfolders.map((f) => (
-                  // The whole panel opens the folder (stretched link); the name above it renames.
+                  // The whole row opens the folder (stretched link); the name above it renames.
                   <li
                     key={f.id}
+                    data-name={f.name}
                     className="relative flex min-h-14 items-center gap-3 px-4 py-2 transition-colors focus-within:bg-muted hover:bg-muted"
                   >
                     <Link
                       href={`${base}/${f.id}`}
                       aria-label={`Open ${f.name}`}
-                      className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                      className={stretched}
                     />
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                      <Folder aria-hidden className="size-4" />
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted">
+                      <Folder aria-hidden className="size-5" />
                     </span>
                     <div className="min-w-0 flex-1">
                       <RenameName
@@ -211,19 +248,24 @@ export default async function FilesPage({
                     />
                   </li>
                 ))}
-                {view.files.map((f) => (
-                  // The whole panel opens the file page (stretched link); the name above it renames.
+                {items.map((f) => (
                   <li
                     key={f.id}
+                    data-name={f.name}
                     className="relative flex items-center gap-3 px-4 py-2 transition-colors focus-within:bg-muted hover:bg-muted"
                   >
                     <Link
                       href={`${base}/f/${f.id}`}
                       aria-label={`Open ${f.name}`}
-                      className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+                      className={stretched}
                     />
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-                      <FileIcon aria-hidden className="size-4" />
+                    <span className="size-10 shrink-0 overflow-hidden rounded-lg bg-muted">
+                      <FileThumb
+                        url={thumbs.get(f.storageKey)}
+                        name={f.name}
+                        mimeType={f.mimeType}
+                        className="text-xs"
+                      />
                     </span>
                     <div className="min-w-0 flex-1">
                       <RenameName
@@ -238,6 +280,7 @@ export default async function FilesPage({
                         {formatShortDate(f.createdAt)}
                       </p>
                     </div>
+                    <CommentCount n={f.commentCount} />
                     <form
                       action={downloadFile.bind(
                         null,
@@ -263,6 +306,130 @@ export default async function FilesPage({
                   </li>
                 ))}
               </ul>
+            ) : (
+              <ul
+                id={ITEMS}
+                className="grid grid-cols-2 overflow-hidden rounded-xl border-t border-l bg-card sm:grid-cols-3 lg:grid-cols-4 [&>li[hidden]]:hidden"
+              >
+                {view.subfolders.map((f) => (
+                  <li key={f.id} data-name={f.name} className={tile}>
+                    <Link
+                      href={`${base}/${f.id}`}
+                      aria-label={`Open ${f.name}`}
+                      className={cn(
+                        stretched,
+                        "z-0 transition-colors group-hover:bg-muted",
+                      )}
+                    />
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center">
+                      <Folder
+                        aria-hidden
+                        className="size-1/4 min-h-8 min-w-8 text-muted-foreground"
+                        strokeWidth={1.25}
+                      />
+                      <p
+                        title={f.name}
+                        className="line-clamp-2 max-w-full text-sm font-semibold break-words"
+                      >
+                        {f.name}
+                      </p>
+                    </div>
+                    <div className={actions}>
+                      <TrashButton
+                        action={trashItem.bind(
+                          null,
+                          project.id,
+                          "folder",
+                          f.id,
+                        )}
+                        name={f.name}
+                      />
+                    </div>
+                  </li>
+                ))}
+                {items.map((f) => {
+                  const url = thumbs.get(f.storageKey);
+                  return (
+                    <li key={f.id} data-name={f.name} className={tile}>
+                      <Link
+                        href={`${base}/f/${f.id}`}
+                        aria-label={`Open ${f.name}`}
+                        className={cn(
+                          stretched,
+                          "z-0 transition-colors group-hover:bg-muted/60",
+                        )}
+                      />
+                      {url ? (
+                        <>
+                          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+                            <FileThumb
+                              url={url}
+                              name={f.name}
+                              mimeType={f.mimeType}
+                              className="transition-transform duration-200 ease-out group-hover:scale-[1.03] motion-reduce:transition-none"
+                            />
+                          </div>
+                          <p
+                            title={f.name}
+                            className="pointer-events-none absolute inset-x-0 bottom-0 truncate bg-linear-to-t from-black/70 to-transparent px-3 pt-6 pb-2 pr-10 text-sm font-medium text-white opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none"
+                          >
+                            {f.name}
+                          </p>
+                        </>
+                      ) : (
+                        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 p-4 text-center">
+                          <div className="size-1/3 min-h-12 min-w-12">
+                            <FileThumb
+                              name={f.name}
+                              mimeType={f.mimeType}
+                              className="text-sm"
+                            />
+                          </div>
+                          <p
+                            title={f.name}
+                            className="line-clamp-2 max-w-full text-sm font-semibold break-words"
+                          >
+                            {f.name}
+                          </p>
+                          <p className="max-w-full truncate text-xs text-muted-foreground">
+                            {f.uploaderName} · {formatShortDate(f.createdAt)}
+                          </p>
+                        </div>
+                      )}
+                      <CommentCount n={f.commentCount} corner />
+                      <div className={actions}>
+                        <form
+                          action={downloadFile.bind(
+                            null,
+                            project.id,
+                            f.id,
+                            undefined,
+                          )}
+                          className="relative z-10 shrink-0"
+                        >
+                          <button
+                            type="submit"
+                            aria-label={`Download ${f.name}`}
+                            title="Download"
+                            className="flex size-11 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-background hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-9"
+                          >
+                            <Download aria-hidden className="size-4" />
+                          </button>
+                        </form>
+                        <TrashButton
+                          action={trashItem.bind(
+                            null,
+                            project.id,
+                            "file",
+                            f.id,
+                          )}
+                          name={f.name}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
             )}
           </UploadZone>
         </div>
@@ -271,36 +438,19 @@ export default async function FilesPage({
   );
 }
 
-// One search hit: icon, name and where it lives; the whole row opens it.
-function ResultRow({
-  href,
-  icon,
-  name,
-  detail,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  name: string;
-  detail: string;
-}) {
+// Small blue circle with how many comments a file has (nothing when none).
+function CommentCount({ n, corner }: { n: number; corner?: boolean }) {
+  if (n === 0) return null;
   return (
-    <li className="relative flex items-center gap-3 px-4 py-2 transition-colors focus-within:bg-muted hover:bg-muted">
-      <Link
-        href={href}
-        aria-label={`Open ${name}`}
-        className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
-      />
-      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">
-        {icon}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p title={name} className="truncate font-medium">
-          {name}
-        </p>
-        <p title={detail} className="truncate text-sm text-muted-foreground">
-          {detail}
-        </p>
-      </div>
-    </li>
+    <span
+      role="img"
+      aria-label={`${n} ${n === 1 ? "comment" : "comments"}`}
+      className={cn(
+        "pointer-events-none flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground",
+        corner && "absolute right-2 bottom-2",
+      )}
+    >
+      {n > 99 ? "99+" : n}
+    </span>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { Upload, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { NewMenu } from "@/components/files/new-menu";
 import { formatSize } from "@/lib/format";
 import { uploadFile } from "@/lib/upload-client";
 import { MAX_FILE_SIZE } from "@/lib/upload-keys";
@@ -22,7 +22,7 @@ type Item = {
 
 let nextId = 0;
 
-// Upload button, drag-and-drop over the whole file list, and a progress row per file (with cancel).
+// The "+ New…" menu (upload or new folder), drag-and-drop over the whole file list, and a progress row per file (with cancel).
 // The browser sends each file straight to storage; saveFile then records it.
 export function UploadZone({
   projectId,
@@ -108,15 +108,12 @@ export function UploadZone({
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
+        <NewMenu
+          projectId={projectId}
+          parentId={folderId}
+          onUpload={() => input.current?.click()}
+        />
         {toolbar}
-        <Button
-          type="button"
-          onClick={() => input.current?.click()}
-          className="max-sm:h-11"
-        >
-          <Upload aria-hidden />
-          Upload
-        </Button>
         <input
           ref={input}
           type="file"

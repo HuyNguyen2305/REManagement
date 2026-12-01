@@ -53,7 +53,7 @@ export function Popover({
         onSubmit={() => ref.current && (ref.current.open = false)}
         onClick={(e) =>
           ref.current &&
-          (e.target as HTMLElement).closest("a") &&
+          (e.target as HTMLElement).closest("a, [data-close]") &&
           (ref.current.open = false)
         }
         className={cn(

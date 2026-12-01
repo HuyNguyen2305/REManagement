@@ -1,19 +1,21 @@
 "use client";
 
-import { FolderPlus } from "lucide-react";
+import { FolderPlus, Plus, Upload } from "lucide-react";
 import { useActionState } from "react";
 import { Popover } from "@/components/popover";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createFolder, type FolderState } from "@/server/files/folders";
 
-// "+ New folder": one name field in a popover.
-export function NewFolderForm({
+// The blue "+ New…" button: Upload files, or make a folder with a name field.
+export function NewMenu({
   projectId,
   parentId,
+  onUpload,
 }: {
   projectId: string;
   parentId: string | null;
+  onUpload: () => void;
 }) {
   const [state, action, pending] = useActionState<FolderState, FormData>(
     createFolder.bind(null, projectId, parentId),
@@ -22,24 +24,40 @@ export function NewFolderForm({
 
   return (
     <Popover
-      label="New folder"
+      label="New"
       trigger={
         <>
-          <FolderPlus aria-hidden className="size-4" />
-          <span className="text-sm font-semibold">New folder</span>
+          <Plus aria-hidden className="size-4" />
+          <span className="text-sm font-semibold">New…</span>
         </>
       }
-      triggerClassName="h-9 rounded-lg border-2 border-foreground/70 bg-card px-3.5 shadow-sm hover:bg-muted max-sm:h-11"
+      triggerClassName="h-9 rounded-lg bg-primary px-3.5 text-primary-foreground shadow-md hover:bg-primary/90 max-sm:h-11"
       panelClassName="left-0 w-72"
     >
-      <form action={action} className="flex flex-col gap-2">
+      <button
+        type="button"
+        data-close
+        onClick={onUpload}
+        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:bg-muted sm:min-h-9"
+      >
+        <Upload aria-hidden className="size-4" />
+        Upload files
+      </button>
+      <form action={action} className="mt-2 flex flex-col gap-2 border-t pt-3">
+        <label
+          htmlFor="new-folder-name"
+          className="flex items-center gap-2 px-2 text-sm font-medium"
+        >
+          <FolderPlus aria-hidden className="size-4" />
+          Make a new folder
+        </label>
         <Input
+          id="new-folder-name"
           name="name"
           required
           maxLength={100}
           autoComplete="off"
           enterKeyHint="done"
-          aria-label="Folder name"
           aria-invalid={!!state.error}
           aria-describedby={state.error ? "folder-error" : undefined}
           placeholder="Folder name"
