@@ -1,4 +1,4 @@
-import { Plus, Users } from "lucide-react";
+import { Plus, Trash2, Users } from "lucide-react";
 import Link from "next/link";
 import { ActivityTimeline } from "@/components/activity-list";
 import { Avatar } from "@/components/avatar";
@@ -6,14 +6,19 @@ import { EmptyState } from "@/components/empty-state";
 import { ListRow } from "@/components/list-row";
 import { Popover } from "@/components/popover";
 import { ProjectMenu } from "@/components/project-menu";
-import { FilesPreview } from "@/components/files/files-preview";
+import {
+  FilesPreview,
+  type PreviewTile,
+} from "@/components/files/files-preview";
 import { RenameName } from "@/components/files/rename-name";
 import { ToolIcon } from "@/components/tool-icon";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate } from "@/lib/format";
+import { previewKind } from "@/lib/preview";
+import { signPreviews } from "@/lib/storage";
 import { TOOLS, toolById, toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
-import { listRecentFiles } from "@/server/files/queries";
+import { getFolderView } from "@/server/files/queries";
 import { listPendingInvites } from "@/server/invites/queries";
 import { listActivity, listMembers } from "@/server/projects/queries";
 import { setProjectTool } from "@/server/projects/tools";
@@ -27,12 +32,37 @@ export default async function ProjectPage({
 }) {
   const { id } = await params;
   const { user, project } = await requireMember(id);
-  const [members, pending, activity, recentFiles] = await Promise.all([
+  const [members, pending, activity, root] = await Promise.all([
     listMembers(project.id),
     listPendingInvites(project.id),
     listActivity(user, { projectId: project.id, limit: 40 }),
-    project.tools.includes("files") ? listRecentFiles(project.id) : [],
+    project.tools.includes("files") ? getFolderView(project.id, null) : null,
   ]);
+  // The Files card shows the tool's top level, 9 tiles: folders first, then files; images get their picture.
+  const shown = root
+    ? [
+        ...root.subfolders.map((f) => ({ folder: f })),
+        ...root.files.map((f) => ({ file: f })),
+      ].slice(0, 9)
+    : [];
+  const thumbs = await signPreviews(
+    shown.flatMap((s) =>
+      "file" in s && previewKind(s.file.mimeType) === "image"
+        ? [s.file.storageKey]
+        : [],
+    ),
+  ).catch(() => new Map<string, string>());
+  const tiles: PreviewTile[] = shown.map((s) =>
+    "folder" in s
+      ? { kind: "folder", id: s.folder.id, name: s.folder.name }
+      : {
+          kind: "file",
+          id: s.file.id,
+          name: s.file.name,
+          mimeType: s.file.mimeType,
+          url: thumbs.get(s.file.storageKey),
+        },
+  );
   const enabled = project.tools.flatMap((t) => toolById(t) ?? []);
   const available = TOOLS.filter((t) => !project.tools.includes(t.id));
   const latest = activity[0];
@@ -118,12 +148,12 @@ export default async function ProjectPage({
         </header>
 
         <section aria-label="Tools" className="mt-10">
-          <ul className="flex flex-wrap items-start gap-4">
+          <ul className="grid grid-cols-1 items-start gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {enabled.map((t) => (
               // The whole card opens the tool (stretched link, Files only for now); the name above it renames.
               <li
                 key={t.id}
-                className="group relative w-full transition-[translate] duration-150 ease-out hover:-translate-y-0.5 motion-reduce:transition-none sm:w-[325px]"
+                className="group relative min-w-0 transition-[translate] duration-150 ease-out hover:-translate-y-0.5 motion-reduce:transition-none"
               >
                 {t.id === "files" && (
                   <Link
@@ -132,21 +162,32 @@ export default async function ProjectPage({
                     className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   />
                 )}
-                <h2 className="display-title mb-2 text-lg text-primary">
-                  <RenameName
-                    kind="tool"
-                    projectId={project.id}
-                    id={t.id}
-                    name={toolName(project, t.id)}
-                  />
-                </h2>
+                <div className="mb-2 flex h-7 items-center justify-between gap-2">
+                  <h2 className="display-title min-w-0 text-lg text-primary">
+                    <RenameName
+                      kind="tool"
+                      projectId={project.id}
+                      id={t.id}
+                      name={toolName(project, t.id)}
+                    />
+                  </h2>
+                  {t.id === "files" && (
+                    // Shows on hover or focus; always on touch screens, which have no hover.
+                    <Link
+                      href={`/projects/${project.id}/files`}
+                      className="relative z-10 flex h-7 shrink-0 items-center rounded-full border border-foreground/30 bg-card px-3 text-xs font-medium opacity-0 transition-opacity duration-150 outline-none group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      Add a file
+                    </Link>
+                  )}
+                </div>
                 {t.id === "files" ? (
-                  <FilesPreview files={recentFiles} />
+                  <FilesPreview tiles={tiles} />
                 ) : (
                   // Faint skeleton until the tool is built (later steps fill it with a live preview).
                   <div
                     aria-hidden
-                    className="flex min-h-[325px] flex-col gap-5 rounded-xl border bg-card p-6 transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/30 group-hover:shadow-md motion-reduce:transition-none"
+                    className="flex aspect-square flex-col gap-5 overflow-hidden rounded-xl border bg-card p-6 transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/60 group-hover:shadow-md motion-reduce:transition-none"
                   >
                     <div className="flex items-center gap-3">
                       <div className="size-8 shrink-0 rounded-full bg-muted" />
@@ -164,10 +205,23 @@ export default async function ProjectPage({
                     </div>
                   </div>
                 )}
+                <form
+                  action={setProjectTool.bind(null, project.id, t.id, false)}
+                  className="absolute right-2 bottom-2 z-10 opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none"
+                >
+                  <button
+                    type="submit"
+                    aria-label={`Remove ${toolName(project, t.id)} from this project`}
+                    title="Remove"
+                    className="flex size-11 items-center justify-center rounded-full bg-card/90 text-muted-foreground shadow-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-9"
+                  >
+                    <Trash2 aria-hidden className="size-4" />
+                  </button>
+                </form>
               </li>
             ))}
             {available.length > 0 && (
-              <li className="w-full sm:w-auto">
+              <li>
                 {/* Same heading height as the tool columns, so the tile starts level with the cards. */}
                 <div aria-hidden className="mb-2 hidden h-7 sm:block" />
                 <Popover

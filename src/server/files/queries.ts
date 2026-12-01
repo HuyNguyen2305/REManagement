@@ -64,22 +64,6 @@ export async function getFolderView(
   return { path, subfolders, files: items };
 }
 
-// The newest files in the project from every source, for the Files card on the project page.
-export async function listRecentFiles(projectId: string, limit = 5) {
-  return db
-    .select({
-      id: files.id,
-      name: files.name,
-      createdAt: files.createdAt,
-      uploaderName: users.name,
-    })
-    .from(files)
-    .innerJoin(users, eq(users.id, files.uploadedById))
-    .where(and(eq(files.projectId, projectId), isNull(files.deletedAt)))
-    .orderBy(desc(files.createdAt))
-    .limit(limit);
-}
-
 // One file with every version (newest first). Null when missing, trashed or in another project.
 export async function getFile(projectId: string, fileId: string) {
   if (!isUuid(fileId)) return null;

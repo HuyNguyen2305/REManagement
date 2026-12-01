@@ -191,3 +191,9 @@ Skipped:
 - Removed: the project-wide server search (`searchFiles`, `src/lib/search.ts`, its test, the results list). The filter only covers the folder you are in, like Basecamp. The `unaccent` extension stays installed.
 - Not done (Later): first-page picture for PDFs (needs a PDF renderer), File type chips, drag ordering ("Sort manually"), image lightbox, thumbnails on the project-home Files card, remembering the view per user, smaller thumbnails (Supabase image resizing is a paid feature, so the full image is loaded).
 - Checked in the browser: page, toolbar, "+ New…" menu, empty-of-images folder view. Not yet seen with real images and PDFs, nor the break-ui pass (long names, 100 files, phone width).
+
+## Tool cards like Basecamp (2026-12-01)
+
+- Project home: tool cards in a 3-column grid (2 on tablet, 1 on phone), each square and clipped. The Files card is a flush 3x3 tile grid of the tool's top level (folders first, then files, newest first, max 9), images as pictures. Hover: darker outline, "Add a file" pill on the heading line (links to the Files page), trash icon bottom-right (removes the tool; re-add from "+", content stays). Touch screens show both always.
+- `listRecentFiles` removed (the card now mirrors the top level, like Basecamp; a project whose files are all inside folders shows just the folders).
+- Checked in the browser at desktop width with one tool. Not yet: phone width, 2+ tools in a row, break-ui (long names, 0 and 20 files).

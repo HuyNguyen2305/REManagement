@@ -94,9 +94,6 @@ d(
     expect(root?.subfolders).toHaveLength(0);
     expect(root?.files.map((f) => f.name)).toEqual(["loose.txt"]);
     expect(await q.getFolderView(projectId, folderA)).toBeNull();
-    expect((await q.listRecentFiles(projectId)).map((f) => f.name)).toEqual([
-      "loose.txt",
-    ]);
 
     // Only the top item is listed: folder B and in-a.txt come back with A, in-b.txt is hidden behind it.
     const listed = await q.listTrash(projectId);
