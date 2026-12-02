@@ -566,3 +566,11 @@ Steps since last review: 0 of 3.
 - Checks: lint, format, typecheck, 106 unit tests, 10 database tests (cards), build. No migration, no browser change.
 - Steps since last review: 0 of 3.
 - Next: the Admin-only permanent tool delete (own PR, plan already agreed), then the Roadmap plan.
+
+## Tool delete (2026-12-02, branch `claude/tool-delete`)
+
+- Admin-only permanent delete of a tool. `deleteTool(projectId, toolId, typedName)` in `src/server/projects/tools.ts`: `requireAdmin`, tool must belong to the project, typed name must match exactly (`nameMatches`), one transaction deletes the tool (every table cascades from `project_tools`) and writes the Activity row "deleted the tool X"; Storage files (files + versions) are removed after the commit (failures are ignored: stray files, never a half-deleted tool). Then redirects to the project home.
+- UI: `delete-tool-dialog.tsx` (type-the-name dialog; trash icon on the card, Admin only) and "Delete tool…" in the tool page's "…" menu (Admin only; `tool-page-menu.tsx` is now a server wrapper over `tool-page-menu-client.tsx`). Removed `RemoveToolButton` and `removeToolAndLeave`; members hide a tool with "Turn off" in Customize tools.
+- Tests: DB test (member refused, wrong/empty name, wrong project, files + version keys sent to Storage, cards and messages tools cascade, Activity row) and unit test for `nameMatches`. 107 unit tests pass. No migration.
+- Not done: no item count in the dialog (says "everything in it"). Browser check on a throwaway tool waits for the owner's OK (production data).
+- Steps since last review: 1 of 3.

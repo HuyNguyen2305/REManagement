@@ -4,7 +4,7 @@ import {
   FilesPreview,
   type PreviewTile,
 } from "@/components/files/files-preview";
-import { RemoveToolButton } from "@/components/remove-tool-button";
+import { DeleteToolButton } from "@/components/delete-tool-dialog";
 import { MessagesPreview } from "@/components/messages/messages-preview";
 import { CardsPreview } from "@/components/cards/cards-preview";
 import { ChatPreview } from "@/components/chat/chat-preview";
@@ -119,13 +119,15 @@ const SHOWN =
 
 // One tool on the project home: its name above a live preview. The whole card opens the tool (stretched link, above the
 // preview so no tile or picture is a dead spot; the hover buttons sit above it, and their wrappers let clicks through);
-// renaming and removing live inside the tool (its "…" menu) and on the Customize page, so the home stays quiet.
+// renaming lives inside the tool (its "…" menu) and on the Customize page; the trash icon (Admin only) deletes for good, so the home stays quiet.
 export function ToolCard({
   projectId,
   tool,
+  isAdmin,
 }: {
   projectId: string;
   tool: ProjectTool;
+  isAdmin: boolean;
 }) {
   const href = toolHref(projectId, tool);
   const add = ADD[tool.kind];
@@ -150,15 +152,11 @@ export function ToolCard({
         </div>
       )}
       <Preview tool={tool} />
-      <div
-        className={`absolute right-1 bottom-1 z-10 has-[details[open]]:opacity-100 ${SHOWN}`}
-      >
-        <RemoveToolButton
-          projectId={projectId}
-          toolId={tool.id}
-          name={tool.name}
-        />
-      </div>
+      {isAdmin && (
+        <div className={`absolute right-1 bottom-1 z-10 ${SHOWN}`}>
+          <DeleteToolButton projectId={projectId} tool={tool} />
+        </div>
+      )}
     </li>
   );
 }

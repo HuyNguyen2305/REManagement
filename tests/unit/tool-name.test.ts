@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { parseToolName } from "@/server/projects/validate";
+import { nameMatches, parseToolName } from "@/server/projects/validate";
 
 const P = "11111111-1111-4111-8111-111111111111";
 const T = "44444444-4444-4444-8444-444444444444";
@@ -62,4 +62,11 @@ test("renameTool: non-member and a bad tool id change nothing, a member saves", 
     ok: true,
   });
   expect(mocks.updates).toBe(1);
+});
+
+test("the delete check wants the exact name; only spaces and unicode form are forgiven", () => {
+  expect(nameMatches("  Thiết   kế ", "Thiết kế")).toBe(true);
+  expect(nameMatches("thiết kế", "Thiết kế")).toBe(false);
+  expect(nameMatches("", "Files")).toBe(false);
+  expect(nameMatches(null, "Files")).toBe(false);
 });
