@@ -236,7 +236,7 @@ export default async function ProjectPage({
                     type="submit"
                     aria-label={`Remove ${toolName(project, t.id)} from this project`}
                     title="Remove"
-                    className="flex size-11 items-center justify-center rounded-full bg-card/90 text-muted-foreground shadow-sm outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-9"
+                    className="flex size-11 items-center justify-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-9"
                   >
                     <Trash2 aria-hidden className="size-4" />
                   </button>
