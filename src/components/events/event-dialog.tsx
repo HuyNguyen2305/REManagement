@@ -2,7 +2,13 @@
 
 import { Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useRef, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -35,6 +41,7 @@ export function EventDialog({
   values,
   trigger,
   triggerClassName,
+  defaultOpen,
 }: {
   projectId: string;
   toolId: string;
@@ -42,6 +49,7 @@ export function EventDialog({
   values: EventValues; // defaults for a new event, or the event being edited (it has an id)
   trigger: React.ReactNode;
   triggerClassName: string;
+  defaultOpen?: boolean; // open on first render (the project card's "Add an event" link)
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -50,6 +58,10 @@ export function EventDialog({
   const [allDay, setAllDay] = useState(values.startTime === null && editing);
   const [people, setPeople] = useState(values.participantIds);
   const [notesOpen, setNotesOpen] = useState(!!values.notes);
+
+  useEffect(() => {
+    if (defaultOpen && !dialog.current?.open) dialog.current?.showModal();
+  }, [defaultOpen]);
 
   const [, start] = useTransition();
   const [state, action, pending] = useActionState<EventState, FormData>(

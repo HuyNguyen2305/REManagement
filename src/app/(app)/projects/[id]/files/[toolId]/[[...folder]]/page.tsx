@@ -38,7 +38,7 @@ export default async function FilesPage({
   searchParams,
 }: {
   params: Promise<{ id: string; toolId: string; folder?: string[] }>;
-  searchParams: Promise<{ sort?: string; view?: string }>;
+  searchParams: Promise<{ sort?: string; view?: string; add?: string }>;
 }) {
   const { id, toolId, folder } = await params;
   const query = await searchParams;
@@ -209,6 +209,7 @@ export default async function FilesPage({
             toolId={tool.id}
             folderId={here?.id ?? null}
             toolbar={toolbar}
+            openNew={query.add === "1"}
           >
             {empty ? (
               <EmptyState title="Drop files here or press New…" />

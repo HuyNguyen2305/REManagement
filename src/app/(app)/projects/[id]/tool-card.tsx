@@ -1,11 +1,14 @@
+import { Plus } from "lucide-react";
 import Link from "next/link";
 import { CalendarPreview } from "@/components/events/calendar-preview";
 import {
   FilesPreview,
   type PreviewTile,
 } from "@/components/files/files-preview";
+import { RemoveToolButton } from "@/components/remove-tool-button";
 import { MessagesPreview } from "@/components/messages/messages-preview";
 import { TodosPreview } from "@/components/todos/todos-preview";
+import { TOOLBAR_NEW } from "@/components/toolbar";
 import { addDays, weekStart } from "@/lib/calendar";
 import { todayDay } from "@/lib/format";
 import { previewKey, previewKind } from "@/lib/preview";
@@ -76,6 +79,19 @@ async function Preview({ tool }: { tool: ProjectTool }) {
   }
 }
 
+// The "Add …" button on a card's heading line: where it goes and what it says, per kind of tool.
+// Messages has its own page; the others open their tool page with the add form already open (?add=1).
+const ADD = {
+  files: { label: "Upload a file", path: "?add=1" },
+  todos: { label: "Add a list", path: "?add=1" },
+  messages: { label: "Add a message", path: "/new" },
+  schedule: { label: "Add an event", path: "?add=1" },
+} as const;
+
+// Hover (or keyboard focus) shows the card's buttons; a touch screen has no hover, so they always show there.
+const SHOWN =
+  "opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none";
+
 // One tool on the project home: its name above a live preview. The whole card opens the tool (stretched link);
 // renaming and removing live inside the tool (its "…" menu) and on the Customize page, so the home stays quiet.
 export function ToolCard({
@@ -93,10 +109,24 @@ export function ToolCard({
         aria-label={`Open ${tool.name}`}
         className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       />
-      <h2 className="display-title mb-2 flex min-h-9 items-center truncate text-lg text-primary">
+      <h2 className="display-title mb-2 flex min-h-9 items-center truncate pr-36 text-lg text-primary">
         {tool.name}
       </h2>
+      <Link
+        href={`${href}${ADD[tool.kind].path}`}
+        className={`absolute top-0 right-0 z-10 ${TOOLBAR_NEW} ${SHOWN}`}
+      >
+        <Plus aria-hidden className="size-4" />
+        {ADD[tool.kind].label}
+      </Link>
       <Preview tool={tool} />
+      <div className={`absolute right-1 bottom-1 z-10 ${SHOWN}`}>
+        <RemoveToolButton
+          projectId={projectId}
+          toolId={tool.id}
+          name={tool.name}
+        />
+      </div>
     </li>
   );
 }

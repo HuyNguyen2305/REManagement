@@ -420,3 +420,11 @@ Steps since last review: 0 of 3.
 - The "+" tile's top offset was `pt-9` (36 px), but a card's heading row is `min-h-9` + `mb-2` = 44 px, so the tile sat 8 px above the cards (measured: tile 729, card 737). Now `pt-11`; measured again: both 737. The same offset places the open "Add a tool" square.
 - Checked by measuring in Chrome on a production build at 1512 px. Not checked: a screenshot of it (the tab froze), the open square, phone width.
 - Not counted as a design-pass step (a one-line fix). Steps since last review: 2 of 3.
+
+## Design pass 7: hover buttons on tool cards (2026-12-02, branch `claude/card-actions`, stacked on add-tile-align)
+
+- Like Basecamp: on hover or keyboard focus (always on touch screens) a card shows an "Add a …" button on its heading line (Upload a file, Add a list, Add a message, Add an event) and a trash icon at the bottom right.
+- The add buttons open the tool with the form already open: Messages goes to `/new`; the others use `?add=1` (`Popover` and `EventDialog` got a `defaultOpen` option).
+- The trash icon asks first ("Yes, remove"), then hides the tool with `setToolOn(false)` (Activity row, already tested). Customize tools turns it back on.
+- Checks: lint, format, typecheck, 91 unit tests, production build. Not checked in a browser (the server was stopped for low memory).
+- Steps since last review: 3 of 3. Review 9 is due before the next step.

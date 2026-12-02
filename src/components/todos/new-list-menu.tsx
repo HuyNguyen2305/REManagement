@@ -14,9 +14,11 @@ import { LIST_DESCRIPTION_MAX, LIST_NAME_MAX } from "@/server/todos/validate";
 export function NewListMenu({
   projectId,
   toolId,
+  defaultOpen,
 }: {
   projectId: string;
   toolId: string;
+  defaultOpen?: boolean;
 }) {
   // A new key closes the popover and clears it, but only once a list was made; a rejected name keeps it open.
   const [made, setMade] = useState(0);
@@ -32,6 +34,7 @@ export function NewListMenu({
   return (
     <Popover
       key={made}
+      defaultOpen={made === 0 && defaultOpen}
       closeOnSubmit={false}
       label="New list"
       trigger={

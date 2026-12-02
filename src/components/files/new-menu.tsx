@@ -14,11 +14,13 @@ export function NewMenu({
   toolId,
   parentId,
   onUpload,
+  defaultOpen,
 }: {
   projectId: string;
   toolId: string;
   parentId: string | null;
   onUpload: () => void;
+  defaultOpen?: boolean;
 }) {
   // Remounting the popover (new key) closes it and clears the field, but only after a folder was made;
   // a rejected name keeps the menu open so its error is seen.
@@ -41,6 +43,7 @@ export function NewMenu({
   return (
     <Popover
       key={made}
+      defaultOpen={made === 0 && defaultOpen}
       closeOnSubmit={false}
       label="New"
       trigger={

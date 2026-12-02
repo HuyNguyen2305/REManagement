@@ -29,12 +29,14 @@ export function UploadZone({
   toolId,
   folderId,
   toolbar,
+  openNew,
   children,
 }: {
   projectId: string;
   toolId: string;
   folderId: string | null;
   toolbar?: React.ReactNode;
+  openNew?: boolean; // the project card's "Upload a file" link opens the New… menu
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -117,6 +119,7 @@ export function UploadZone({
           toolId={toolId}
           parentId={folderId}
           onUpload={() => input.current?.click()}
+          defaultOpen={openNew}
         />
         {toolbar}
         <input

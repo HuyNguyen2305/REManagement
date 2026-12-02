@@ -36,7 +36,7 @@ export default async function SchedulePage({
   searchParams,
 }: {
   params: Promise<{ id: string; toolId: string }>;
-  searchParams: Promise<{ view?: string; from?: string }>;
+  searchParams: Promise<{ view?: string; from?: string; add?: string }>;
 }) {
   const { id, toolId } = await params;
   const q = await searchParams;
@@ -75,6 +75,7 @@ export default async function SchedulePage({
         </>
       }
       triggerClassName={TOOLBAR_NEW}
+      defaultOpen={q.add === "1"}
     />
   );
 

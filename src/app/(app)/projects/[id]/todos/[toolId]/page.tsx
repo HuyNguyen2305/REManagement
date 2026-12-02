@@ -18,10 +18,13 @@ const ITEMS = "todo-items"; // id the Filter box looks inside
 // Basecamp-style To-dos: a toolbar, then each list with its to-dos and an "Add a to-do" link under it.
 export default async function TodosPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string; toolId: string }>;
+  searchParams: Promise<{ add?: string }>;
 }) {
   const { id, toolId } = await params;
+  const { add } = await searchParams;
   const { project, tool } = await requireTool(id, toolId, "todos");
   const [lists, members] = await Promise.all([
     listTodoLists(tool.id),
@@ -47,7 +50,11 @@ export default async function TodosPage({
         </h1>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <NewListMenu projectId={project.id} toolId={tool.id} />
+          <NewListMenu
+            projectId={project.id}
+            toolId={tool.id}
+            defaultOpen={add === "1"}
+          />
           <FilterBox target={ITEMS} />
         </div>
 

@@ -10,6 +10,7 @@ export function Popover({
   triggerClassName,
   panelClassName,
   closeOnSubmit = true,
+  defaultOpen = false,
   children,
 }: {
   trigger: React.ReactNode;
@@ -18,9 +19,15 @@ export function Popover({
   panelClassName?: string;
   // false: the form decides when to close (it needs to show an error), by remounting the popover.
   closeOnSubmit?: boolean;
+  // Open on first render (a card's "Add" button links here); set it only for the first mount.
+  defaultOpen?: boolean;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    if (defaultOpen && ref.current) ref.current.open = true;
+  }, [defaultOpen]);
 
   useEffect(() => {
     const close = (e: Event) => {
