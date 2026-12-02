@@ -1,9 +1,7 @@
 import { Plus } from "lucide-react";
-import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { RenameName } from "@/components/files/rename-name";
 import { ToolIcon } from "@/components/tool-icon";
-import { buttonVariants } from "@/components/ui/button";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { TOOLS } from "@/lib/tools";
 import { cn } from "@/lib/utils";
@@ -102,16 +100,6 @@ export default async function CustomizeToolsPage({
             </li>
           ))}
         </ul>
-
-        <Link
-          href={`/projects/${project.id}`}
-          className={buttonVariants({
-            size: "lg",
-            className: "mt-6 max-sm:h-11",
-          })}
-        >
-          All set, back to the project
-        </Link>
       </Workspace>
     </PageFrame>
   );

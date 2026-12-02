@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { eventParticipants, events, users } from "@/db/schema";
+import { eventComments, eventParticipants, events, users } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
 
 type Person = { id: string; name: string };
@@ -71,5 +71,18 @@ export async function getEvent(projectId: string, eventId: string) {
     .from(events)
     .innerJoin(users, eq(users.id, events.createdById))
     .where(and(eq(events.id, eventId), eq(events.projectId, projectId)));
-  return (await withPeople(rows))[0] ?? null;
+  const event = (await withPeople(rows))[0];
+  if (!event) return null;
+  const comments = await db
+    .select({
+      id: eventComments.id,
+      body: eventComments.body,
+      createdAt: eventComments.createdAt,
+      authorName: users.name,
+    })
+    .from(eventComments)
+    .innerJoin(users, eq(users.id, eventComments.authorId))
+    .where(eq(eventComments.eventId, eventId))
+    .orderBy(asc(eventComments.createdAt));
+  return { ...event, comments };
 }

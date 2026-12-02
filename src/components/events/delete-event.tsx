@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { deleteEvent } from "@/server/events/actions";
 
-// Two steps instead of a browser confirm box. Events are deleted for good until the trash comes in step 22.
+// An item in the page's "…" menu. Two steps instead of a browser confirm box. Events are deleted for good until the trash comes in step 22.
 export function DeleteEvent({
   projectId,
   toolId,
@@ -25,13 +25,13 @@ export function DeleteEvent({
       <button
         type="button"
         onClick={() => setAsking(true)}
-        className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm text-destructive outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm text-destructive outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
       >
-        Delete
+        Delete event
       </button>
     );
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-2 p-2">
       <span className="text-sm">Delete this event for good?</span>
       <Button
         type="button"

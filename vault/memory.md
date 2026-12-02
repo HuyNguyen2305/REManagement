@@ -100,3 +100,5 @@ A tool card is one clickable panel: clicking it opens the tool (only Files has a
 - `file_versions` holds every upload including the first; `files.storageKey/size/mimeType` mirror the newest. Old versions are kept until the file is purged.
 - Trash is a `deletedAt` flag on files and folders. A folder trashes its whole tree with one shared timestamp, and restoring it brings back exactly that set. Any member can trash and restore. The 30-day purge (and deleting storage objects) is step 22.
 - File page: `/projects/<id>/files/f/<fileId>`; trash page: `/projects/<id>/trash` (project "..." menu).
+
+- Later (Calendar event page, from Basecamp): notify list on an event (who is told when someone comments, Add/remove people, Notify me), Bookmark, boosts (small emoji reactions).

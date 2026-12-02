@@ -3,7 +3,14 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { eventParticipants, events, memberships } from "@/db/schema";
+import {
+  eventComments,
+  eventParticipants,
+  events,
+  memberships,
+} from "@/db/schema";
+import { parseComment } from "@/lib/comment";
+import type { CommentState } from "@/server/files/comments";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { inActiveTool } from "@/server/tool-lookup";
@@ -152,4 +159,44 @@ export async function deleteEvent(
   if (!found) return { error: GONE };
   refresh(projectId);
   return { ok: true };
+}
+
+export async function addEventComment(
+  projectId: string,
+  eventId: string,
+  prev: CommentState,
+  formData: FormData,
+): Promise<CommentState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(eventId)) return { error: GONE };
+  const parsed = parseComment(formData.get("body"));
+  if ("error" in parsed) return parsed;
+  const ok = await db.transaction(async (tx) => {
+    const [event] = await tx
+      .select({ title: events.title })
+      .from(events)
+      .where(
+        and(
+          eq(events.id, eventId),
+          eq(events.projectId, projectId),
+          inActiveTool(events.toolId),
+        ),
+      );
+    if (!event) return false;
+    await tx
+      .insert(eventComments)
+      .values({ eventId, authorId: user.id, body: parsed.body });
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "commented",
+      subjectType: "event",
+      subjectId: eventId,
+      summary: `commented on ${event.title}`,
+    });
+    return true;
+  });
+  if (!ok) return { error: GONE };
+  refresh(projectId);
+  return { posted: (prev.posted ?? 0) + 1 }; // a new value each time, so the form can clear itself
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { CalendarDays, Check, ChevronLeft } from "lucide-react";
-import Link from "next/link";
+import { CalendarDays, Check } from "lucide-react";
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
+import { BackLink } from "@/components/back-link";
 import { Assignees } from "@/components/todos/assignees";
 import { TodoForm } from "@/components/todos/todo-form";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,6 @@ type Person = { id: string; name: string };
 export function TodoPage({
   projectId,
   toolId,
-  projectName,
   toolLabel,
   members,
   todo,
@@ -25,7 +24,6 @@ export function TodoPage({
 }: {
   projectId: string;
   toolId: string;
-  projectName: string;
   toolLabel: string;
   members: Person[];
   children?: ReactNode; // the comments, rendered on the server
@@ -51,34 +49,10 @@ export function TodoPage({
     <PageFrame>
       <Workspace>
         <PanelBar>
-          <nav
-            aria-label="Breadcrumb"
-            className="flex min-w-0 items-center gap-1 text-sm"
-          >
-            <Link
-              href={`/projects/${projectId}`}
-              className="max-w-[40%] shrink-0 truncate font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {projectName}
-            </Link>
-            <ChevronLeft
-              aria-hidden
-              className="size-3.5 shrink-0 text-muted-foreground"
-            />
-            <Link
-              href={`/projects/${projectId}/todos/${toolId}`}
-              className="shrink-0 text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {toolLabel}
-            </Link>
-            <ChevronLeft
-              aria-hidden
-              className="size-3.5 shrink-0 text-muted-foreground max-sm:hidden"
-            />
-            <span className="truncate text-muted-foreground max-sm:hidden">
-              {todo.listName}
-            </span>
-          </nav>
+          <BackLink
+            href={`/projects/${projectId}/todos/${toolId}`}
+            label={toolLabel}
+          />
           {editing ? (
             <div className="flex shrink-0 gap-2">
               <Button

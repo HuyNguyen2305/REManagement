@@ -25,7 +25,6 @@ export default async function TodoRoute({
     <TodoPage
       projectId={project.id}
       toolId={tool.id}
-      projectName={project.name}
       toolLabel={tool.name}
       members={members}
       todo={{
