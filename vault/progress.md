@@ -482,3 +482,10 @@ Steps since last review: 0 of 3.
 - Checks: lint, format, typecheck, 95 unit tests, 2 database tests, production build; in the browser: service page, wrong-host error, add + Activity row, hover Edit, edit dialog, remove (the page refreshes at once on a fresh server).
 - Steps since last review: 1 of 3.
 - Next: B2, Google links inside Docs & Files (its own table; comments on links come later).
+
+## Fix: the whole tool card opens the tool (2026-12-02, branch `claude/card-click-area`, stacked on external-links)
+
+- Owner report: some areas of a tool card did not open the tool. Found by testing what is under the mouse across each card: the Files tiles (positioned, after the link in the page) covered the card link, so a picture or folder tile did nothing; the hidden "Add a ..." button's wrapper was taller than the button (dead 6px strips); the rounded link corners left corner pixels.
+- The card link is now above the preview (`z-[1]`, hover buttons stay at `z-10`), the button wrapper lets clicks through (`pointer-events-none`, only the button takes them), and the link corner is smaller.
+- Checked in the browser: all five cards, every point is the card link, the Add button or the trash button; a click on a file picture opens Files.
+- Steps since last review: 2 of 3. Review 11 is due after the next step (B2).
