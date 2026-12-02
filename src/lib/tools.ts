@@ -1,9 +1,9 @@
-// The kinds of tool a project can have (phase 1). A project can have several of one kind, each with its own name and content. A new project has none: it starts blank, like Basecamp's "Customize tools".
+// The kinds of tool a project can have (phase 1), in the order Basecamp lists them in "Add a tool". A project can have several of one kind, each with its own name and content. A new project has none: it starts blank, like Basecamp's "Customize tools".
 export const TOOLS = [
   {
-    id: "files",
-    name: "Files",
-    description: "Store files, images and PDFs",
+    id: "messages",
+    name: "Message board",
+    description: "Post announcements and discussions",
   },
   {
     id: "todos",
@@ -11,9 +11,9 @@ export const TOOLS = [
     description: "Make lists and assign tasks",
   },
   {
-    id: "messages",
-    name: "Message board",
-    description: "Post announcements and discussions",
+    id: "files",
+    name: "Files",
+    description: "Store files, images and PDFs",
   },
   {
     id: "schedule",

@@ -1,4 +1,5 @@
-import { CardEmpty, PREVIEW_CARD } from "@/components/card-empty";
+import { CardEmpty } from "@/components/card-empty";
+import { PREVIEW_CARD } from "@/components/preview-card";
 import { Folder } from "lucide-react";
 import { FileThumb } from "@/components/files/file-thumb";
 import { cn } from "@/lib/utils";

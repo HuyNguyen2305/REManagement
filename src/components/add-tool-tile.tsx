@@ -1,6 +1,7 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, Settings } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ToolIcon } from "@/components/tool-icon";
 import type { ToolKind } from "@/lib/tools";
@@ -58,12 +59,12 @@ export function AddToolTile({
       ref={square}
       role="group"
       aria-label="Add a tool"
-      className="aspect-square overflow-y-auto rounded-xl border bg-card p-3"
+      className="flex aspect-square flex-col overflow-hidden rounded-xl border bg-card p-3"
     >
       <h2 className="display-title px-1 pb-2 text-sm text-primary uppercase">
         Add a tool
       </h2>
-      <ul>
+      <ul className="min-h-0 flex-1 overflow-y-auto">
         {tools.map((t, i) => (
           <li key={t.id}>
             <form
@@ -89,6 +90,16 @@ export function AddToolTile({
           </li>
         ))}
       </ul>
+      <hr className="my-1" />
+      <Link
+        href={`/projects/${projectId}/tools`}
+        className="flex min-h-11 items-center gap-3 rounded-lg px-1 py-1.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
+          <Settings aria-hidden className="size-4" />
+        </span>
+        <span className="font-semibold">Customize tools</span>
+      </Link>
     </div>
   );
 }

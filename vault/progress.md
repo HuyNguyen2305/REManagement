@@ -454,3 +454,21 @@ Steps since last review: 0 of 3.
 - Checks: lint, format, typecheck, 92 unit tests, production build. Not checked in a browser (needs a pinned message; pinning writes to the production database).
 - Steps since last review: 2 of 3.
 - Next: the same pass for To-dos, Files and Calendar cards, one per step, each measured against Basecamp first.
+
+## Design pass 10: "Add a tool" list ends with Customize tools (2026-12-02, branch `claude/add-tool-customize`, stacked on pinned-message)
+
+- The "+" tile list now ends with a divider and a "Customize tools" row (gear icon, links to the Customize page), like Basecamp.
+- The heading and the Customize row stay in place; only the list of tools between them scrolls (like Basecamp).
+- `TOOLS` is in Basecamp's order: Message board, To-dos, Files, Calendar (display order only; tool positions on projects are unchanged). Chat, Card Table and External link join the list when their own steps land (plan: A Customize tools, B External links, C Chat, D Card Table basic, E Card Table full; each needs migrations, asked before applying).
+- Checks: lint, format, typecheck, 92 unit tests. Not checked in a browser.
+- Steps since last review: 3 of 3. Review 10 is due before the next step.
+
+## Review 10 (2026-12-02, branch `claude/add-tool-customize`, covers 704b529..51b897b)
+
+Dead-code and dead-file check: nothing unused (same two script false alarms as Review 9). No bugs, no risks. Two small items, both fixed:
+
+1. `PREVIEW_CARD` lives in `card-empty.tsx`, but all four previews use it: a better home is its own file (`preview-card.tsx`).
+2. The pin icon in the big message has an `aria-label` but no `role="img"`, so some screen readers skip it. Fixed.
+
+Not checked in a browser: the big pinned post (needs a pinned message), the empty cards, the fixed header and Customize row of the "+" tile, phone width.
+Steps since last review: 0 of 3.
