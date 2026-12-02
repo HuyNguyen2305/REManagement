@@ -1,4 +1,3 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
 import { CalendarPreview } from "@/components/events/calendar-preview";
 import {
@@ -8,7 +7,6 @@ import {
 import { RemoveToolButton } from "@/components/remove-tool-button";
 import { MessagesPreview } from "@/components/messages/messages-preview";
 import { TodosPreview } from "@/components/todos/todos-preview";
-import { TOOLBAR_NEW } from "@/components/toolbar";
 import { addDays, weekStart } from "@/lib/calendar";
 import { todayDay } from "@/lib/format";
 import { previewKey, previewKind } from "@/lib/preview";
@@ -88,6 +86,10 @@ const ADD = {
   schedule: { label: "Add an event", path: "?add=1" },
 } as const;
 
+// Basecamp's small outlined button: 24px tall, 12px text, no icon (44px on a phone).
+const ADD_BUTTON =
+  "inline-flex h-6 items-center rounded-lg border border-foreground/25 bg-card px-2 text-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11 max-sm:px-3 max-sm:text-sm";
+
 // Hover (or keyboard focus) shows the card's buttons; a touch screen has no hover, so they always show there.
 const SHOWN =
   "opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none";
@@ -109,16 +111,17 @@ export function ToolCard({
         aria-label={`Open ${tool.name}`}
         className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       />
-      <h2 className="display-title mb-2 flex min-h-9 items-center truncate pr-36 text-lg text-primary">
+      <h2 className="display-title mb-2 flex min-h-9 items-center truncate pr-28 text-lg text-primary">
         {tool.name}
       </h2>
-      <Link
-        href={`${href}${ADD[tool.kind].path}`}
-        className={`absolute top-0 right-0 z-10 ${TOOLBAR_NEW} ${SHOWN}`}
-      >
-        <Plus aria-hidden className="size-4" />
-        {ADD[tool.kind].label}
-      </Link>
+      <div className="absolute top-0 right-0 z-10 flex h-9 items-center">
+        <Link
+          href={`${href}${ADD[tool.kind].path}`}
+          className={`${ADD_BUTTON} ${SHOWN}`}
+        >
+          {ADD[tool.kind].label}
+        </Link>
+      </div>
       <Preview tool={tool} />
       <div className={`absolute right-1 bottom-1 z-10 ${SHOWN}`}>
         <RemoveToolButton

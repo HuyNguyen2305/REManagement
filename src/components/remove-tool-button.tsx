@@ -19,8 +19,8 @@ export function RemoveToolButton({
   return (
     <Popover
       label={`Remove ${name}`}
-      trigger={<Trash2 aria-hidden className="size-4" />}
-      triggerClassName="size-9 min-h-0 justify-center text-muted-foreground hover:bg-muted hover:text-destructive max-sm:size-11"
+      trigger={<Trash2 aria-hidden className="size-3.5" />}
+      triggerClassName="size-6 min-h-0 justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-destructive max-sm:size-11"
       panelClassName="right-0 bottom-full mb-2 mt-0 w-64 origin-bottom-right"
     >
       <form
