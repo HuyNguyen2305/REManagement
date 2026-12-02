@@ -1,12 +1,16 @@
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
+import { CommentForm } from "@/components/comment-form";
+import { CommentList } from "@/components/comment-list";
 import { DeleteEvent } from "@/components/events/delete-event";
+import { DateTile } from "@/components/events/event-bits";
 import { EventDialog } from "@/components/events/event-dialog";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { eventWhen, longDate } from "@/lib/calendar";
+import { eventIcs, eventWhen, longDate } from "@/lib/calendar";
 import { requireTool } from "@/server/access";
+import { addEventComment } from "@/server/events/actions";
 import { getEvent } from "@/server/events/queries";
 import { listMembers } from "@/server/projects/queries";
 
@@ -29,7 +33,7 @@ export default async function EventPage({
         <PanelBar>
           <BackLink
             href={`/projects/${project.id}/schedule/${tool.id}`}
-            label={tool.name}
+            label={`${project.name} · ${tool.name}`}
           />
           <div className="flex items-center">
             <EventDialog
@@ -49,25 +53,50 @@ export default async function EventPage({
               trigger="Edit"
               triggerClassName="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             />
-            <ToolMenu />
+            <ToolMenu>
+              <DeleteEvent
+                projectId={project.id}
+                toolId={tool.id}
+                eventId={event.id}
+              />
+            </ToolMenu>
           </div>
         </PanelBar>
         <article className="mt-8">
-          <h1 className="display-title text-2xl break-words sm:text-3xl">
-            {event.title}
-          </h1>
-          <p className="mt-2 text-lg">
-            {longDate(event.startOn)}
-            {event.endOn !== event.startOn && ` - ${longDate(event.endOn)}`}
-          </p>
-          <p className="text-muted-foreground">{eventWhen(event)}</p>
-          <dl className="mt-6 grid grid-cols-[7rem_1fr] gap-x-4 gap-y-3 text-sm max-sm:grid-cols-1">
-            <dt className="text-muted-foreground">Added by</dt>
-            <dd>{event.authorName}</dd>
+          <header className="flex items-start gap-4">
+            <DateTile day={event.startOn} />
+            <div className="min-w-0">
+              <h1 className="display-title text-2xl break-words sm:text-3xl">
+                {event.title}
+              </h1>
+              <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
+                Added by <Avatar name={event.authorName} className="size-5" />
+                <span className="break-words text-foreground">
+                  {event.authorName}
+                </span>
+              </p>
+            </div>
+          </header>
+          <dl className="mt-8 grid grid-cols-[5rem_1fr] items-start gap-x-4 gap-y-4 max-sm:grid-cols-1 max-sm:gap-y-1">
+            <dt className="font-semibold">When</dt>
+            <dd className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:mb-3">
+              <span>
+                {longDate(event.startOn)}
+                {event.endOn !== event.startOn && ` - ${longDate(event.endOn)}`}
+                , {eventWhen(event)}
+              </span>
+              <a
+                href={`data:text/calendar;charset=utf-8,${encodeURIComponent(eventIcs(event))}`}
+                download="event.ics"
+                className="inline-flex min-h-11 items-center rounded-lg border px-3 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-8"
+              >
+                Add to my calendar
+              </a>
+            </dd>
             {event.participants.length > 0 && (
               <>
-                <dt className="text-muted-foreground">With</dt>
-                <dd className="flex flex-wrap gap-2">
+                <dt className="font-semibold">With</dt>
+                <dd className="flex flex-wrap gap-x-4 gap-y-2 max-sm:mb-3">
                   {event.participants.map((p) => (
                     <span
                       key={p.id}
@@ -82,20 +111,19 @@ export default async function EventPage({
             )}
             {event.notes && (
               <>
-                <dt className="text-muted-foreground">Notes</dt>
+                <dt className="font-semibold">Notes</dt>
                 <dd className="break-words whitespace-pre-line">
                   {event.notes}
                 </dd>
               </>
             )}
           </dl>
-          <div className="mt-8 border-t pt-3">
-            <DeleteEvent
-              projectId={project.id}
-              toolId={tool.id}
-              eventId={event.id}
+          <section aria-label="Comments" className="mt-10 border-t pt-4">
+            <CommentList comments={event.comments} />
+            <CommentForm
+              post={addEventComment.bind(null, project.id, event.id)}
             />
-          </div>
+          </section>
         </article>
       </Workspace>
     </PageFrame>

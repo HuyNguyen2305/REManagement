@@ -28,16 +28,17 @@ export function CopyLink() {
   );
 }
 
-// The "…" menu in a tool's top bar. Copy link only, like Basecamp's (Move does not apply to us).
-export function ToolMenu() {
+// The "…" menu in a tool's top bar: Copy link, then whatever the page adds (Delete on an event). Move does not apply to us.
+export function ToolMenu({ children }: { children?: React.ReactNode }) {
   return (
     <Popover
       label="Menu"
       trigger={<MoreHorizontal aria-hidden className="size-5" />}
       triggerClassName="min-w-11 justify-center hover:bg-muted"
-      panelClassName="right-0 w-48 p-1"
+      panelClassName="right-0 w-56 p-1"
     >
       <CopyLink />
+      {children}
     </Popover>
   );
 }

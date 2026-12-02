@@ -335,3 +335,10 @@ Skipped:
 - `npm run prod` = build + start on 2305 for real-speed use (dev compiles each route on first visit).
 - Result, warm production build: Files 630-1080 -> 340-470 ms, To-dos 700 -> 430, Message board 640 -> 270, Calendar 680 -> 330. The rest is about 3-4 sequential database round trips (about 80 ms each to Singapore); a later step can cut the user-row lookup.
 - Not run: `npm run test:db` (it writes to the production database, .env.local). The join in `requireMember` is covered by the unit test with a mocked DB and by the Chrome run above.
+
+## Design pass 1: Calendar event page like Basecamp (2026-12-02, branch `claude/design-pass`)
+
+- Event page now follows Basecamp's: project and calendar name in the back link, date tile beside the title, "Added by" with avatar, labelled When / With / Notes rows, "Add to my calendar" (downloads an .ics in Vietnam time; all-day events end the day after), comments under a divider, and Delete inside the "…" menu (two-step, still deletes for good until step 22).
+- Event comments: new table `event_comments` (migration 0020, additive, applied to the database in .env.local, which is production for now); `addEventComment` checks membership and an active Calendar and writes an Activity row. Tests: ICS helper (unit), comments on events (database).
+- Not copied yet: Bookmark, the notify list ("N people will be notified", Add/remove people, Notify me) and boosts (the rocket). Logged under Later in memory.md.
+- Review 7 is due now: three steps since Review 6 (multi-tools, speed, this one).

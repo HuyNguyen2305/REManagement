@@ -191,3 +191,52 @@ d("two Calendars in one project keep their events apart", async () => {
   expect(await titles(board2)).toEqual(["Elsewhere"]);
   expect(await titles(toolId)).not.toContain("Elsewhere");
 });
+
+d(
+  "an event takes comments, oldest first, logged once each; a removed Calendar refuses them",
+  async () => {
+    const made = await actions.createEvent(projectId, toolId, {}, form(base));
+    const body = (t: string) => {
+      const f = new FormData();
+      f.set("body", t);
+      return f;
+    };
+    expect(
+      await actions.addEventComment(projectId, made.id!, {}, body("Một")),
+    ).toEqual({ posted: 1 });
+    await actions.addEventComment(projectId, made.id!, {}, body("Hai"));
+    const event = await q.getEvent(projectId, made.id!);
+    expect(event?.comments.map((c) => c.body)).toEqual(["Một", "Hai"]);
+    const rows = await db
+      .select()
+      .from(s.activity)
+      .where(eq(s.activity.subjectId, made.id!));
+    expect(rows.filter((r) => r.verb === "commented")).toHaveLength(2);
+
+    expect(
+      await actions.addEventComment(projectId, made.id!, {}, body(" ")),
+    ).toHaveProperty("error");
+    expect(
+      await actions.addEventComment(
+        crypto.randomUUID(),
+        made.id!,
+        {},
+        body("x"),
+      ),
+    ).toHaveProperty("error");
+    await db
+      .update(s.projectTools)
+      .set({ removedAt: new Date() })
+      .where(eq(s.projectTools.id, toolId));
+    try {
+      expect(
+        await actions.addEventComment(projectId, made.id!, {}, body("x")),
+      ).toHaveProperty("error");
+    } finally {
+      await db
+        .update(s.projectTools)
+        .set({ removedAt: null })
+        .where(eq(s.projectTools.id, toolId));
+    }
+  },
+);

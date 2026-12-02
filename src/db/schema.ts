@@ -411,3 +411,21 @@ export const eventParticipants = pgTable(
   },
   (t) => [primaryKey({ columns: [t.eventId, t.userId] })],
 ).enableRLS();
+
+export const eventComments = pgTable(
+  "event_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.eventId, t.createdAt)],
+).enableRLS();

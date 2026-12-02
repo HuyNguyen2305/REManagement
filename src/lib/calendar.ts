@@ -76,3 +76,44 @@ export function agendaDays(events: DayEvent[], today: string, limit = 366) {
   }
   return [...days].sort();
 }
+
+// An .ics file for "Add to my calendar": the team's wall clock (Vietnam time), all-day events as dates.
+const icsText = (t: string) =>
+  t.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, "\\n");
+const icsDay = (day: string) => day.replaceAll("-", "");
+export function eventIcs(
+  e: {
+    id: string;
+    title: string;
+    startOn: string;
+    endOn: string;
+    startTime: string | null;
+    endTime: string | null;
+    notes: string | null;
+  },
+  now = new Date(),
+) {
+  const stamp = now.toISOString().replace(/[-:]|\.\d{3}/g, "");
+  const timed = e.startTime && e.endTime;
+  const clock = (day: string, t: string) =>
+    `;TZID=Asia/Ho_Chi_Minh:${icsDay(day)}T${t.replace(":", "")}00`;
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//REManagement//Calendar//EN",
+    "BEGIN:VEVENT",
+    `UID:${e.id}@remanagement`,
+    `DTSTAMP:${stamp}`,
+    timed
+      ? `DTSTART${clock(e.startOn, e.startTime!)}`
+      : `DTSTART;VALUE=DATE:${icsDay(e.startOn)}`,
+    timed
+      ? `DTEND${clock(e.endOn, e.endTime!)}`
+      : `DTEND;VALUE=DATE:${icsDay(addDays(e.endOn, 1))}`, // an all-day end is the day after
+    `SUMMARY:${icsText(e.title)}`,
+    ...(e.notes ? [`DESCRIPTION:${icsText(e.notes)}`] : []),
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+}
