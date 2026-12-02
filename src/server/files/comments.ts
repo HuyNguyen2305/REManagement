@@ -7,6 +7,7 @@ import { fileComments, files } from "@/db/schema";
 import { parseComment } from "@/lib/comment";
 import { isUuid } from "@/lib/uuid";
 import { requireMember } from "@/server/access";
+import { inActiveTool } from "@/server/tool-lookup";
 import { logActivity } from "@/server/activity";
 
 export type CommentState = { error?: string; posted?: number };
@@ -17,9 +18,7 @@ export async function addComment(
   prev: CommentState,
   formData: FormData,
 ): Promise<CommentState> {
-  const { user, project } = await requireMember(projectId);
-  if (!project.tools.includes("files"))
-    return { error: "That file no longer exists." };
+  const { user } = await requireMember(projectId);
   const parsed = parseComment(formData.get("body"));
   if ("error" in parsed) return parsed;
   if (!isUuid(fileId)) return { error: "That file no longer exists." };
@@ -32,6 +31,7 @@ export async function addComment(
         and(
           eq(files.id, fileId),
           eq(files.projectId, projectId),
+          inActiveTool(files.toolId),
           isNull(files.deletedAt),
         ),
       );
@@ -50,6 +50,6 @@ export async function addComment(
     return true;
   });
   if (!ok) return { error: "That file no longer exists." };
-  revalidatePath(`/projects/${projectId}/files/f/${fileId}`);
+  revalidatePath(`/projects/${projectId}`, "layout");
   return { posted: (prev.posted ?? 0) + 1 }; // a new value each time, so the form can clear itself
 }

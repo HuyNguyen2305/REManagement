@@ -1,4 +1,4 @@
-// The tools a project can turn on (phase 1). A new project has none: it starts blank, like Basecamp's "Customize tools".
+// The kinds of tool a project can have (phase 1). A project can have several of one kind, each with its own name and content. A new project has none: it starts blank, like Basecamp's "Customize tools".
 export const TOOLS = [
   {
     id: "files",
@@ -22,15 +22,16 @@ export const TOOLS = [
   },
 ] as const;
 
-export type ToolId = (typeof TOOLS)[number]["id"];
+export type ToolKind = (typeof TOOLS)[number]["id"];
 
-export const isToolId = (value: unknown): value is ToolId =>
+export const isToolKind = (value: unknown): value is ToolKind =>
   TOOLS.some((t) => t.id === value);
 
 export const toolById = (id: string) => TOOLS.find((t) => t.id === id);
 
-// The name shown for a tool in one project: the project's own name for it, else the default.
-export const toolName = (
-  project: { toolNames: Record<string, string> },
-  id: ToolId,
-) => project.toolNames[id] || toolById(id)!.name;
+// A tool on a project, as the pages need it: where it lives and what people call it.
+export type ProjectTool = { id: string; kind: ToolKind; name: string };
+export const toolHref = (
+  projectId: string,
+  tool: { id: string; kind: string },
+) => `/projects/${projectId}/${tool.kind}/${tool.id}`;

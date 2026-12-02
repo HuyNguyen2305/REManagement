@@ -14,6 +14,7 @@ const columns = {
   id: messages.id,
   title: messages.title,
   body: messages.body,
+  toolId: messages.toolId,
   authorId: messages.authorId,
   authorName: users.name,
   createdAt: messages.createdAt,
@@ -34,7 +35,7 @@ const excerpt = sql<string>`left(${messages.body}, 600)`;
 
 // Pinned posts first (newest pin first), then the rest in the chosen order. Call only after requireMember.
 export async function listMessages(
-  projectId: string,
+  toolId: string,
   opts: { sort?: MessageSort; categoryId?: string } = {},
 ) {
   const rows = await db
@@ -44,7 +45,7 @@ export async function listMessages(
     .leftJoin(messageCategories, eq(messageCategories.id, messages.categoryId))
     .where(
       and(
-        eq(messages.projectId, projectId),
+        eq(messages.toolId, toolId),
         opts.categoryId ? eq(messages.categoryId, opts.categoryId) : undefined,
       ),
     )
@@ -60,13 +61,13 @@ export async function listMessages(
 }
 
 // The project-home card: pinned first, then newest, cut in SQL so the other posts are never loaded.
-export function listLatestMessages(projectId: string, limit: number) {
+export function listLatestMessages(toolId: string, limit: number) {
   return db
     .select(columns)
     .from(messages)
     .innerJoin(users, eq(users.id, messages.authorId))
     .leftJoin(messageCategories, eq(messageCategories.id, messages.categoryId))
-    .where(eq(messages.projectId, projectId))
+    .where(eq(messages.toolId, toolId))
     .orderBy(
       sql`${messages.pinnedAt} desc nulls last`,
       desc(messages.createdAt),
@@ -74,7 +75,7 @@ export function listLatestMessages(projectId: string, limit: number) {
     .limit(limit);
 }
 
-export function listCategories(projectId: string) {
+export function listCategories(toolId: string) {
   return db
     .select({
       id: messageCategories.id,
@@ -82,7 +83,7 @@ export function listCategories(projectId: string) {
       name: messageCategories.name,
     })
     .from(messageCategories)
-    .where(eq(messageCategories.projectId, projectId))
+    .where(eq(messageCategories.toolId, toolId))
     .orderBy(asc(messageCategories.createdAt), asc(messageCategories.name));
 }
 

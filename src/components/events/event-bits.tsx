@@ -36,17 +36,17 @@ type Row = {
 
 // One event in the Agenda: time, bold name, who is invited.
 export function EventLine({
-  projectId,
+  base,
   event: e,
   className,
 }: {
-  projectId: string;
+  base: string; // /projects/<id>/schedule/<toolId>
   event: Row;
   className?: string;
 }) {
   return (
     <Link
-      href={`/projects/${projectId}/schedule/${e.id}`}
+      href={`${base}/${e.id}`}
       className={cn(
         "block min-w-0 rounded-lg px-2 py-1.5 outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50",
         className,

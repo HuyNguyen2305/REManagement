@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql, type AnyColumn } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
@@ -12,7 +12,8 @@ import {
 } from "@/db/schema";
 import { parseComment } from "@/lib/comment";
 import { isUuid } from "@/lib/uuid";
-import { requireMember } from "@/server/access";
+import { requireMember, toolGate } from "@/server/access";
+import { inActiveTool } from "@/server/tool-lookup";
 import { logActivity } from "@/server/activity";
 import type { CommentState } from "@/server/files/comments";
 import { parseListInput, parseTodoInput } from "./validate";
@@ -23,11 +24,14 @@ const GONE = "That list or to-do no longer exists.";
 const refresh = (projectId: string) =>
   revalidatePath(`/projects/${projectId}`, "layout");
 
-// Gate for every action here: a member, with the To-dos tool on (a tool that is off is "not found", like its page).
+// Gate for every action here: a member. Actions on an existing to-do also need its tool still on the home screen.
 async function gate(projectId: string) {
-  const { user, project } = await requireMember(projectId);
-  return project.tools.includes("todos") ? user : null;
+  return (await requireMember(projectId)).user;
 }
+
+// SQL for "this to-do sits in a list whose tool is not removed".
+const inActiveList = (listIdColumn: AnyColumn) =>
+  sql`exists (select 1 from todo_lists l join project_tools pt on pt.id = l.tool_id where l.id = ${listIdColumn} and pt.removed_at is null)`;
 
 // Assignees must be members of this project: ids come from the browser.
 async function allMembers(
@@ -50,11 +54,13 @@ async function allMembers(
 
 export async function createList(
   projectId: string,
+  toolId: string,
   _prev: TodoState,
   formData: FormData,
 ): Promise<TodoState> {
-  const user = await gate(projectId);
-  if (!user) return { error: GONE };
+  const tool = await toolGate(projectId, toolId, "todos");
+  if (!tool) return { error: GONE };
+  const user = tool.user;
   const parsed = parseListInput(formData);
   if ("error" in parsed) return parsed;
 
@@ -63,6 +69,7 @@ export async function createList(
       .insert(todoLists)
       .values({
         projectId,
+        toolId,
         name: parsed.name,
         description: parsed.description,
         createdById: user.id,
@@ -96,7 +103,13 @@ export async function createTodo(
     const [list] = await tx
       .select({ id: todoLists.id })
       .from(todoLists)
-      .where(and(eq(todoLists.id, listId), eq(todoLists.projectId, projectId)));
+      .where(
+        and(
+          eq(todoLists.id, listId),
+          eq(todoLists.projectId, projectId),
+          inActiveTool(todoLists.toolId),
+        ),
+      );
     if (!list) return GONE;
     if (!(await allMembers(tx, projectId, parsed.assigneeIds)))
       return "Pick people who are on this project.";
@@ -153,7 +166,13 @@ export async function updateTodo(
         notes: parsed.notes,
         dueOn: parsed.dueOn,
       })
-      .where(and(eq(todos.id, todoId), eq(todos.projectId, projectId)))
+      .where(
+        and(
+          eq(todos.id, todoId),
+          eq(todos.projectId, projectId),
+          inActiveList(todos.listId),
+        ),
+      )
       .returning({ id: todos.id });
     if (!todo) return GONE;
     await tx.delete(todoAssignees).where(eq(todoAssignees.todoId, todoId));
@@ -188,6 +207,7 @@ export async function setTodoDone(
         and(
           eq(todos.id, todoId),
           eq(todos.projectId, projectId),
+          inActiveList(todos.listId),
           // Completing only touches an open to-do, so a second click or tab changes nothing and logs nothing.
           done ? isNull(todos.completedAt) : undefined,
         ),
@@ -197,7 +217,13 @@ export async function setTodoDone(
       const [exists] = await tx
         .select({ id: todos.id })
         .from(todos)
-        .where(and(eq(todos.id, todoId), eq(todos.projectId, projectId)));
+        .where(
+          and(
+            eq(todos.id, todoId),
+            eq(todos.projectId, projectId),
+            inActiveList(todos.listId),
+          ),
+        );
       return !!exists;
     }
     if (done)
@@ -230,7 +256,13 @@ export async function addTodoComment(
     const [todo] = await tx
       .select({ title: todos.title })
       .from(todos)
-      .where(and(eq(todos.id, todoId), eq(todos.projectId, projectId)));
+      .where(
+        and(
+          eq(todos.id, todoId),
+          eq(todos.projectId, projectId),
+          inActiveList(todos.listId),
+        ),
+      );
     if (!todo) return false;
     await tx
       .insert(todoComments)

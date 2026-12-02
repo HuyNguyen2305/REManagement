@@ -30,12 +30,14 @@ type EventValues = {
 // Link, Repeat and "Circle event" are left out. Dates and times are the team's wall clock (Vietnam).
 export function EventDialog({
   projectId,
+  toolId,
   members,
   values,
   trigger,
   triggerClassName,
 }: {
   projectId: string;
+  toolId: string;
   members: Person[];
   values: EventValues; // defaults for a new event, or the event being edited (it has an id)
   trigger: React.ReactNode;
@@ -54,7 +56,7 @@ export function EventDialog({
     async (prev, formData) => {
       const result = await (editing
         ? updateEvent(projectId, values.id!, prev, formData)
-        : createEvent(projectId, prev, formData));
+        : createEvent(projectId, toolId, prev, formData));
       if (result.ok) {
         dialog.current?.close();
         router.refresh();

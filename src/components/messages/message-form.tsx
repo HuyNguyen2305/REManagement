@@ -12,14 +12,14 @@ import { TITLE_MAX } from "@/server/messages/validate";
 // New and edit share this form. On success it opens the post.
 export function MessageForm({
   action,
-  projectId,
+  base,
   categories,
   initial,
   submitLabel,
   cancelHref,
 }: {
   action: (prev: MessageState, formData: FormData) => Promise<MessageState>;
-  projectId: string;
+  base: string; // /projects/<id>/messages/<toolId>
   categories: { id: string; emoji: string; name: string }[];
   initial?: { title: string; body: string; categoryId: string | null };
   submitLabel: string;
@@ -31,8 +31,7 @@ export function MessageForm({
   const [state, formAction, pending] = useActionState<MessageState, FormData>(
     async (prev, formData) => {
       const result = await action(prev, formData);
-      if (result.ok && result.id)
-        router.push(`/projects/${projectId}/messages/${result.id}`);
+      if (result.ok && result.id) router.push(`${base}/${result.id}`);
       return result;
     },
     {},

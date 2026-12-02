@@ -1,28 +1,25 @@
-import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { CategoryRow } from "@/components/messages/category-row";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { toolName } from "@/lib/tools";
-import { requireMember } from "@/server/access";
+import { requireTool } from "@/server/access";
 import { listCategories } from "@/server/messages/queries";
 
 export default async function CategoriesPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; toolId: string }>;
 }) {
-  const { id } = await params;
-  const { project } = await requireMember(id);
-  if (!project.tools.includes("messages")) notFound();
-  const categories = await listCategories(project.id);
+  const { id, toolId } = await params;
+  const { project, tool } = await requireTool(id, toolId, "messages");
+  const categories = await listCategories(tool.id);
 
   return (
     <PageFrame>
       <Workspace>
         <PanelBar>
           <BackLink
-            href={`/projects/${project.id}/messages`}
-            label={toolName(project, "messages")}
+            href={`/projects/${project.id}/messages/${tool.id}`}
+            label={tool.name}
           />
         </PanelBar>
         <h1 className="display-title mt-8 text-2xl sm:text-3xl">
@@ -33,9 +30,14 @@ export default async function CategoriesPage({
         </p>
         <ul className="mt-6 border-t">
           {categories.map((c) => (
-            <CategoryRow key={c.id} projectId={project.id} category={c} />
+            <CategoryRow
+              key={c.id}
+              projectId={project.id}
+              toolId={tool.id}
+              category={c}
+            />
           ))}
-          <CategoryRow projectId={project.id} />
+          <CategoryRow projectId={project.id} toolId={tool.id} />
         </ul>
       </Workspace>
     </PageFrame>

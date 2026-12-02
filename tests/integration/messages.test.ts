@@ -15,19 +15,32 @@ const ids = vi.hoisted(() => ({
   other: crypto.randomUUID(),
   admin: crypto.randomUUID(),
   as: "" as string, // who is "signed in"
-  tools: ["messages"] as string[],
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
-vi.mock("@/server/access", () => ({
-  requireMember: async () => ({
+vi.mock("@/server/access", async () => {
+  const { findTool } = await import("@/server/tool-lookup");
+  const requireMember = async () => ({
     user: { id: ids.as, role: ids.as === ids.admin ? "admin" : "member" },
-    project: { tools: ids.tools },
-  }),
-}));
+    project: {},
+  });
+  return {
+    requireMember,
+    toolGate: async (
+      p: string,
+      t: string,
+      k: Parameters<typeof findTool>[2],
+    ) => {
+      const tool = await findTool(p, t, k);
+      return tool ? { user: (await requireMember()).user, tool } : null;
+    },
+  };
+});
 
 const d = test.skipIf(!live);
 let projectId = "";
+let toolId = ""; // the project's first Message board
+let board2 = ""; // a second Message board in the same project
 let db: typeof import("@/db").db;
 let s: typeof import("@/db/schema");
 let actions: typeof import("@/server/messages/actions");
@@ -39,6 +52,18 @@ const form = (title: string, body: string) => {
   f.set("body", body);
   return f;
 };
+const makeTool = async (project: string, kind: string, name: string) => {
+  const [t] = await db
+    .insert(s.projectTools)
+    .values({ projectId: project, kind, name })
+    .returning({ id: s.projectTools.id });
+  return t.id;
+};
+const setRemoved = (tool: string, at: Date | null) =>
+  db
+    .update(s.projectTools)
+    .set({ removedAt: at })
+    .where(eq(s.projectTools.id, tool));
 
 beforeAll(async () => {
   if (!live) return;
@@ -56,12 +81,10 @@ beforeAll(async () => {
       .values({ id, email: `msg-${id}@example.test`, name });
   [{ id: projectId }] = await db
     .insert(s.projects)
-    .values({
-      name: "Message test",
-      createdById: ids.author,
-      tools: ["messages"],
-    })
+    .values({ name: "Message test", createdById: ids.author })
     .returning({ id: s.projects.id });
+  toolId = await makeTool(projectId, "messages", "Message board");
+  board2 = await makeTool(projectId, "messages", "Announcements");
 });
 
 afterAll(async () => {
@@ -77,6 +100,7 @@ d(
     ids.as = ids.author;
     const made = await actions.createMessage(
       projectId,
+      toolId,
       {},
       form("Chào cả nhà", "<p>Xin chào<script>x()</script></p>"),
     );
@@ -87,6 +111,7 @@ d(
     expect(post).toMatchObject({
       title: "Chào cả nhà",
       body: "<p>Xin chào</p>",
+      toolId,
     });
     const rows = await db
       .select()
@@ -117,35 +142,68 @@ d(
   },
 );
 
-d("a post from another project is not found; tool off is refused", async () => {
-  ids.as = ids.author;
-  const [other] = await db
-    .insert(s.projects)
-    .values({ name: "Other", createdById: ids.author, tools: ["messages"] })
-    .returning({ id: s.projects.id });
-  try {
-    const made = await actions.createMessage(
-      other.id,
+d(
+  "two Message boards in one project keep their posts apart; a foreign project or a tool of another kind is refused",
+  async () => {
+    ids.as = ids.author;
+    await actions.createMessage(
+      projectId,
+      toolId,
       {},
-      form("t", "<p>x</p>"),
+      form("In first", "<p>a</p>"),
     );
-    expect(await q.getMessage(projectId, made.id!)).toBeNull();
-    ids.tools = [];
-    expect(
-      await actions.createMessage(projectId, {}, form("t", "<p>x</p>")),
-    ).toHaveProperty("error");
-  } finally {
-    ids.tools = ["messages"];
-    await db.delete(s.projects).where(eq(s.projects.id, other.id));
-  }
-});
+    await actions.createMessage(
+      projectId,
+      board2,
+      {},
+      form("In second", "<p>b</p>"),
+    );
+    const first = (await q.listMessages(toolId)).all.map((m) => m.title);
+    const second = (await q.listMessages(board2)).all.map((m) => m.title);
+    expect(first).toContain("In first");
+    expect(first).not.toContain("In second");
+    expect(second).toEqual(["In second"]);
+    // the home card of a board shows only its own posts
+    expect((await q.listLatestMessages(board2, 3)).map((m) => m.title)).toEqual(
+      ["In second"],
+    );
+
+    const [other] = await db
+      .insert(s.projects)
+      .values({ name: "Other", createdById: ids.author })
+      .returning({ id: s.projects.id });
+    try {
+      // a tool id of another project, or of the wrong kind, is "not there"
+      expect(
+        await actions.createMessage(
+          other.id,
+          toolId,
+          {},
+          form("t", "<p>x</p>"),
+        ),
+      ).toHaveProperty("error");
+      const todos = await makeTool(projectId, "todos", "To-dos");
+      expect(
+        await actions.createMessage(
+          projectId,
+          todos,
+          {},
+          form("t", "<p>x</p>"),
+        ),
+      ).toHaveProperty("error");
+    } finally {
+      await db.delete(s.projects).where(eq(s.projects.id, other.id));
+    }
+  },
+);
 
 d(
-  "a comment is saved, counted and logged; wrong project or tool off is refused",
+  "a removed Message board refuses new posts, comments and pins; turning it back on restores them",
   async () => {
     ids.as = ids.other;
     const made = await actions.createMessage(
       projectId,
+      toolId,
       {},
       form("Hỏi", "<p>x</p>"),
     );
@@ -158,8 +216,7 @@ d(
     const post = await q.getMessage(projectId, id);
     expect(post?.comments.map((c) => c.body)).toEqual(["Đồng ý"]);
     expect(
-      (await q.listMessages(projectId)).all.find((m) => m.id === id)
-        ?.commentCount,
+      (await q.listMessages(toolId)).all.find((m) => m.id === id)?.commentCount,
     ).toBe(1);
     const rows = await db
       .select()
@@ -175,67 +232,95 @@ d(
     expect(
       await actions.addMessageComment(crypto.randomUUID(), id, {}, body),
     ).toHaveProperty("error");
-    ids.tools = [];
+
+    await setRemoved(toolId, new Date());
     try {
+      expect(
+        await actions.createMessage(
+          projectId,
+          toolId,
+          {},
+          form("t", "<p>x</p>"),
+        ),
+      ).toHaveProperty("error");
       expect(
         await actions.addMessageComment(projectId, id, {}, body),
       ).toHaveProperty("error");
+      await actions.setPinned(projectId, id, true);
+      expect((await q.getMessage(projectId, id))?.pinnedAt).toBeNull();
     } finally {
-      ids.tools = ["messages"];
+      await setRemoved(toolId, null);
     }
+    expect(await actions.addMessageComment(projectId, id, {}, body)).toEqual({
+      posted: 1,
+    });
   },
 );
 
 d(
-  "categories: a post can be labelled, a foreign category is refused, delete keeps the post; pinning goes first",
+  "categories: a post can be labelled, a category of another board is refused, delete keeps the post; pinning goes first",
   async () => {
     ids.as = ids.author;
-    const mk = async (name: string) => {
-      const r = await actions.createCategory(
-        projectId,
-        {},
-        (() => {
-          const f = new FormData();
-          f.set("emoji", "📌");
-          f.set("name", name);
-          return f;
-        })(),
-      );
-      expect(r).toEqual({ ok: true });
+    const category = (name: string) => {
+      const f = new FormData();
+      f.set("emoji", "📌");
+      f.set("name", name);
+      return f;
     };
-    await mk("Mine");
-    const cats = await q.listCategories(projectId);
-    const mine = cats.find((c) => c.name === "Mine")!;
+    expect(
+      await actions.createCategory(projectId, toolId, {}, category("Mine")),
+    ).toEqual({ ok: true });
+    await actions.createCategory(projectId, board2, {}, category("Elsewhere"));
+    const mine = (await q.listCategories(toolId)).find(
+      (c) => c.name === "Mine",
+    )!;
+    const elsewhere = (await q.listCategories(board2)).find(
+      (c) => c.name === "Elsewhere",
+    )!;
+    expect((await q.listCategories(toolId)).map((c) => c.name)).not.toContain(
+      "Elsewhere",
+    );
 
-    const withCat = (title: string, category: string) => {
+    const withCat = (title: string, categoryId: string) => {
       const f = form(title, "<p>x</p>");
-      f.set("category", category);
+      f.set("category", categoryId);
       return f;
     };
     const a = await actions.createMessage(
       projectId,
+      toolId,
       {},
       withCat("Có nhãn", mine.id),
     );
     const b = await actions.createMessage(
       projectId,
+      toolId,
       {},
       form("Không nhãn", "<p>y</p>"),
     );
     expect(
       await actions.createMessage(
         projectId,
+        toolId,
         {},
         withCat("Sai", crypto.randomUUID()),
       ),
     ).toHaveProperty("error");
+    expect(
+      await actions.createMessage(
+        projectId,
+        toolId,
+        {},
+        withCat("Sai bảng", elsewhere.id),
+      ),
+    ).toHaveProperty("error");
 
-    const byCat = await q.listMessages(projectId, { categoryId: mine.id });
+    const byCat = await q.listMessages(toolId, { categoryId: mine.id });
     expect(byCat.all.map((m) => m.id)).toEqual([a.id]);
     expect(byCat.all[0].categoryName).toBe("Mine");
 
     await actions.setPinned(projectId, b.id!, true);
-    const listed = await q.listMessages(projectId);
+    const listed = await q.listMessages(toolId);
     expect(listed.pinned.map((m) => m.id)).toEqual([b.id]);
     expect(listed.all[0].id).toBe(b.id);
 

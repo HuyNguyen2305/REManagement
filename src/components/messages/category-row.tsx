@@ -15,9 +15,11 @@ import { CATEGORY_NAME_MAX } from "@/server/messages/validate";
 // One category: emoji and name fields with Save and Delete; with no `category` it is the "Add a category" row.
 export function CategoryRow({
   projectId,
+  toolId,
   category,
 }: {
   projectId: string;
+  toolId: string;
   category?: { id: string; emoji: string; name: string };
 }) {
   const form = useRef<HTMLFormElement>(null);
@@ -26,7 +28,7 @@ export function CategoryRow({
     async (prev, formData) => {
       const result = await (category
         ? updateCategory(projectId, category.id, prev, formData)
-        : createCategory(projectId, prev, formData));
+        : createCategory(projectId, toolId, prev, formData));
       if (result.ok && !category) form.current?.reset(); // the add row empties only once it worked
       return result;
     },

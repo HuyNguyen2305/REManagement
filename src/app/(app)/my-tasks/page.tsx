@@ -30,7 +30,7 @@ export default async function MyTasksPage() {
               <section key={g.projectId} className="mb-10">
                 <h2 className="text-xl font-semibold break-words">
                   <Link
-                    href={`/projects/${g.projectId}/todos`}
+                    href={`/projects/${g.projectId}`}
                     className="outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     {g.projectName}
@@ -41,6 +41,7 @@ export default async function MyTasksPage() {
                     <TodoRow
                       key={t.id}
                       projectId={g.projectId}
+                      toolId={t.toolId}
                       todo={t}
                       listName={t.listName}
                       overdue={!!t.dueOn && t.dueOn < today}

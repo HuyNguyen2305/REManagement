@@ -8,9 +8,11 @@ import { deleteEvent } from "@/server/events/actions";
 // Two steps instead of a browser confirm box. Events are deleted for good until the trash comes in step 22.
 export function DeleteEvent({
   projectId,
+  toolId,
   eventId,
 }: {
   projectId: string;
+  toolId: string;
   eventId: string;
 }) {
   const router = useRouter();
@@ -38,7 +40,7 @@ export function DeleteEvent({
         onClick={() =>
           start(async () => {
             const r = await deleteEvent(projectId, eventId);
-            if (r.ok) router.push(`/projects/${projectId}/schedule`);
+            if (r.ok) router.push(`/projects/${projectId}/schedule/${toolId}`);
             else setError(r.error ?? "Could not delete.");
           })
         }

@@ -5,7 +5,8 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { eventParticipants, events, memberships } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
-import { requireMember } from "@/server/access";
+import { requireMember, toolGate } from "@/server/access";
+import { inActiveTool } from "@/server/tool-lookup";
 import { logActivity } from "@/server/activity";
 import { parseEventInput, type EventInput } from "./validate";
 
@@ -14,12 +15,6 @@ export type EventState = { error?: string; ok?: boolean; id?: string };
 const GONE = "That event no longer exists.";
 const refresh = (projectId: string) =>
   revalidatePath(`/projects/${projectId}`, "layout");
-
-// A member, with the Calendar tool on (a tool that is off is "not found", like its page).
-async function gate(projectId: string) {
-  const { user, project } = await requireMember(projectId);
-  return project.tools.includes("schedule") ? user : null;
-}
 
 // Participants come from the browser: they must all be members of this project.
 async function allMembers(projectId: string, ids: string[]) {
@@ -48,11 +43,13 @@ const fields = (input: EventInput) => ({
 
 export async function createEvent(
   projectId: string,
+  toolId: string,
   _prev: EventState,
   formData: FormData,
 ): Promise<EventState> {
-  const user = await gate(projectId);
-  if (!user) return { error: GONE };
+  const gate = await toolGate(projectId, toolId, "schedule");
+  if (!gate) return { error: GONE };
+  const user = gate.user;
   const parsed = parseEventInput(formData);
   if ("error" in parsed) return parsed;
   if (!(await allMembers(projectId, parsed.participantIds)))
@@ -61,7 +58,7 @@ export async function createEvent(
   const id = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(events)
-      .values({ projectId, createdById: user.id, ...fields(parsed) })
+      .values({ projectId, toolId, createdById: user.id, ...fields(parsed) })
       .returning({ id: events.id });
     if (parsed.participantIds.length)
       await tx
@@ -90,8 +87,8 @@ export async function updateEvent(
   _prev: EventState,
   formData: FormData,
 ): Promise<EventState> {
-  const user = await gate(projectId);
-  if (!user || !isUuid(eventId)) return { error: GONE };
+  await requireMember(projectId);
+  if (!isUuid(eventId)) return { error: GONE };
   const parsed = parseEventInput(formData);
   if ("error" in parsed) return parsed;
   if (!(await allMembers(projectId, parsed.participantIds)))
@@ -101,7 +98,13 @@ export async function updateEvent(
     const [row] = await tx
       .update(events)
       .set(fields(parsed))
-      .where(and(eq(events.id, eventId), eq(events.projectId, projectId)))
+      .where(
+        and(
+          eq(events.id, eventId),
+          eq(events.projectId, projectId),
+          inActiveTool(events.toolId),
+        ),
+      )
       .returning({ id: events.id });
     if (!row) return false;
     await tx
@@ -122,12 +125,18 @@ export async function deleteEvent(
   projectId: string,
   eventId: string,
 ): Promise<EventState> {
-  const user = await gate(projectId);
-  if (!user || !isUuid(eventId)) return { error: GONE };
+  const { user } = await requireMember(projectId);
+  if (!isUuid(eventId)) return { error: GONE };
   const found = await db.transaction(async (tx) => {
     const [row] = await tx
       .delete(events)
-      .where(and(eq(events.id, eventId), eq(events.projectId, projectId)))
+      .where(
+        and(
+          eq(events.id, eventId),
+          eq(events.projectId, projectId),
+          inActiveTool(events.toolId),
+        ),
+      )
       .returning({ title: events.title });
     if (!row) return false;
     await logActivity(tx, {

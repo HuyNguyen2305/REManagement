@@ -3,8 +3,7 @@ import { CommentForm } from "@/components/comment-form";
 import { CommentList } from "@/components/comment-list";
 import { TodoPage } from "@/components/todos/todo-page";
 import { formatDay, formatDue } from "@/lib/format";
-import { toolName } from "@/lib/tools";
-import { requireMember } from "@/server/access";
+import { requireTool } from "@/server/access";
 import { addTodoComment } from "@/server/todos/actions";
 import { listMembers } from "@/server/projects/queries";
 import { getTodo } from "@/server/todos/queries";
@@ -12,22 +11,22 @@ import { getTodo } from "@/server/todos/queries";
 export default async function TodoRoute({
   params,
 }: {
-  params: Promise<{ id: string; todoId: string }>;
+  params: Promise<{ id: string; toolId: string; todoId: string }>;
 }) {
-  const { id, todoId } = await params;
-  const { project } = await requireMember(id);
-  if (!project.tools.includes("todos")) notFound();
+  const { id, toolId, todoId } = await params;
+  const { project, tool } = await requireTool(id, toolId, "todos");
   const [todo, members] = await Promise.all([
     getTodo(project.id, todoId),
     listMembers(project.id),
   ]);
-  if (!todo) notFound();
+  if (!todo || todo.toolId !== tool.id) notFound();
 
   return (
     <TodoPage
       projectId={project.id}
+      toolId={tool.id}
       projectName={project.name}
-      toolLabel={toolName(project, "todos")}
+      toolLabel={tool.name}
       members={members}
       todo={{
         id: todo.id,

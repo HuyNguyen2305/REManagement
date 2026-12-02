@@ -10,10 +10,12 @@ import { createFolder, type FolderState } from "@/server/files/folders";
 // The blue "+ New…" button: Upload files, or make a folder with a name field.
 export function NewMenu({
   projectId,
+  toolId,
   parentId,
   onUpload,
 }: {
   projectId: string;
+  toolId: string;
   parentId: string | null;
   onUpload: () => void;
 }) {
@@ -22,7 +24,13 @@ export function NewMenu({
   const [made, setMade] = useState(0);
   const [state, action, pending] = useActionState<FolderState, FormData>(
     async (prev, formData) => {
-      const result = await createFolder(projectId, parentId, prev, formData);
+      const result = await createFolder(
+        projectId,
+        toolId,
+        parentId,
+        prev,
+        formData,
+      );
       if (result.ok) setMade((n) => n + 1);
       return result;
     },

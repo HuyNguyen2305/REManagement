@@ -16,16 +16,16 @@ type RowMessage = {
 
 // One post: avatar, bold title, "🎉 Category by Author - date - excerpt", and a blue comment count at the right.
 export function MessageRow({
-  projectId,
+  base,
   m,
 }: {
-  projectId: string;
+  base: string; // /projects/<id>/messages/<toolId>
   m: RowMessage;
 }) {
   return (
     <li data-name={m.title} className="border-b">
       <Link
-        href={`/projects/${projectId}/messages/${m.id}`}
+        href={`${base}/${m.id}`}
         className="flex items-center gap-3 py-4 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <Avatar name={m.authorName} className="size-9 shrink-0" />

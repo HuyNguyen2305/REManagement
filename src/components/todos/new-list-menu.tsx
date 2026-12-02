@@ -10,12 +10,18 @@ import { createList, type TodoState } from "@/server/todos/actions";
 import { LIST_DESCRIPTION_MAX, LIST_NAME_MAX } from "@/server/todos/validate";
 
 // The blue "+ New list" button: a name and an optional description in a small popover.
-export function NewListMenu({ projectId }: { projectId: string }) {
+export function NewListMenu({
+  projectId,
+  toolId,
+}: {
+  projectId: string;
+  toolId: string;
+}) {
   // A new key closes the popover and clears it, but only once a list was made; a rejected name keeps it open.
   const [made, setMade] = useState(0);
   const [state, action, pending] = useActionState<TodoState, FormData>(
     async (prev, formData) => {
-      const result = await createList(projectId, prev, formData);
+      const result = await createList(projectId, toolId, prev, formData);
       if (result.ok) setMade((n) => n + 1);
       return result;
     },

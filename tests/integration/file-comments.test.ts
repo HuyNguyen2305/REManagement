@@ -12,19 +12,16 @@ const live = !!process.env.DATABASE_URL;
 
 const ids = vi.hoisted(() => ({
   user: crypto.randomUUID(),
-  tools: ["files"] as string[],
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/server/access", () => ({
-  requireMember: async () => ({
-    user: { id: ids.user },
-    project: { tools: ids.tools },
-  }),
+  requireMember: async () => ({ user: { id: ids.user }, project: {} }),
 }));
 
 const d = test.skipIf(!live);
 let projectId = "";
+let toolId = "";
 let fileId = "";
 let db: typeof import("@/db").db;
 let s: typeof import("@/db/schema");
@@ -50,12 +47,17 @@ beforeAll(async () => {
   });
   [{ id: projectId }] = await db
     .insert(s.projects)
-    .values({ name: "Comment test", createdById: ids.user, tools: ["files"] })
+    .values({ name: "Comment test", createdById: ids.user })
     .returning({ id: s.projects.id });
+  [{ id: toolId }] = await db
+    .insert(s.projectTools)
+    .values({ projectId, kind: "files", name: "Files" })
+    .returning({ id: s.projectTools.id });
   [{ id: fileId }] = await db
     .insert(s.files)
     .values({
       projectId,
+      toolId,
       name: "bản vẽ.pdf",
       size: 1,
       mimeType: "application/pdf",
@@ -120,12 +122,18 @@ d("comments are refused while the Files tool is off", async () => {
   expect(await comments.addComment(projectId, fileId, {}, form("ok"))).toEqual({
     posted: 1,
   });
-  ids.tools = [];
+  await db
+    .update(s.projectTools)
+    .set({ removedAt: new Date() })
+    .where(eq(s.projectTools.id, toolId));
   try {
     expect(
       await comments.addComment(projectId, fileId, {}, form("x")),
     ).toHaveProperty("error");
   } finally {
-    ids.tools = ["files"];
+    await db
+      .update(s.projectTools)
+      .set({ removedAt: null })
+      .where(eq(s.projectTools.id, toolId));
   }
 });

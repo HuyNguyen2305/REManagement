@@ -1,5 +1,4 @@
 import { Check, ChevronRight } from "lucide-react";
-import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBox } from "@/components/files/filter-box";
@@ -9,8 +8,7 @@ import { NewListMenu } from "@/components/todos/new-list-menu";
 import { ProgressCircle } from "@/components/todos/progress-circle";
 import { TodoRow } from "@/components/todos/todo-row";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { toolName } from "@/lib/tools";
-import { requireMember } from "@/server/access";
+import { requireTool } from "@/server/access";
 import { listMembers } from "@/server/projects/queries";
 import { listTodoLists } from "@/server/todos/queries";
 
@@ -20,16 +18,15 @@ const ITEMS = "todo-items"; // id the Filter box looks inside
 export default async function TodosPage({
   params,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; toolId: string }>;
 }) {
-  const { id } = await params;
-  const { project } = await requireMember(id);
-  if (!project.tools.includes("todos")) notFound();
+  const { id, toolId } = await params;
+  const { project, tool } = await requireTool(id, toolId, "todos");
   const [lists, members] = await Promise.all([
-    listTodoLists(project.id),
+    listTodoLists(tool.id),
     listMembers(project.id),
   ]);
-  const name = toolName(project, "todos");
+  const name = tool.name;
 
   return (
     <PageFrame>
@@ -42,13 +39,13 @@ export default async function TodosPage({
           <RenameName
             kind="tool"
             projectId={project.id}
-            id="todos"
+            id={tool.id}
             name={name}
           />
         </h1>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <NewListMenu projectId={project.id} />
+          <NewListMenu projectId={project.id} toolId={tool.id} />
           <FilterBox target={ITEMS} />
         </div>
 
@@ -90,7 +87,12 @@ export default async function TodosPage({
                 )}
                 <ul className="mt-3 border-t [&>li[hidden]]:hidden">
                   {list.todos.map((t) => (
-                    <TodoRow key={t.id} projectId={project.id} todo={t} />
+                    <TodoRow
+                      key={t.id}
+                      projectId={project.id}
+                      toolId={tool.id}
+                      todo={t}
+                    />
                   ))}
                 </ul>
                 {list.completed.length > 0 && (
@@ -105,7 +107,12 @@ export default async function TodosPage({
                     </summary>
                     <ul className="border-t [&>li[hidden]]:hidden">
                       {list.completed.map((t) => (
-                        <TodoRow key={t.id} projectId={project.id} todo={t} />
+                        <TodoRow
+                          key={t.id}
+                          projectId={project.id}
+                          toolId={tool.id}
+                          todo={t}
+                        />
                       ))}
                     </ul>
                   </details>

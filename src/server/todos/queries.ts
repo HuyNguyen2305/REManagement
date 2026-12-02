@@ -5,6 +5,7 @@ import {
   todoAssignees,
   todoComments,
   todoLists,
+  projectTools,
   projects,
   todos,
   users,
@@ -16,7 +17,7 @@ type Person = { id: string; name: string };
 
 // Everything the To-dos page shows: each list (oldest first) with its to-dos (oldest first) and their assignees.
 // Call only after requireMember.
-export async function listTodoLists(projectId: string) {
+export async function listTodoLists(toolId: string) {
   const lists = await db
     .select({
       id: todoLists.id,
@@ -24,7 +25,7 @@ export async function listTodoLists(projectId: string) {
       description: todoLists.description,
     })
     .from(todoLists)
-    .where(eq(todoLists.projectId, projectId))
+    .where(eq(todoLists.toolId, toolId))
     .orderBy(asc(todoLists.createdAt));
   const items = await db
     .select({
@@ -37,7 +38,8 @@ export async function listTodoLists(projectId: string) {
       commentCount: sql<number>`(select count(*) from todo_comments c where c.todo_id = "todos"."id")::int`,
     })
     .from(todos)
-    .where(eq(todos.projectId, projectId))
+    .innerJoin(todoLists, eq(todoLists.id, todos.listId))
+    .where(eq(todoLists.toolId, toolId))
     .orderBy(asc(todos.createdAt));
   const people = items.length
     ? await db
@@ -94,6 +96,7 @@ export async function getTodo(projectId: string, todoId: string) {
       completedById: todos.completedById,
       createdAt: todos.createdAt,
       listName: todoLists.name,
+      toolId: todoLists.toolId,
       authorName: users.name,
     })
     .from(todos)
@@ -128,7 +131,7 @@ export async function getTodo(projectId: string, todoId: string) {
 }
 
 // Open to-dos assigned to the viewer across their projects, grouped by project. Skips archived projects, projects
-// where the To-dos tool is off, and projects the viewer is no longer in. Due date first, undated last.
+// where the To-dos tool is removed, and projects the viewer is no longer in. Due date first, undated last.
 export async function listMyTodos(viewer: Parameters<typeof memberOf>[0]) {
   const rows = await db
     .select({
@@ -138,6 +141,7 @@ export async function listMyTodos(viewer: Parameters<typeof memberOf>[0]) {
       hasNotes: todos.notes,
       commentCount: sql<number>`(select count(*) from todo_comments c where c.todo_id = "todos"."id")::int`,
       listName: todoLists.name,
+      toolId: todoLists.toolId,
       projectId: projects.id,
       projectName: projects.name,
     })
@@ -145,12 +149,13 @@ export async function listMyTodos(viewer: Parameters<typeof memberOf>[0]) {
     .innerJoin(todos, eq(todos.id, todoAssignees.todoId))
     .innerJoin(todoLists, eq(todoLists.id, todos.listId))
     .innerJoin(projects, eq(projects.id, todos.projectId))
+    .innerJoin(projectTools, eq(projectTools.id, todoLists.toolId))
     .where(
       and(
         eq(todoAssignees.userId, viewer.id),
         isNull(todos.completedAt),
         isNull(projects.archivedAt),
-        sql`'todos' = any(${projects.tools})`,
+        isNull(projectTools.removedAt),
         viewer.role === "admin" ? undefined : memberOf(viewer),
       ),
     )
@@ -178,11 +183,11 @@ export async function listMyTodos(viewer: Parameters<typeof memberOf>[0]) {
 }
 
 // The project home's To-dos card: the first two lists and their open to-dos, nothing else. Call only after requireMember.
-export async function listTodoPreview(projectId: string) {
+export async function listTodoPreview(toolId: string) {
   const lists = await db
     .select({ id: todoLists.id, name: todoLists.name })
     .from(todoLists)
-    .where(eq(todoLists.projectId, projectId))
+    .where(eq(todoLists.toolId, toolId))
     .orderBy(asc(todoLists.createdAt))
     .limit(2);
   const open = lists.length

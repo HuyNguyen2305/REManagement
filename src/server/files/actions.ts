@@ -12,12 +12,14 @@ import {
   MAX_FILE_SIZE,
 } from "@/lib/upload-keys";
 import { isUuid } from "@/lib/uuid";
-import { requireMember } from "@/server/access";
+import { requireMember, toolGate } from "@/server/access";
+import { inActiveTool } from "@/server/tool-lookup";
 import { logActivity } from "@/server/activity";
 
 // Called after the browser finished uploading to storage: records the file and its Activity row together.
 export async function saveFile(
   projectId: string,
+  toolId: string,
   folderId: string | null,
   upload: {
     key: string;
@@ -27,7 +29,9 @@ export async function saveFile(
     thumbKey?: string;
   },
 ) {
-  const { user } = await requireMember(projectId);
+  const gate = await toolGate(projectId, toolId, "files");
+  if (!gate) throw new Error("Not found");
+  const { user } = gate;
   if (!keyBelongsToProject(upload.key, projectId)) throw new Error("Not found");
   if (upload.thumbKey && !keyBelongsToProject(upload.thumbKey, projectId))
     throw new Error("Not found");
@@ -42,7 +46,7 @@ export async function saveFile(
       ? await db.query.folders.findFirst({
           where: and(
             eq(folders.id, folderId),
-            eq(folders.projectId, projectId),
+            eq(folders.toolId, toolId),
             isNull(folders.deletedAt),
           ),
         })
@@ -57,6 +61,7 @@ export async function saveFile(
       .insert(files)
       .values({
         projectId,
+        toolId,
         folderId,
         name,
         size: upload.size,
@@ -118,6 +123,7 @@ export async function replaceFile(
             and(
               eq(files.id, fileId),
               eq(files.projectId, projectId),
+              inActiveTool(files.toolId),
               isNull(files.deletedAt),
             ),
           )
@@ -157,6 +163,7 @@ export async function downloadFile(
         where: and(
           eq(files.id, fileId),
           eq(files.projectId, projectId),
+          inActiveTool(files.toolId),
           isNull(files.deletedAt),
         ),
       })
@@ -198,6 +205,7 @@ export async function renameFile(
       and(
         eq(files.id, fileId),
         eq(files.projectId, projectId),
+        inActiveTool(files.toolId),
         isNull(files.deletedAt),
       ),
     )

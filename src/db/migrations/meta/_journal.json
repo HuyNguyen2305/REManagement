@@ -127,6 +127,20 @@
       "when": 1796177208778,
       "tag": "0017_known_lady_bullseye",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796178535873,
+      "tag": "0018_bored_misty_knight",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796178876007,
+      "tag": "0019_fair_george_stacy",
+      "breakpoints": true
     }
   ]
 }
