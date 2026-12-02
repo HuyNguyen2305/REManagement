@@ -1,0 +1,119 @@
+// Card Table rules shared by the server and the board.
+
+// The colours a column can have (Basecamp's swatches). Whole class names, so Tailwind sees them.
+export const COLUMN_COLORS = [
+  {
+    id: "none",
+    name: "No colour",
+    top: "border-t-foreground/25",
+    left: "border-l-foreground/25",
+    tint: "bg-muted/50",
+    swatch: "bg-card",
+  },
+  {
+    id: "yellow",
+    name: "Yellow",
+    top: "border-t-yellow-400",
+    left: "border-l-yellow-400",
+    tint: "bg-yellow-50",
+    swatch: "bg-yellow-400",
+  },
+  {
+    id: "orange",
+    name: "Orange",
+    top: "border-t-orange-400",
+    left: "border-l-orange-400",
+    tint: "bg-orange-50",
+    swatch: "bg-orange-400",
+  },
+  {
+    id: "red",
+    name: "Red",
+    top: "border-t-red-400",
+    left: "border-l-red-400",
+    tint: "bg-red-50",
+    swatch: "bg-red-400",
+  },
+  {
+    id: "pink",
+    name: "Pink",
+    top: "border-t-pink-400",
+    left: "border-l-pink-400",
+    tint: "bg-pink-50",
+    swatch: "bg-pink-400",
+  },
+  {
+    id: "purple",
+    name: "Purple",
+    top: "border-t-purple-400",
+    left: "border-l-purple-400",
+    tint: "bg-purple-50",
+    swatch: "bg-purple-400",
+  },
+  {
+    id: "blue",
+    name: "Blue",
+    top: "border-t-blue-400",
+    left: "border-l-blue-400",
+    tint: "bg-blue-50",
+    swatch: "bg-blue-400",
+  },
+  {
+    id: "green",
+    name: "Green",
+    top: "border-t-green-500",
+    left: "border-l-green-500",
+    tint: "bg-green-50",
+    swatch: "bg-green-500",
+  },
+  {
+    id: "brown",
+    name: "Brown",
+    top: "border-t-amber-700",
+    left: "border-l-amber-700",
+    tint: "bg-amber-50",
+    swatch: "bg-amber-700",
+  },
+] as const;
+
+export type ColumnColor = (typeof COLUMN_COLORS)[number]["id"];
+
+export const columnColor = (id: string) =>
+  COLUMN_COLORS.find((c) => c.id === id) ?? COLUMN_COLORS[0];
+
+export const isColumnColor = (v: unknown): v is ColumnColor =>
+  COLUMN_COLORS.some((c) => c.id === v);
+
+export type ColumnKind = "triage" | "column" | "not_now" | "done";
+
+// What a new Card Table starts with. Triage is the top row, Not now and Done sit at the right edge; people add their own
+// columns between, and rename or recolour any of them.
+export const DEFAULT_COLUMNS = [
+  { name: "Triage", kind: "triage", color: "none", position: 0 },
+  { name: "Figuring it out", kind: "column", color: "purple", position: 0 },
+  { name: "In progress", kind: "column", color: "orange", position: 1 },
+  { name: "Not now", kind: "not_now", color: "none", position: 0 },
+  { name: "Done", kind: "done", color: "green", position: 0 },
+] as const;
+
+const RANK: Record<ColumnKind, number> = {
+  triage: 0,
+  column: 1,
+  not_now: 2,
+  done: 3,
+};
+
+// Triage first, then the people's columns in their order, then Not now and Done.
+export const byColumnOrder = (
+  a: { kind: string; position: number },
+  b: { kind: string; position: number },
+) =>
+  RANK[a.kind as ColumnKind] - RANK[b.kind as ColumnKind] ||
+  a.position - b.position;
+
+// `ids` with `id` taken out and put back at `index` (counted without it; too big or too small is clamped).
+export function placeAt(ids: string[], id: string, index: number) {
+  const rest = ids.filter((x) => x !== id);
+  const at = Math.max(0, Math.min(rest.length, Math.trunc(index)));
+  return [...rest.slice(0, at), id, ...rest.slice(at)];
+}

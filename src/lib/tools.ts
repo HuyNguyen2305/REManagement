@@ -25,6 +25,11 @@ export const TOOLS = [
     name: "Chat",
     description: "Add a chat room to the project",
   },
+  {
+    id: "cards",
+    name: "Card Table",
+    description: "Track work with cards and columns",
+  },
 ] as const;
 
 export type ToolKind = (typeof TOOLS)[number]["id"];

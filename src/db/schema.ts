@@ -504,3 +504,50 @@ export const chatMessages = pgTable(
   },
   (t) => [index().on(t.toolId, t.createdAt)],
 ).enableRLS();
+
+// A column of a Card Table tool. kind: triage (the top row, where new work lands), column (the ones people add and
+// reorder), not_now and done (the two at the right edge). color is a key of src/lib/cards.ts. Only "column" ones are
+// deleted (when empty) or dragged; position orders the "column" ones.
+export const cardColumns = pgTable(
+  "card_columns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color").notNull().default("none"),
+    kind: text("kind").notNull().default("column"),
+    position: integer("position").notNull().default(0),
+  },
+  (t) => [index().on(t.toolId, t.position)],
+).enableRLS();
+
+// A card on a Card Table. position orders the cards inside their column. Deleted for good (until step 22).
+export const cards = pgTable(
+  "cards",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    columnId: uuid("column_id")
+      .notNull()
+      .references(() => cardColumns.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    position: integer("position").notNull().default(0),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.columnId, t.position)],
+).enableRLS();

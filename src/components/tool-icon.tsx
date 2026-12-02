@@ -1,5 +1,6 @@
 import {
   CalendarDays,
+  Columns3,
   FolderOpen,
   ListTodo,
   MessageCircle,
@@ -14,6 +15,7 @@ const ICONS: Record<ToolKind, LucideIcon> = {
   messages: MessagesSquare,
   schedule: CalendarDays,
   chat: MessageCircle,
+  cards: Columns3,
 };
 
 export function ToolIcon({

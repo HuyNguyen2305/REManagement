@@ -169,6 +169,13 @@
       "when": 1796202431684,
       "tag": "0023_lethal_kid_colt",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796204138185,
+      "tag": "0024_overjoyed_raza",
+      "breakpoints": true
     }
   ]
 }
