@@ -1,0 +1,70 @@
+import "server-only";
+import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
+import { db } from "@/db";
+import { eventParticipants, events, users } from "@/db/schema";
+import { isUuid } from "@/lib/uuid";
+
+type Person = { id: string; name: string };
+
+async function withPeople<T extends { id: string }>(rows: T[]) {
+  const people = rows.length
+    ? await db
+        .select({
+          eventId: eventParticipants.eventId,
+          id: users.id,
+          name: users.name,
+        })
+        .from(eventParticipants)
+        .innerJoin(users, eq(users.id, eventParticipants.userId))
+        .where(
+          inArray(
+            eventParticipants.eventId,
+            rows.map((r) => r.id),
+          ),
+        )
+        .orderBy(asc(users.name))
+    : [];
+  const by = new Map<string, Person[]>();
+  for (const p of people)
+    by.set(p.eventId, [
+      ...(by.get(p.eventId) ?? []),
+      { id: p.id, name: p.name },
+    ]);
+  return rows.map((r) => ({ ...r, participants: by.get(r.id) ?? [] }));
+}
+
+const columns = {
+  id: events.id,
+  title: events.title,
+  startOn: events.startOn,
+  endOn: events.endOn,
+  startTime: events.startTime,
+  endTime: events.endTime,
+  notes: events.notes,
+};
+
+// Events that touch the days from..to (both included), in time order. Call only after requireMember.
+export async function listEvents(projectId: string, from: string, to: string) {
+  const rows = await db
+    .select(columns)
+    .from(events)
+    .where(
+      and(
+        eq(events.projectId, projectId),
+        lte(events.startOn, to),
+        gte(events.endOn, from),
+      ),
+    )
+    .orderBy(asc(events.startOn), asc(events.startTime), asc(events.title));
+  return withPeople(rows);
+}
+
+export async function getEvent(projectId: string, eventId: string) {
+  if (!isUuid(eventId)) return null;
+  const rows = await db
+    .select({ ...columns, authorName: users.name })
+    .from(events)
+    .innerJoin(users, eq(users.id, events.createdById))
+    .where(and(eq(events.id, eventId), eq(events.projectId, projectId)));
+  return (await withPeople(rows))[0] ?? null;
+}

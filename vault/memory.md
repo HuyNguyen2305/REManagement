@@ -26,8 +26,8 @@ A Basecamp-inspired project management app with its own name and look. Target: t
 
 - **Files** (most used): per-project folders, uploads to Supabase Storage, versions, comments, image and PDF previews.
 - **To-dos**: multiple assignees, due date, notes, comments, open or done. No columns, no subtasks.
-- **Message board**: title + rich text + comments. Authors edit their own posts; Admins edit any.
-- **Schedule**: events and to-do due dates on one calendar.
+- **Message board** (copy of Basecamp, decided 2026-12-02): title + rich text + comments, categories with an emoji (five defaults per project, editable), pinned posts, sort (Newest post, Latest comment, A-Z), live filter. Authors edit their own posts; Admins edit any; any member can pin.
+- **Calendar** (the Schedule tool, renamed 2026-12-02; id stays `schedule`): Basecamp-style Agenda and 6-week Calendar views, events with start and end, All day, people and notes. Events and to-do due dates on one calendar come with step 19. The owner wants exact functional copies of Basecamp tools.
 - **Activity feed**: every create, complete, comment or upload writes an Activity row.
 
 Across tools: 30-day trash; in-app notifications (email later). Group chat comes next after phase 1.
@@ -77,6 +77,8 @@ Browser PUTs the file to a signed Supabase Storage link (private bucket `files`,
 Tables `folders` (parent_id nests; null = project root) and `files` (display name, size, mime, `storage_key`, uploader), both RLS on. Route `/projects/[id]/files/[[...folder]]`: one folder id per URL, breadcrumb built from the folder tree; the Files tool must be on. Upload: `UploadZone` sends each file with `uploadFile`, then `saveFile` records it plus an "uploaded" Activity row; creating a folder writes a "created" row. Download is a form action that redirects to a 5-minute signed link (`downloadFile`). Folders can be renamed, not moved. Delete, versions and trash come in step 9. File size in the row is what the browser reported (display only; the 50 MB cap is enforced by storage and checked again in `saveFile`).
 
 ## Later
+
+- Calendar: Repeat (recurring events), Link and "Circle event" buttons, multi-day event bars across the grid. Message board: drafts, scheduled posting, "notified N people" (step 21).
 
 - Basecamp project extras: Project settings (edit name/description), Leave this project, trash page, Delete project, webhooks, Notifications on, Add another tool / external link, rename and reorder tools (with Files, step 8)
 - Basecamp extras outside phase 1: Card Table, Chat, Pings, Notes, Bookmarks, Spotlights, bottom bar (My Tasks / My Events: with steps 15 and 19)

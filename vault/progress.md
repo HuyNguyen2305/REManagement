@@ -73,7 +73,7 @@ Tick a step when its PR is merged. Each step is one PR.
 
 16. [x] Message board: posts with Tiptap rich text; authors edit their own, Admins edit any
 17. [x] Message comments, plus Activity rows
-18. [ ] Schedule events: create, edit, delete
+18. [x] Schedule events: create, edit, delete
 
 **→ Review 6 (steps 16–18)**
 
@@ -284,3 +284,12 @@ Skipped:
 - Left out: draft on opening "New message", scheduled posting, "Notified N people" lines (step 21), Bookmark, Move. Category picker is a native select.
 - Tests: `tests/unit/messages-sort.test.ts`, more cases in `tests/integration/messages.test.ts` (20 database tests, 82 unit tests).
 - Checked in Chrome: toolbar, Categories menu, category on a post, pin and the Pinned section. Not yet: Sort menu and Filter on screen, the Edit categories page, phone width, break-ui (long category names, 50 posts).
+
+## Step 18: Calendar (2026-12-02, branch `claude/step-18-calendar`, stacked on the Message Board branch)
+
+- The Schedule tool is now called **Calendar** (id `schedule`, route `/projects/[id]/schedule`). New tables `events` and `event_participants` (migration 0017, applied). Dates are plain days and times plain "HH:MM" in the team's wall clock (Vietnam); `start_time` null = all day. Maths in `src/lib/calendar.ts`.
+- Agenda (default): month headings, a date tile per day with events, today row highlighted ("No events today"), live Filter. Calendar view (`?view=calendar`, wide page): 6 weeks from the current week, Sunday first, weekends tinted, month starts tan, today highlighted, `<` `>` move 6 weeks. New event is a modal (name, start and end date and time, All day, "With" people chips, Notes, "Post this event" / Cancel). Event page with Edit (same modal) and Delete (two-step; hard delete, logs a `deleted` Activity row; trash comes with step 22). Any member can edit or delete. Creating logs `added`. The project-home Calendar card shows the month grid and the next two events.
+- Left out: Repeat, Link, "Circle event", multi-day bars, to-do due dates on the calendar (step 19), My Events panel (step 19).
+- Tests: `tests/unit/calendar.test.ts`, `tests/integration/events.test.ts` (22 database tests, 85 unit tests).
+- Checked in Chrome: Agenda, New event, Calendar view with the event on today, event page, project card. Not yet: Edit and Delete clicks, All day, people chips, phone width, break-ui (200-character title, 20 events in a day, multi-day events).
+- **Steps since last review: 3 of 3 (16, 17, 18). Review 6 is due before step 19.**

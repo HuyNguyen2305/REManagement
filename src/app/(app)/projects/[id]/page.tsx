@@ -21,6 +21,10 @@ import { TOOLS, toolById, toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { getFolderView } from "@/server/files/queries";
 import { listTodoPreview } from "@/server/todos/queries";
+import { CalendarPreview } from "@/components/events/calendar-preview";
+import { addDays, weekStart } from "@/lib/calendar";
+import { todayDay } from "@/lib/format";
+import { listEvents } from "@/server/events/queries";
 import { MessagesPreview } from "@/components/messages/messages-preview";
 import { listMessages } from "@/server/messages/queries";
 import { plainText } from "@/server/messages/text";
@@ -37,7 +41,8 @@ export default async function ProjectPage({
 }) {
   const { id } = await params;
   const { user, project } = await requireMember(id);
-  const [members, pending, activity, root, todoLists, posts] =
+  const monthGridStart = weekStart(`${todayDay().slice(0, 8)}01`);
+  const [members, pending, activity, root, todoLists, posts, events] =
     await Promise.all([
       listMembers(project.id),
       listPendingInvites(project.id),
@@ -48,6 +53,9 @@ export default async function ProjectPage({
       project.tools.includes("todos") ? listTodoPreview(project.id) : [],
       project.tools.includes("messages")
         ? listMessages(project.id, { limit: 3 }).then((r) => r.all)
+        : [],
+      project.tools.includes("schedule")
+        ? listEvents(project.id, monthGridStart, addDays(todayDay(), 90))
         : [],
     ]);
   // The Files card shows the tool's top level, 9 tiles: folders first, then files; images get their picture.
@@ -199,6 +207,8 @@ export default async function ProjectPage({
                   <FilesPreview tiles={tiles} />
                 ) : t.id === "todos" ? (
                   <TodosPreview lists={todoLists} />
+                ) : t.id === "schedule" ? (
+                  <CalendarPreview today={todayDay()} events={events} />
                 ) : t.id === "messages" ? (
                   <MessagesPreview
                     posts={posts.map((p) => ({
