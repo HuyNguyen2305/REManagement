@@ -1,3 +1,4 @@
+import { CardEmpty, PREVIEW_CARD } from "@/components/card-empty";
 import { Circle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -7,25 +8,15 @@ type PreviewList = {
   todos: { id: string; title: string }[]; // open to-dos only
 };
 
-const card =
-  "aspect-square overflow-hidden rounded-xl border bg-card transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/60 group-hover:shadow-md motion-reduce:transition-none";
-
 // The To-dos card on the project page: the first lists with their first to-dos, like Basecamp's card.
 export function TodosPreview({ lists }: { lists: PreviewList[] }) {
   const shown = lists.slice(0, 2);
   if (shown.length === 0)
     return (
-      <div
-        className={cn(
-          card,
-          "flex items-center justify-center border-dashed p-6 text-center",
-        )}
-      >
-        <p className="font-medium">No to-dos yet</p>
-      </div>
+      <CardEmpty kind="todos" title="No to-dos yet" hint="Start with a list" />
     );
   return (
-    <div className={cn(card, "flex flex-col gap-4 p-4")}>
+    <div className={cn(PREVIEW_CARD, "flex flex-col gap-4 p-4")}>
       {shown.map((l) => (
         <section key={l.id} className="min-w-0">
           <h3 className="truncate text-sm font-semibold" title={l.name}>

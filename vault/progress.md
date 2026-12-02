@@ -439,3 +439,10 @@ Dead-code and dead-file check: nothing unused (two script false alarms: `db/inde
 
 Not checked in a browser: hover states, trash confirm, the `?add=1` forms on the three pages, phone width, that Remove refuses a non-member.
 Steps since last review: 0 of 3.
+
+## Design pass 8: empty states on tool cards (2026-12-02, branch `claude/card-empty`, stacked on card-actions)
+
+- New `CardEmpty` (tool icon, what is missing, the first step) replaces the three dashed "No … yet" boxes on the Files, To-dos and Message board cards. `PREVIEW_CARD` is now shared instead of copied four times.
+- Calendar card: "No upcoming events" is now "Nothing scheduled".
+- Checks: lint, format, typecheck, 92 unit tests, production build. Not checked in a browser (needs an empty tool; creating one in the production database needs the owner's OK).
+- Steps since last review: 1 of 3.
