@@ -6,7 +6,13 @@ import { foldAccents } from "@/lib/fold-accents";
 // The small "Filter…" box: hides the tiles and rows in `target` whose data-name doesn't contain what you type
 // (accents and case ignored). It only toggles `hidden` on the server-rendered items.
 // shortcut: works on the DOM, so a router.refresh() while a filter is typed can show hidden items again; fine for a folder's worth of files.
-export function FilterBox({ target }: { target: string }) {
+export function FilterBox({
+  target,
+  label = "Filter files and folders",
+}: {
+  target: string;
+  label?: string;
+}) {
   const [shown, setShown] = useState<number | null>(null);
   const status = useId();
 
@@ -29,7 +35,7 @@ export function FilterBox({ target }: { target: string }) {
       <input
         type="search"
         placeholder="Filter…"
-        aria-label="Filter files and folders"
+        aria-label={label}
         aria-describedby={status}
         autoComplete="off"
         maxLength={100}

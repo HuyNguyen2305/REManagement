@@ -3,13 +3,13 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { messageComments, messages } from "@/db/schema";
+import { messageCategories, messageComments, messages } from "@/db/schema";
 import { parseComment } from "@/lib/comment";
 import type { CommentState } from "@/server/files/comments";
 import { isUuid } from "@/lib/uuid";
 import { requireMember } from "@/server/access";
 import { logActivity } from "@/server/activity";
-import { parseMessageInput } from "./validate";
+import { parseCategoryInput, parseMessageInput } from "./validate";
 
 export type MessageState = { error?: string; ok?: boolean; id?: string };
 
@@ -23,6 +23,25 @@ async function gate(projectId: string) {
   return project.tools.includes("messages") ? user : null;
 }
 
+// The category picked in the form, or null for none. A category from another project is refused.
+async function pickCategory(projectId: string, formData: FormData) {
+  const id = String(formData.get("category") ?? "");
+  if (!id) return { categoryId: null };
+  if (!isUuid(id)) return { error: "That category no longer exists." };
+  const [row] = await db
+    .select({ id: messageCategories.id })
+    .from(messageCategories)
+    .where(
+      and(
+        eq(messageCategories.id, id),
+        eq(messageCategories.projectId, projectId),
+      ),
+    );
+  return row
+    ? { categoryId: id }
+    : { error: "That category no longer exists." };
+}
+
 export async function createMessage(
   projectId: string,
   _prev: MessageState,
@@ -32,11 +51,18 @@ export async function createMessage(
   if (!user) return { error: GONE };
   const parsed = parseMessageInput(formData);
   if ("error" in parsed) return parsed;
+  const category = await pickCategory(projectId, formData);
+  if ("error" in category) return { error: category.error };
 
   const id = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(messages)
-      .values({ projectId, authorId: user.id, ...parsed })
+      .values({
+        projectId,
+        authorId: user.id,
+        categoryId: category.categoryId,
+        ...parsed,
+      })
       .returning({ id: messages.id });
     await logActivity(tx, {
       projectId,
@@ -63,10 +89,12 @@ export async function updateMessage(
   if (!user || !isUuid(messageId)) return { error: GONE };
   const parsed = parseMessageInput(formData);
   if ("error" in parsed) return parsed;
+  const category = await pickCategory(projectId, formData);
+  if ("error" in category) return { error: category.error };
 
   const [row] = await db
     .update(messages)
-    .set({ ...parsed, updatedAt: new Date() })
+    .set({ ...parsed, categoryId: category.categoryId, updatedAt: new Date() })
     .where(
       and(
         eq(messages.id, messageId),
@@ -114,4 +142,70 @@ export async function addMessageComment(
   if (!ok) return { error: GONE };
   refresh(projectId);
   return { posted: (prev.posted ?? 0) + 1 }; // a new value each time, so the form can clear itself
+}
+
+// Any member can pin or unpin, like Basecamp.
+export async function setPinned(
+  projectId: string,
+  messageId: string,
+  pinned: boolean,
+) {
+  const user = await gate(projectId);
+  if (!user || !isUuid(messageId)) return;
+  await db
+    .update(messages)
+    .set({ pinnedAt: pinned ? new Date() : null })
+    .where(and(eq(messages.id, messageId), eq(messages.projectId, projectId)));
+  refresh(projectId);
+}
+
+export type CategoryState = { error?: string; ok?: boolean };
+
+export async function createCategory(
+  projectId: string,
+  _prev: CategoryState,
+  formData: FormData,
+): Promise<CategoryState> {
+  if (!(await gate(projectId))) return { error: GONE };
+  const parsed = parseCategoryInput(formData);
+  if ("error" in parsed) return parsed;
+  await db.insert(messageCategories).values({ projectId, ...parsed });
+  refresh(projectId);
+  return { ok: true };
+}
+
+export async function updateCategory(
+  projectId: string,
+  categoryId: string,
+  _prev: CategoryState,
+  formData: FormData,
+): Promise<CategoryState> {
+  if (!(await gate(projectId)) || !isUuid(categoryId)) return { error: GONE };
+  const parsed = parseCategoryInput(formData);
+  if ("error" in parsed) return parsed;
+  await db
+    .update(messageCategories)
+    .set(parsed)
+    .where(
+      and(
+        eq(messageCategories.id, categoryId),
+        eq(messageCategories.projectId, projectId),
+      ),
+    );
+  refresh(projectId);
+  return { ok: true };
+}
+
+// Posts keep existing; they just lose the category (set null).
+export async function deleteCategory(projectId: string, categoryId: string) {
+  if (!(await gate(projectId)) || !isUuid(categoryId)) return;
+  await db
+    .delete(messageCategories)
+    .where(
+      and(
+        eq(messageCategories.id, categoryId),
+        eq(messageCategories.projectId, projectId),
+      ),
+    );
+  refresh(projectId);
 }

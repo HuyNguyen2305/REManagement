@@ -12,13 +12,15 @@ import { TITLE_MAX } from "@/server/messages/validate";
 export function MessageForm({
   action,
   projectId,
+  categories,
   initial,
   submitLabel,
   cancelHref,
 }: {
   action: (prev: MessageState, formData: FormData) => Promise<MessageState>;
   projectId: string;
-  initial?: { title: string; body: string };
+  categories: { id: string; emoji: string; name: string }[];
+  initial?: { title: string; body: string; categoryId: string | null };
   submitLabel: string;
   cancelHref: string;
 }) {
@@ -36,6 +38,19 @@ export function MessageForm({
 
   return (
     <form action={formAction} className="mt-6 flex flex-col gap-4">
+      <select
+        name="category"
+        defaultValue={initial?.categoryId ?? ""}
+        aria-label="Category"
+        className="h-11 w-full rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring sm:h-9 sm:w-72 sm:text-sm"
+      >
+        <option value="">Pick a category (optional)</option>
+        {categories.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.emoji} {c.name}
+          </option>
+        ))}
+      </select>
       <Input
         name="title"
         required

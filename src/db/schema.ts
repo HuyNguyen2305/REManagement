@@ -284,6 +284,23 @@ export const todoAssignees = pgTable(
   (t) => [primaryKey({ columns: [t.todoId, t.userId] })],
 ).enableRLS();
 
+// A label for posts, with an emoji. Each project has its own set (seeded with five on creation).
+export const messageCategories = pgTable(
+  "message_categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    emoji: text("emoji").notNull(),
+    name: text("name").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.projectId)],
+).enableRLS();
+
 // A post on a project's Message board. body is sanitised HTML from the editor. Step 22 adds trash.
 export const messages = pgTable(
   "messages",
@@ -295,6 +312,10 @@ export const messages = pgTable(
     authorId: uuid("author_id")
       .notNull()
       .references(() => users.id),
+    categoryId: uuid("category_id").references(() => messageCategories.id, {
+      onDelete: "set null",
+    }),
+    pinnedAt: timestamp("pinned_at", { withTimezone: true }), // null = not pinned
     title: text("title").notNull(),
     body: text("body").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
