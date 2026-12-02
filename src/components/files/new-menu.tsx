@@ -3,6 +3,7 @@
 import { FolderPlus, Plus, Upload } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Popover } from "@/components/popover";
+import { TOOLBAR_NEW } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createFolder, type FolderState } from "@/server/files/folders";
@@ -48,7 +49,7 @@ export function NewMenu({
           <span className="text-sm font-semibold">New…</span>
         </>
       }
-      triggerClassName="h-9 rounded-lg bg-primary px-3.5 text-primary-foreground shadow-md hover:bg-primary/90 max-sm:h-11"
+      triggerClassName={TOOLBAR_NEW}
       panelClassName="left-0 w-72"
     >
       <button

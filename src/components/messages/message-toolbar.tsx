@@ -2,6 +2,7 @@ import { Check, ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { FilterBox } from "@/components/files/filter-box";
 import { Popover } from "@/components/popover";
+import { TOOLBAR_NEW, TOOLBAR_SELECT } from "@/components/toolbar";
 import type { MessageSort } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 
@@ -39,10 +40,7 @@ export function MessageToolbar({
 
   return (
     <div className="mt-6 flex flex-wrap items-center gap-2">
-      <Link
-        href={`${base}/new`}
-        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-md outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11"
-      >
+      <Link href={`${base}/new`} className={TOOLBAR_NEW}>
         <Plus aria-hidden className="size-4" />
         New message
       </Link>
@@ -98,7 +96,7 @@ export function MessageToolbar({
             <ChevronDown aria-hidden className="size-3.5" />
           </>
         }
-        triggerClassName="h-9 gap-1 rounded-lg border bg-card px-3 text-sm min-h-0 max-sm:h-11"
+        triggerClassName={TOOLBAR_SELECT}
         panelClassName="left-0 w-56 p-1"
       >
         <p className="px-3 py-1.5 text-sm font-semibold">Sort by…</p>

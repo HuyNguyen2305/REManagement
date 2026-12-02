@@ -6,6 +6,7 @@ import { EventDialog } from "@/components/events/event-dialog";
 import { FilterBox } from "@/components/files/filter-box";
 import { RenameName } from "@/components/files/rename-name";
 import { ToolPageMenu } from "@/components/tool-page-menu";
+import { TOOLBAR_NEW } from "@/components/toolbar";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import {
   addDays,
@@ -73,7 +74,7 @@ export default async function SchedulePage({
           New event
         </>
       }
-      triggerClassName="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-md outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11"
+      triggerClassName={TOOLBAR_NEW}
     />
   );
 
