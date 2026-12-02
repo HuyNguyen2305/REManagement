@@ -533,3 +533,14 @@ Steps since last review: 0 of 3.
 - Checks: lint, format, typecheck, 100 unit tests, 8 database tests (chat and tools), production build; in the browser: add the tool, Vietnamese message, multi-line message, grouped header, delete, composer at the bottom, no send button. Not checked: 390px width, two people chatting at once.
 - Steps since last review: 1 of 3.
 - Next: Step D, Card Table basic (columns, cards, move between columns; two tables).
+
+## Step D: Card Table basic (2026-12-02, branch `claude/card-table`)
+
+- Walked through Basecamp's Card Table first (notes in memory `basecamp-walkthrough.md`). New tables `card_columns` and `cards` (migration 0024, applied to production with the owner's OK). "Card Table" joins the Add a tool list after Chat; adding it creates Triage, "Figuring it out", "In progress", Not now and Done (owner: names don't matter, people add and edit their own).
+- Board page `/projects/[id]/cards/[toolId]`: Triage row on top, the columns side by side (horizontal scroll), a "+" to add a column before Not now and Done, "Add a card" dialog (column picker, title, "Save and add another"), Filter box. Columns have a "..." menu (Add a card, 8 colours, Rename, Delete when empty and added by people). Cards and the added columns are dragged with native drag and drop (owner's choice); every card also has "Move to..." (phone and keyboard). Card page: title, who added it, Column chip with "Move along to...", Delete (asked twice).
+- Project card: each column as a row with its colour and count; empty says "No cards yet / Track work by moving cards across columns", hover "Add a card".
+- Every create, move to another column and delete writes Activity. Deleting a card or column is for good until step 22 (a column must be empty first).
+- Checks: lint, format, typecheck, 103 unit tests, 9 database tests (cards and tools), production build; in the browser: add the tool, add cards (Vietnamese titles, add another), drag a card to another column and reorder inside one, drag a column, "Move to...", rename, card page, project card. Drag events were fired by script (the browser tool cannot do real HTML5 drags). Not checked: 390px width, a real mouse drag, two people moving cards at once.
+- Fixed on the way: "Save and add another" kept the old title and Enter did not close (stale flag, now a ref); the column menu was clipped by the scroll row (row has a minimum height).
+- Steps since last review: 2 of 3.
+- Next: Step E, Card Table full (assignees, due date, notes, subtasks, comments, Not now and Done rails, On hold). Then the Roadmap plan, and the Admin-only permanent tool delete (own PR).

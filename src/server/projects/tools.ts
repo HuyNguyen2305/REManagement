@@ -4,7 +4,8 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { messageCategories, projectTools } from "@/db/schema";
+import { cardColumns, messageCategories, projectTools } from "@/db/schema";
+import { DEFAULT_COLUMNS } from "@/lib/cards";
 import { DEFAULT_CATEGORIES } from "@/lib/messages";
 import { isToolKind, toolById } from "@/lib/tools";
 import { isUuid } from "@/lib/uuid";
@@ -50,6 +51,12 @@ export async function addTool(projectId: string, kind: string) {
         .insert(messageCategories)
         .values(
           DEFAULT_CATEGORIES.map((c) => ({ ...c, projectId, toolId: tool.id })),
+        );
+    if (kind === "cards")
+      await tx
+        .insert(cardColumns)
+        .values(
+          DEFAULT_COLUMNS.map((c) => ({ ...c, projectId, toolId: tool.id })),
         );
   });
   refresh(projectId);
