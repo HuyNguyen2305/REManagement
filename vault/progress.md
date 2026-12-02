@@ -414,3 +414,9 @@ Steps since last review: 0 of 3.
 - Checked in Chrome on a production build at 1512 px: scrolled the project page, the search stays in the bar row, the "..." menu opens while scrolled. Not checked: 1024 px width, a tool page's Back link while scrolled, phone width.
 - "Back to top" button: noted in memory.md under Later, not built.
 - Steps since last review: 2 of 3.
+
+## Fix: the "+" tile sat 8 px high (2026-12-02, branch `claude/add-tile-align`, stacked on sticky-search)
+
+- The "+" tile's top offset was `pt-9` (36 px), but a card's heading row is `min-h-9` + `mb-2` = 44 px, so the tile sat 8 px above the cards (measured: tile 729, card 737). Now `pt-11`; measured again: both 737. The same offset places the open "Add a tool" square.
+- Checked by measuring in Chrome on a production build at 1512 px. Not checked: a screenshot of it (the tab froze), the open square, phone width.
+- Not counted as a design-pass step (a one-line fix). Steps since last review: 2 of 3.

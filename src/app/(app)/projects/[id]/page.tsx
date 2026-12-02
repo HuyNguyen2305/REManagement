@@ -121,8 +121,8 @@ export default async function ProjectPage({
             {enabled.map((t) => (
               <ToolCard key={t.id} projectId={project.id} tool={t} />
             ))}
-            {/* pt-9 = the heading row above the cards, so the tile and its square start level with them. */}
-            <li className="pt-9">
+            {/* pt-11 = the heading row above the cards (min-h-9 + mb-2 in tool-card.tsx), so the tile and its square start level with them. */}
+            <li className="pt-11">
               <AddToolTile
                 projectId={project.id}
                 tools={TOOLS.map((t) => ({
