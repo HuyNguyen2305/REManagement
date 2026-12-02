@@ -1,5 +1,6 @@
 import { Check, ChevronRight } from "lucide-react";
 import { BackLink } from "@/components/back-link";
+import { ClearAddParam } from "@/components/clear-add-param";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBox } from "@/components/files/filter-box";
 import { AddTodo } from "@/components/todos/add-todo";
@@ -18,10 +19,13 @@ const ITEMS = "todo-items"; // id the Filter box looks inside
 // Basecamp-style To-dos: a toolbar, then each list with its to-dos and an "Add a to-do" link under it.
 export default async function TodosPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string; toolId: string }>;
+  searchParams: Promise<{ add?: string }>;
 }) {
   const { id, toolId } = await params;
+  const { add } = await searchParams;
   const { project, tool } = await requireTool(id, toolId, "todos");
   const [lists, members] = await Promise.all([
     listTodoLists(tool.id),
@@ -32,6 +36,7 @@ export default async function TodosPage({
   return (
     <PageFrame>
       <Workspace>
+        {add === "1" && <ClearAddParam />}
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
           <ToolPageMenu projectId={project.id} tool={tool} />
@@ -47,7 +52,11 @@ export default async function TodosPage({
         </h1>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          <NewListMenu projectId={project.id} toolId={tool.id} />
+          <NewListMenu
+            projectId={project.id}
+            toolId={tool.id}
+            defaultOpen={add === "1"}
+          />
           <FilterBox target={ITEMS} />
         </div>
 

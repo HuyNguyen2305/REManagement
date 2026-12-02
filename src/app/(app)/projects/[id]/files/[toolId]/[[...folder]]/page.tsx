@@ -16,6 +16,7 @@ import { FilterBox } from "@/components/files/filter-box";
 import { RenameName } from "@/components/files/rename-name";
 import { RowMenu, RowMenuItem } from "@/components/files/row-menu";
 import { TrashButton } from "@/components/files/trash-button";
+import { ClearAddParam } from "@/components/clear-add-param";
 import { UploadZone } from "@/components/files/upload-zone";
 import { Popover } from "@/components/popover";
 import { ToolPageMenu } from "@/components/tool-page-menu";
@@ -38,7 +39,7 @@ export default async function FilesPage({
   searchParams,
 }: {
   params: Promise<{ id: string; toolId: string; folder?: string[] }>;
-  searchParams: Promise<{ sort?: string; view?: string }>;
+  searchParams: Promise<{ sort?: string; view?: string; add?: string }>;
 }) {
   const { id, toolId, folder } = await params;
   const query = await searchParams;
@@ -145,6 +146,7 @@ export default async function FilesPage({
   return (
     <PageFrame>
       <Workspace>
+        {query.add === "1" && <ClearAddParam />}
         <PanelBar>
           <BackLink
             href={here ? link({}, backTo) : backTo}
@@ -209,6 +211,7 @@ export default async function FilesPage({
             toolId={tool.id}
             folderId={here?.id ?? null}
             toolbar={toolbar}
+            openNew={query.add === "1"}
           >
             {empty ? (
               <EmptyState title="Drop files here or press New…" />

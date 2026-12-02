@@ -420,3 +420,29 @@ Steps since last review: 0 of 3.
 - The "+" tile's top offset was `pt-9` (36 px), but a card's heading row is `min-h-9` + `mb-2` = 44 px, so the tile sat 8 px above the cards (measured: tile 729, card 737). Now `pt-11`; measured again: both 737. The same offset places the open "Add a tool" square.
 - Checked by measuring in Chrome on a production build at 1512 px. Not checked: a screenshot of it (the tab froze), the open square, phone width.
 - Not counted as a design-pass step (a one-line fix). Steps since last review: 2 of 3.
+
+## Design pass 7: hover buttons on tool cards (2026-12-02, branch `claude/card-actions`, stacked on add-tile-align)
+
+- Like Basecamp: on hover or keyboard focus (always on touch screens) a card shows an "Add a …" button on its heading line (Upload a file, Add a list, Add a message, Add an event) and a trash icon at the bottom right.
+- The add buttons open the tool with the form already open: Messages goes to `/new`; the others use `?add=1` (`Popover` and `EventDialog` got a `defaultOpen` option).
+- The trash icon asks first ("Yes, remove"), then hides the tool with `setToolOn(false)` (Activity row, already tested). Customize tools turns it back on.
+- Checks: lint, format, typecheck, 91 unit tests, production build. Not checked in a browser (the server was stopped for low memory).
+- Steps since last review: 3 of 3. Review 9 is due before the next step.
+
+## Review 9 (2026-12-02, branch `claude/card-actions`, covers dc198a3..49be574)
+
+Dead-code and dead-file check: nothing unused (two script false alarms: `db/index.ts` is imported as `@/db`, `images.d.ts` is ambient). Findings and fixes:
+
+1. `?add=1` stayed in the address, so a reload or Back reopened the form: new `ClearAddParam` removes it once the form is open (unit test for the URL helper). Fixed.
+2. The Files card button said "Upload a file" but opens the New… menu: now "Add a file". Fixed.
+3. `has-[details[open]]` sat on the Add link, which has no `<details>`: moved to the trash wrapper only. Fixed.
+
+Not checked in a browser: hover states, trash confirm, the `?add=1` forms on the three pages, phone width, that Remove refuses a non-member.
+Steps since last review: 0 of 3.
+
+## Design pass 8: empty states on tool cards (2026-12-02, branch `claude/card-empty`, stacked on card-actions)
+
+- New `CardEmpty` (tool icon, what is missing, the first step) replaces the three dashed "No … yet" boxes on the Files, To-dos and Message board cards. `PREVIEW_CARD` is now shared instead of copied four times.
+- Calendar card: "No upcoming events" is now "Nothing scheduled".
+- Checks: lint, format, typecheck, 92 unit tests, production build. Not checked in a browser (needs an empty tool; creating one in the production database needs the owner's OK).
+- Steps since last review: 1 of 3.

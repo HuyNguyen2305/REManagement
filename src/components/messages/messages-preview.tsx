@@ -1,8 +1,6 @@
+import { CardEmpty, PREVIEW_CARD } from "@/components/card-empty";
 import { Avatar } from "@/components/avatar";
 import { cn } from "@/lib/utils";
-
-const card =
-  "aspect-square overflow-hidden rounded-xl border bg-card transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/60 group-hover:shadow-md motion-reduce:transition-none";
 
 // The Message board card on the project page: the latest posts, title and a line of text.
 export function MessagesPreview({
@@ -12,17 +10,14 @@ export function MessagesPreview({
 }) {
   if (posts.length === 0)
     return (
-      <div
-        className={cn(
-          card,
-          "flex items-center justify-center border-dashed p-6 text-center",
-        )}
-      >
-        <p className="font-medium">No messages yet</p>
-      </div>
+      <CardEmpty
+        kind="messages"
+        title="No messages yet"
+        hint="Post the first one"
+      />
     );
   return (
-    <ul className={cn(card, "flex flex-col gap-4 p-4")}>
+    <ul className={cn(PREVIEW_CARD, "flex flex-col gap-4 p-4")}>
       {posts.map((p) => (
         <li key={p.id} className="flex min-w-0 gap-2.5">
           <Avatar name={p.authorName} className="size-7 shrink-0" />

@@ -4,6 +4,7 @@ import {
   FilesPreview,
   type PreviewTile,
 } from "@/components/files/files-preview";
+import { RemoveToolButton } from "@/components/remove-tool-button";
 import { MessagesPreview } from "@/components/messages/messages-preview";
 import { TodosPreview } from "@/components/todos/todos-preview";
 import { addDays, weekStart } from "@/lib/calendar";
@@ -76,6 +77,23 @@ async function Preview({ tool }: { tool: ProjectTool }) {
   }
 }
 
+// The "Add …" button on a card's heading line: where it goes and what it says, per kind of tool.
+// Messages has its own page; the others open their tool page with the add form already open (?add=1).
+const ADD = {
+  files: { label: "Add a file", path: "?add=1" },
+  todos: { label: "Add a list", path: "?add=1" },
+  messages: { label: "Add a message", path: "/new" },
+  schedule: { label: "Add an event", path: "?add=1" },
+} as const;
+
+// Basecamp's small outlined button: 24px tall, 12px text, no icon (44px on a phone).
+const ADD_BUTTON =
+  "inline-flex h-6 items-center rounded-lg border border-foreground/25 bg-card px-2 text-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11 max-sm:px-3 max-sm:text-sm";
+
+// Hover (or keyboard focus) shows the card's buttons; a touch screen has no hover, so they always show there.
+const SHOWN =
+  "opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none";
+
 // One tool on the project home: its name above a live preview. The whole card opens the tool (stretched link);
 // renaming and removing live inside the tool (its "…" menu) and on the Customize page, so the home stays quiet.
 export function ToolCard({
@@ -93,10 +111,27 @@ export function ToolCard({
         aria-label={`Open ${tool.name}`}
         className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       />
-      <h2 className="display-title mb-2 flex min-h-9 items-center truncate text-lg text-primary">
+      <h2 className="display-title mb-2 flex min-h-9 items-center truncate pr-28 text-lg text-primary">
         {tool.name}
       </h2>
+      <div className="absolute top-0 right-0 z-10 flex h-9 items-center">
+        <Link
+          href={`${href}${ADD[tool.kind].path}`}
+          className={`${ADD_BUTTON} ${SHOWN}`}
+        >
+          {ADD[tool.kind].label}
+        </Link>
+      </div>
       <Preview tool={tool} />
+      <div
+        className={`absolute right-1 bottom-1 z-10 has-[details[open]]:opacity-100 ${SHOWN}`}
+      >
+        <RemoveToolButton
+          projectId={projectId}
+          toolId={tool.id}
+          name={tool.name}
+        />
+      </div>
     </li>
   );
 }

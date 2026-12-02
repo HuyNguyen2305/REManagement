@@ -1,3 +1,4 @@
+import { PREVIEW_CARD } from "@/components/card-empty";
 import {
   coversDay,
   dayOfMonth,
@@ -6,9 +7,6 @@ import {
   weeksFrom,
 } from "@/lib/calendar";
 import { cn } from "@/lib/utils";
-
-const card =
-  "aspect-square overflow-hidden rounded-xl border bg-card transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/60 group-hover:shadow-md motion-reduce:transition-none";
 
 type Ev = {
   id: string;
@@ -34,7 +32,7 @@ export function CalendarPreview({
   const upcoming = events.filter((e) => e.endOn >= today).slice(0, 2);
 
   return (
-    <div className={cn(card, "flex flex-col gap-2 p-3")}>
+    <div className={cn(PREVIEW_CARD, "flex flex-col gap-2 p-3")}>
       <p className="text-center text-xs font-semibold">{monthTitle(today)}</p>
       <div className="grid grid-cols-7 gap-y-0.5 text-center text-[0.65rem]">
         {["S", "M", "T", "W", "T", "F", "S"].map((d, i) => (
@@ -67,7 +65,7 @@ export function CalendarPreview({
       </div>
       <div className="min-h-0 border-t pt-2 text-xs">
         {upcoming.length === 0 ? (
-          <p className="text-muted-foreground">No upcoming events</p>
+          <p className="text-muted-foreground">Nothing scheduled</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {upcoming.map((e) => (

@@ -1,3 +1,4 @@
+import { CardEmpty, PREVIEW_CARD } from "@/components/card-empty";
 import { Folder } from "lucide-react";
 import { FileThumb } from "@/components/files/file-thumb";
 import { cn } from "@/lib/utils";
@@ -6,25 +7,19 @@ export type PreviewTile =
   | { kind: "folder"; id: string; name: string }
   | { kind: "file"; id: string; name: string; mimeType: string; url?: string };
 
-const card =
-  "aspect-square overflow-hidden rounded-xl border bg-card transition-[box-shadow,border-color] duration-150 ease-out group-hover:border-foreground/60 group-hover:shadow-md motion-reduce:transition-none";
-
 // The Files card on the project page, like Basecamp's: a flush 3x3 grid of the tool's top level (folders first, then files).
 // Images show as pictures; everything else is an icon tile with its name.
 export function FilesPreview({ tiles }: { tiles: PreviewTile[] }) {
   if (tiles.length === 0)
     return (
-      <div
-        className={cn(
-          card,
-          "flex items-center justify-center border-dashed p-6 text-center",
-        )}
-      >
-        <p className="font-medium">No files yet</p>
-      </div>
+      <CardEmpty
+        kind="files"
+        title="No files yet"
+        hint="Drop files here or add one"
+      />
     );
   return (
-    <ul className={cn(card, "grid grid-cols-3 grid-rows-3")}>
+    <ul className={cn(PREVIEW_CARD, "grid grid-cols-3 grid-rows-3")}>
       {tiles.map((t) => (
         <li
           key={t.id}
