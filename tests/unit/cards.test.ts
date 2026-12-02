@@ -5,7 +5,12 @@ import {
   isColumnColor,
   placeAt,
 } from "@/lib/cards";
-import { parseCardTitle, parseColumnName } from "@/server/cards/validate";
+import {
+  parseCardInput,
+  parseCardTitle,
+  parseColumnName,
+  parseStepInput,
+} from "@/server/cards/validate";
 
 test("placeAt puts an id at an index counted without it, clamped", () => {
   expect(placeAt(["a", "b", "c"], "a", 2)).toEqual(["b", "c", "a"]);
@@ -33,4 +38,53 @@ test("colours and names are checked", () => {
   expect(parseColumnName("x".repeat(41))).toHaveProperty("error");
   expect(parseCardTitle("x".repeat(201))).toHaveProperty("error");
   expect(parseCardTitle("Thiết kế đèn")).toEqual({ title: "Thiết kế đèn" });
+});
+
+const form = (o: Record<string, string>, who: string[] = []) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries(o)) f.set(k, v);
+  for (const id of who) f.append("assignee", id);
+  return f;
+};
+
+test("the card form cleans notes, checks the day and keeps only real ids", () => {
+  const id = crypto.randomUUID();
+  const r = parseCardInput(
+    form(
+      {
+        title: " Đèn  sảnh ",
+        notes: "<p>Hi<script>x()</script></p>",
+        dueOn: "2026-12-24",
+      },
+      [id, id, "nope"],
+    ),
+  );
+  expect(r).toEqual({
+    title: "Đèn sảnh",
+    notes: "<p>Hi</p>",
+    dueOn: "2026-12-24",
+    assigneeIds: [id],
+  });
+  expect(
+    parseCardInput(form({ title: "a", dueOn: "2026-02-31" })),
+  ).toHaveProperty("error");
+  expect(parseCardInput(form({ title: "" }))).toHaveProperty("error");
+  expect(parseCardInput(form({ title: "a", notes: "<p></p>" }))).toMatchObject({
+    notes: "",
+  });
+});
+
+test("a subtask needs a title; person and day are optional but checked", () => {
+  expect(parseStepInput(form({ title: "Đo" }))).toEqual({
+    title: "Đo",
+    assigneeId: null,
+    dueOn: null,
+  });
+  expect(parseStepInput(form({ title: " " }))).toHaveProperty("error");
+  expect(parseStepInput(form({ title: "a", assignee: "x" }))).toHaveProperty(
+    "error",
+  );
+  expect(
+    parseStepInput(form({ title: "a", dueOn: "2026-13-01" })),
+  ).toHaveProperty("error");
 });

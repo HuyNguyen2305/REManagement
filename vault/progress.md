@@ -544,3 +544,16 @@ Steps since last review: 0 of 3.
 - Fixed on the way: "Save and add another" kept the old title and Enter did not close (stale flag, now a ref); the column menu was clipped by the scroll row (row has a minimum height).
 - Steps since last review: 2 of 3.
 - Next: Step E, Card Table full (assignees, due date, notes, subtasks, comments, Not now and Done rails, On hold). Then the Roadmap plan, and the Admin-only permanent tool delete (own PR).
+
+## Step E: Card Table full (2026-12-02, branch `claude/card-full`)
+
+- Decisions (owner): one PR; rich-text notes (the Message board editor); one assignee per subtask now, several later; Not now and Done as narrow right-edge strips with their own pages like Basecamp; features first, design pass later (Basecamp project-home design details saved in memory `basecamp-walkthrough.md`).
+- Migration 0025 (applied to production with the owner's OK): `card_assignees`, `card_comments`, `card_steps`; `cards.notes/due_on/on_hold/moved_at`; `card_columns.on_hold_enabled`.
+- Card page: Edit form (title, people, due day, rich notes), subtasks (add, edit, tick, delete asked twice), comments, "Put on hold" and Copy link and Delete in the "..." menu. Board tile shows people, due day, subtasks n/m and comment count.
+- On hold: a column's "..." menu turns it on; held cards sit last under an ON HOLD line; moving a card to another column releases it; turning the switch off releases all.
+- Not now and Done: narrow strips with count and vertical name; drop a card on one to move it; clicking opens a page with a Filter box and the cards grouped by the day they were moved (new `moved_at`).
+- Every update, comment, hold, subtask add and tick writes Activity.
+- Checks: lint, format, typecheck, 105 unit tests, 14 database tests (cards, card details, tools), build; browser: edit form with Vietnamese notes, tile extras, subtask add and tick, comment, rails and the Done page, column menu. Not checked in the browser: dropping a card on a strip, the ON HOLD line, 390px width.
+- Fixed on the way: the edit form wiped its fields after an error (React 19 resets forms; now submitKeeping).
+- Steps since last review: 3 of 3. Review 12 is due now, before the next step.
+- Next: Review 12 (ponytail-review and dead-code check), then the Admin-only permanent tool delete (own PR), then the Roadmap plan.

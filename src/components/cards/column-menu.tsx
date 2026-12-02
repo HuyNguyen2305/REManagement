@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Plus } from "lucide-react";
+import { Check, Pause, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState } from "react";
 import { DeleteItem } from "@/components/delete-item";
@@ -19,6 +19,7 @@ import {
   deleteColumn,
   renameColumn,
   setColumnColor,
+  setColumnHold,
   type CardState,
 } from "@/server/cards/actions";
 import { COLUMN_NAME_MAX } from "@/server/cards/validate";
@@ -33,7 +34,13 @@ export function ColumnMenu({
 }: {
   projectId: string;
   boardHref: string;
-  column: { id: string; name: string; color: string; kind: string };
+  column: {
+    id: string;
+    name: string;
+    color: string;
+    kind: string;
+    onHoldEnabled: boolean;
+  };
   onAddCard: () => void;
 }) {
   const router = useRouter();
@@ -61,6 +68,20 @@ export function ColumnMenu({
         <Plus aria-hidden className="absolute left-3 size-4" />
         Add a card
       </button>
+      {column.kind === "column" && (
+        <button
+          type="button"
+          data-close
+          onClick={async () => {
+            await setColumnHold(projectId, column.id, !column.onHoldEnabled);
+            router.refresh();
+          }}
+          className={MENU_ITEM}
+        >
+          <Pause aria-hidden className="absolute left-3 size-4" />
+          {column.onHoldEnabled ? "Turn off On hold" : "Turn on On hold"}
+        </button>
+      )}
       <MenuDivider />
       <div
         role="group"

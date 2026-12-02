@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { MessageCircle } from "lucide-react";
+import { Fragment, useState, useTransition } from "react";
 import { AddCardDialog } from "@/components/cards/add-card-dialog";
+import { Avatar } from "@/components/avatar";
 import { FilterBox } from "@/components/files/filter-box";
 import { Button } from "@/components/ui/button";
 import { AddColumnDialog } from "@/components/cards/add-column-dialog";
 import { CardMoveMenu } from "@/components/cards/move-menu";
 import { ColumnMenu } from "@/components/cards/column-menu";
 import { columnColor } from "@/lib/cards";
-import { formatShortDate } from "@/lib/format";
+import { formatDue, formatShortDate, shortName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { moveCard, moveColumn } from "@/server/cards/actions";
 import type { BoardColumn } from "@/server/cards/queries";
@@ -50,7 +52,9 @@ export function Board({
   const [, start] = useTransition();
 
   const triage = columns.filter((c) => c.kind === "triage");
-  const edge = columns.filter((c) => c.kind === "not_now" || c.kind === "done");
+  const rails = columns.filter(
+    (c) => c.kind === "not_now" || c.kind === "done",
+  );
   const added = columns.filter((c) => c.kind === "column");
   const pick = columns.map((c) => ({ id: c.id, name: c.name }));
   const boardHref = `/projects/${projectId}/cards/${toolId}`;
@@ -78,6 +82,44 @@ export function Board({
     const at = ids.indexOf(targetId) + (after ? 1 : 0);
     clear();
     start(async () => finish(await moveColumn(projectId, id, at)));
+  }
+
+  // Not now and Done: a narrow strip at the right edge. A card dropped on it goes to the end; a click opens its page.
+  function renderRail(c: BoardColumn) {
+    const look = columnColor(c.color);
+    return (
+      <section
+        key={c.id}
+        aria-label={c.name}
+        onDragOver={(e) => {
+          if (drag?.type !== "card") return;
+          e.preventDefault();
+          setOver(`end:${c.id}`);
+        }}
+        onDragLeave={() => setOver(null)}
+        onDrop={(e) => {
+          e.preventDefault();
+          dropCard(c.id, c.cards.length);
+        }}
+        className={cn(
+          "w-12 shrink-0 self-stretch rounded-lg border border-t-4",
+          look.top,
+          look.tint,
+          over === `end:${c.id}` && "ring-2 ring-primary/40",
+        )}
+      >
+        <Link
+          href={`${boardHref}/col/${c.id}`}
+          aria-label={`${c.name}, ${c.cards.length} cards`}
+          className="flex h-full min-h-48 flex-col items-center gap-3 rounded-lg px-1 py-3 text-sm font-semibold outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <span className="font-normal text-muted-foreground">
+            {c.cards.length}
+          </span>
+          <span className="[writing-mode:vertical-rl]">{c.name}</span>
+        </Link>
+      </section>
+    );
   }
 
   function renderColumn(c: BoardColumn, row: boolean) {
@@ -152,71 +194,118 @@ export function Board({
               className="h-14 rounded-md border border-dashed border-foreground/20"
             />
           )}
-          {c.cards.map((card) => (
-            <li
-              key={card.id}
-              data-card
-              data-name={card.title}
-              draggable
-              onDragStart={(e) => {
-                e.stopPropagation();
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("text/plain", card.id);
-                setDrag({ type: "card", id: card.id });
-              }}
-              onDragEnd={clear}
-              onDragOver={(e) => {
-                if (drag?.type !== "card") return;
-                e.preventDefault();
-                e.stopPropagation();
-                setOver(
-                  `card:${card.id}:${inSecondHalf(e, !row) ? "after" : "before"}`,
-                );
-              }}
-              onDrop={(e) => {
-                if (drag?.type !== "card") return;
-                e.preventDefault();
-                e.stopPropagation();
-                if (drag.id === card.id) return clear();
-                const ids = c.cards
-                  .map((x) => x.id)
-                  .filter((x) => x !== drag.id);
-                dropCard(
-                  c.id,
-                  ids.indexOf(card.id) + (inSecondHalf(e, !row) ? 1 : 0),
-                );
-              }}
-              className={cn(
-                "group/card relative rounded-md border bg-card p-2.5 shadow-xs transition-[box-shadow,opacity] duration-150 hover:shadow-md motion-reduce:transition-none",
-                row && "w-60 max-sm:w-full",
-                drag?.id === card.id && "opacity-40",
-                over === `card:${card.id}:before` &&
-                  "shadow-[0_-3px_0_0_var(--color-primary)]",
-                over === `card:${card.id}:after` &&
-                  "shadow-[0_3px_0_0_var(--color-primary)]",
-              )}
-            >
-              <Link
-                href={`${boardHref}/c/${card.id}`}
-                draggable={false}
-                className="block pr-7 text-sm font-medium break-words outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+          {c.cards.map((card, i) => (
+            <Fragment key={card.id}>
+              {c.onHoldEnabled &&
+                card.onHold &&
+                !c.cards[i - 1]?.onHold &&
+                !row && (
+                  <li
+                    aria-label="On hold"
+                    className="flex items-center gap-2 text-[0.65rem] font-semibold tracking-wide text-muted-foreground uppercase before:h-px before:flex-1 before:bg-foreground/20 after:h-px after:flex-1 after:bg-foreground/20"
+                  >
+                    On hold
+                  </li>
+                )}
+              <li
+                data-card
+                data-name={card.title}
+                draggable
+                onDragStart={(e) => {
+                  e.stopPropagation();
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", card.id);
+                  setDrag({ type: "card", id: card.id });
+                }}
+                onDragEnd={clear}
+                onDragOver={(e) => {
+                  if (drag?.type !== "card") return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setOver(
+                    `card:${card.id}:${inSecondHalf(e, !row) ? "after" : "before"}`,
+                  );
+                }}
+                onDrop={(e) => {
+                  if (drag?.type !== "card") return;
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (drag.id === card.id) return clear();
+                  const ids = c.cards
+                    .map((x) => x.id)
+                    .filter((x) => x !== drag.id);
+                  dropCard(
+                    c.id,
+                    ids.indexOf(card.id) + (inSecondHalf(e, !row) ? 1 : 0),
+                  );
+                }}
+                className={cn(
+                  "group/card relative rounded-md border bg-card p-2.5 shadow-xs transition-[box-shadow,opacity] duration-150 hover:shadow-md motion-reduce:transition-none",
+                  row && "w-60 max-sm:w-full",
+                  drag?.id === card.id && "opacity-40",
+                  over === `card:${card.id}:before` &&
+                    "shadow-[0_-3px_0_0_var(--color-primary)]",
+                  over === `card:${card.id}:after` &&
+                    "shadow-[0_3px_0_0_var(--color-primary)]",
+                )}
               >
-                {card.title}
-              </Link>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                By {card.authorName} on{" "}
-                {formatShortDate(new Date(card.createdAt))}
-              </p>
-              <div className="absolute top-1 right-1 z-10 opacity-0 transition-opacity group-focus-within/card:opacity-100 group-hover/card:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none">
-                <CardMoveMenu
-                  projectId={projectId}
-                  cardId={card.id}
-                  title={card.title}
-                  columns={pick}
-                  currentId={c.id}
-                />
-              </div>
-            </li>
+                <Link
+                  href={`${boardHref}/c/${card.id}`}
+                  draggable={false}
+                  className="block pr-7 text-sm font-medium break-words outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                >
+                  {card.title}
+                </Link>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  By {card.authorName} on{" "}
+                  {formatShortDate(new Date(card.createdAt))}
+                </p>
+                {(card.assignees.length > 0 ||
+                  card.dueOn ||
+                  card.stepsTotal > 0 ||
+                  card.comments > 0) && (
+                  <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                    {card.assignees.map((a) => (
+                      <span
+                        key={a.id}
+                        title={a.name}
+                        className="inline-flex items-center gap-1"
+                      >
+                        <Avatar
+                          name={a.name}
+                          className="size-4 text-[0.5rem]"
+                        />
+                        {card.assignees.length < 3 && shortName(a.name)}
+                      </span>
+                    ))}
+                    {card.dueOn && <span>Due {formatDue(card.dueOn)}</span>}
+                    {card.stepsTotal > 0 && (
+                      <span>
+                        {card.stepsDone}/{card.stepsTotal}
+                      </span>
+                    )}
+                    {card.comments > 0 && (
+                      <span
+                        className="inline-flex items-center gap-1"
+                        aria-label={`${card.comments} comments`}
+                      >
+                        <MessageCircle aria-hidden className="size-3" />
+                        {card.comments}
+                      </span>
+                    )}
+                  </p>
+                )}
+                <div className="absolute top-1 right-1 z-10 opacity-0 transition-opacity group-focus-within/card:opacity-100 group-hover/card:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none">
+                  <CardMoveMenu
+                    projectId={projectId}
+                    cardId={card.id}
+                    title={card.title}
+                    columns={pick}
+                    currentId={c.id}
+                  />
+                </div>
+              </li>
+            </Fragment>
           ))}
         </ul>
       </section>
@@ -245,7 +334,7 @@ export function Board({
         <div className="-mx-1 flex min-h-[26rem] items-start gap-3 overflow-x-auto px-1 pb-3">
           {added.map((c) => renderColumn(c, false))}
           <AddColumnDialog projectId={projectId} toolId={toolId} />
-          {edge.map((c) => renderColumn(c, false))}
+          {rails.map((c) => renderRail(c))}
         </div>
       </div>
       {error && (
