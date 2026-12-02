@@ -4,14 +4,21 @@ import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { cardColumns, messageCategories, projectTools } from "@/db/schema";
+import {
+  cardColumns,
+  fileVersions,
+  files,
+  messageCategories,
+  projectTools,
+} from "@/db/schema";
 import { DEFAULT_COLUMNS } from "@/lib/cards";
 import { DEFAULT_CATEGORIES } from "@/lib/messages";
 import { isToolKind, toolById } from "@/lib/tools";
+import { deleteObject } from "@/lib/storage";
 import { isUuid } from "@/lib/uuid";
 import { logActivity } from "@/server/activity";
-import { requireMember } from "@/server/access";
-import { parseToolName } from "./validate";
+import { requireAdmin, requireMember } from "@/server/access";
+import { nameMatches, parseToolName } from "./validate";
 
 const refresh = (projectId: string) =>
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -93,9 +100,52 @@ export async function setToolOn(
   refresh(projectId);
 }
 
-// From inside the tool's own page: hide it, then go back to the project home (the tool's page is gone once it is off).
-export async function removeToolAndLeave(projectId: string, toolId: string) {
-  await setToolOn(projectId, toolId, false);
+// Admin only, for good: the tool and everything in it (every table cascades from project_tools), then its files in Storage.
+// The caller must type the tool's name; checked here too, not only in the dialog. Ends by sending the Admin to the project home.
+export async function deleteTool(
+  projectId: string,
+  toolId: string,
+  typedName: string,
+): Promise<{ error: string }> {
+  const user = await requireAdmin();
+  if (!isUuid(projectId) || !isUuid(toolId))
+    return { error: "That tool doesn't exist." };
+  const keys = await db.transaction(async (tx) => {
+    const [tool] = await tx
+      .select({ name: projectTools.name })
+      .from(projectTools)
+      .where(
+        and(eq(projectTools.id, toolId), eq(projectTools.projectId, projectId)),
+      );
+    if (!tool) return null;
+    if (!nameMatches(typedName, tool.name)) return "name" as const;
+    const [current, older] = await Promise.all([
+      tx
+        .select({ key: files.storageKey })
+        .from(files)
+        .where(eq(files.toolId, toolId)),
+      tx
+        .select({ key: fileVersions.storageKey })
+        .from(fileVersions)
+        .innerJoin(files, eq(files.id, fileVersions.fileId))
+        .where(eq(files.toolId, toolId)),
+    ]);
+    await tx.delete(projectTools).where(eq(projectTools.id, toolId));
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "deleted",
+      subjectType: "tool",
+      subjectId: toolId,
+      summary: `deleted the tool ${tool.name}`,
+    });
+    return [...new Set([...current, ...older].map((r) => r.key))];
+  });
+  if (!keys) return { error: "That tool doesn't exist." };
+  if (keys === "name") return { error: "The name doesn't match." };
+  // After the commit: a Storage failure leaves stray files, never a half-deleted tool.
+  await Promise.allSettled(keys.map((k) => deleteObject(k)));
+  refresh(projectId);
   redirect(`/projects/${projectId}`);
 }
 

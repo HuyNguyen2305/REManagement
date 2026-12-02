@@ -11,6 +11,8 @@ if (existsSync(".env.local"))
 const live = !!process.env.DATABASE_URL;
 
 const ids = vi.hoisted(() => ({ me: crypto.randomUUID() }));
+const who = vi.hoisted(() => ({ role: "admin" as "admin" | "member" }));
+const removed = vi.hoisted(() => [] as string[]);
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("next/navigation", () => ({
@@ -20,6 +22,15 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/server/access", () => ({
   requireMember: async () => ({ user: { id: ids.me }, project: {} }),
+  requireAdmin: async () => {
+    if (who.role !== "admin") throw new Error("NOT_FOUND");
+    return { id: ids.me, role: "admin" };
+  },
+}));
+vi.mock("@/lib/storage", () => ({
+  deleteObject: async (key: string) => {
+    removed.push(key);
+  },
 }));
 
 const d = test.skipIf(!live);
@@ -178,24 +189,81 @@ d(
 );
 
 d(
-  "removing a tool from inside it hides it, writes one Activity row and sends you to the project home",
+  "deleting a tool is Admin only, needs its exact name, removes everything in it and its files, and logs it",
   async () => {
     const [p3] = await db
       .insert(s.projects)
-      .values({ name: "Tools leave test", createdById: ids.me })
+      .values({ name: "Tools delete test", createdById: ids.me })
       .returning({ id: s.projects.id });
     try {
-      await tools.addTool(p3.id, "todos");
-      const [tool] = await q.listTools(p3.id);
-      await expect(tools.removeToolAndLeave(p3.id, tool.id)).rejects.toThrow(
-        `REDIRECT /projects/${p3.id}`,
+      await tools.addTool(p3.id, "files");
+      await tools.addTool(p3.id, "cards");
+      await tools.addTool(p3.id, "messages");
+      const [filesTool, cardsTool, messagesTool] = await q.listTools(p3.id);
+      const [file] = await db
+        .insert(s.files)
+        .values({
+          projectId: p3.id,
+          toolId: filesTool.id,
+          name: "a.pdf",
+          storageKey: `projects/${p3.id}/${crypto.randomUUID()}`,
+          size: 1,
+          mimeType: "application/pdf",
+          uploadedById: ids.me,
+        })
+        .returning();
+      const oldKey = `projects/${p3.id}/${crypto.randomUUID()}`;
+      await db.insert(s.fileVersions).values({
+        fileId: file.id,
+        storageKey: oldKey,
+        size: 1,
+        mimeType: "application/pdf",
+        uploadedById: ids.me,
+      });
+
+      who.role = "member";
+      await expect(
+        tools.deleteTool(p3.id, filesTool.id, "Files"),
+      ).rejects.toThrow("NOT_FOUND");
+      who.role = "admin";
+      expect(await tools.deleteTool(p3.id, filesTool.id, "files")).toEqual({
+        error: "The name doesn't match.",
+      });
+      expect(await tools.deleteTool(p3.id, filesTool.id, "")).toHaveProperty(
+        "error",
       );
-      expect((await q.listTools(p3.id))[0].removedAt).not.toBeNull();
+      expect(
+        await tools.deleteTool(crypto.randomUUID(), filesTool.id, "Files"),
+      ).toEqual({ error: "That tool doesn't exist." });
+      expect(await q.listTools(p3.id)).toHaveLength(3);
+      expect(removed).toEqual([]);
+
+      await expect(
+        tools.deleteTool(p3.id, filesTool.id, " Files "),
+      ).rejects.toThrow(`REDIRECT /projects/${p3.id}`);
+      expect(removed.sort()).toEqual([file.storageKey, oldKey].sort());
+      expect(
+        await db.select().from(s.files).where(eq(s.files.toolId, filesTool.id)),
+      ).toHaveLength(0);
+
+      await expect(
+        tools.deleteTool(p3.id, cardsTool.id, "Card Table"),
+      ).rejects.toThrow("REDIRECT");
+      await expect(
+        tools.deleteTool(p3.id, messagesTool.id, "Message board"),
+      ).rejects.toThrow("REDIRECT");
+      expect(await q.listTools(p3.id)).toHaveLength(0);
+      for (const t of [s.cardColumns, s.messageCategories])
+        expect(
+          await db.select().from(t).where(eq(t.projectId, p3.id)),
+        ).toHaveLength(0);
       const rows = await db
         .select()
         .from(s.activity)
-        .where(eq(s.activity.subjectId, tool.id));
-      expect(rows.filter((r) => r.verb === "removed")).toHaveLength(1);
+        .where(eq(s.activity.subjectId, filesTool.id));
+      expect(rows.find((r) => r.verb === "deleted")?.summary).toBe(
+        "deleted the tool Files",
+      );
     } finally {
       await db.delete(s.projects).where(eq(s.projects.id, p3.id));
     }
