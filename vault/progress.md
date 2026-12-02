@@ -454,3 +454,10 @@ Steps since last review: 0 of 3.
 - Checks: lint, format, typecheck, 92 unit tests, production build. Not checked in a browser (needs a pinned message; pinning writes to the production database).
 - Steps since last review: 2 of 3.
 - Next: the same pass for To-dos, Files and Calendar cards, one per step, each measured against Basecamp first.
+
+## Design pass 10: "Add a tool" list ends with Customize tools (2026-12-02, branch `claude/add-tool-customize`, stacked on pinned-message)
+
+- The "+" tile list now ends with a divider and a "Customize tools" row (gear icon, links to the Customize page), like Basecamp.
+- `TOOLS` is in Basecamp's order: Message board, To-dos, Files, Calendar (display order only; tool positions on projects are unchanged). Chat, Card Table and External link join the list when their own steps land (plan: A Customize tools, B External links, C Chat, D Card Table basic, E Card Table full; each needs migrations, asked before applying).
+- Checks: lint, format, typecheck, 92 unit tests. Not checked in a browser.
+- Steps since last review: 3 of 3. Review 10 is due before the next step.
