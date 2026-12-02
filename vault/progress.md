@@ -446,3 +446,11 @@ Steps since last review: 0 of 3.
 - Calendar card: "No upcoming events" is now "Nothing scheduled".
 - Checks: lint, format, typecheck, 92 unit tests, production build. Not checked in a browser (needs an empty tool; creating one in the production database needs the owner's OK).
 - Steps since last review: 1 of 3.
+
+## Design pass 9: pinned message is big on the Message board card (2026-12-02, branch `claude/pinned-message`, stacked on card-empty)
+
+- Like Basecamp: a pinned post shows large (avatar, name and date, pin icon, title, three lines), then a divider, then two compact rows. No pinned post: four compact rows. Only the newest pinned post is big.
+- The card loads four posts and reads the pin time and date it already had.
+- Checks: lint, format, typecheck, 92 unit tests, production build. Not checked in a browser (needs a pinned message; pinning writes to the production database).
+- Steps since last review: 2 of 3.
+- Next: the same pass for To-dos, Files and Calendar cards, one per step, each measured against Basecamp first.
