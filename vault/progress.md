@@ -557,3 +557,12 @@ Steps since last review: 0 of 3.
 - Fixed on the way: the edit form wiped its fields after an error (React 19 resets forms; now submitKeeping).
 - Steps since last review: 3 of 3. Review 12 is due now, before the next step.
 - Next: Review 12 (ponytail-review and dead-code check), then the Admin-only permanent tool delete (own PR), then the Roadmap plan.
+
+## Review 12 fixes (2026-12-02, branch `claude/review-12-fixes`)
+
+- Review 12 covered steps C, D and E (ponytail-review plus the dead-code check; knip finds only the old shadcn `CardAction` and `CardContent`, kept for Review 13). No must-fix findings.
+- Fixed: deleting a column locks it, and adding a card waits on that lock, so a card added at the same moment can no longer vanish with the column; `placeAt` puts a card last when the position is not a number; one `END_OF_COLUMN` constant instead of two copies.
+- Tests: `placeAt` with NaN and Infinity; a column with a card is refused and the card survives; a deleted column takes no new card.
+- Checks: lint, format, typecheck, 106 unit tests, 10 database tests (cards), build. No migration, no browser change.
+- Steps since last review: 0 of 3.
+- Next: the Admin-only permanent tool delete (own PR, plan already agreed), then the Roadmap plan.

@@ -185,7 +185,8 @@ export async function deleteColumn(
           eq(cardColumns.projectId, projectId),
           inActiveTool(cardColumns.toolId),
         ),
-      );
+      )
+      .for("update"); // a card being added to it waits, so the check below cannot miss it
     if (!col) return COLUMN_GONE;
     if (col.kind !== "column")
       return "Triage, Not now and Done stay on the board.";
@@ -228,7 +229,8 @@ export async function createCard(
     const [col] = await tx
       .select({ name: cardColumns.name })
       .from(cardColumns)
-      .where(and(eq(cardColumns.id, columnId), eq(cardColumns.toolId, toolId)));
+      .where(and(eq(cardColumns.id, columnId), eq(cardColumns.toolId, toolId)))
+      .for("share"); // waits for a delete of this column in progress
     if (!col) return false;
     const [last] = await tx
       .select({ at: max(cards.position) })
