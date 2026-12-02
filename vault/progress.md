@@ -511,3 +511,14 @@ Dead-code and dead-file check (knip plus greps): no dead files. Findings, all sm
 Risks checked and fine: addresses are checked at write (http or https only, Google hosts for Google links, `docs.google.com@evil.com` refused) and every outgoing link carries `rel="noopener noreferrer"`; every action checks membership; add, delete, trash and restore write Activity in the same transaction; one extra query per Files page and per project home, fine for five people.
 Not checked in a browser: 390px width of the new row, dialogs and pages.
 Steps since last review: 0 of 3.
+
+## Review 11 fixes (2026-12-02, branch `claude/review-11-fixes`, stacked on drive-links)
+
+All three findings fixed, no database change:
+
+1. Dead code removed: `parseWebUrl` is no longer exported, the unused `DriveKind` type is gone, and the Google-link actions no longer return an `id` nobody read.
+2. Two new database tests prove a link of another project cannot be changed, deleted or trashed by naming this project (`links.test.ts`, `drive-links.test.ts`).
+3. The icon on the Google-link form follows the chosen Doc / Sheet / Slide / Other (checked in the browser).
+
+Checks: lint, format, typecheck, 97 unit tests, 12 database tests, production build, knip (only the old shadcn `CardAction` and `CardContent` remain).
+Steps since last review: 0 of 3.

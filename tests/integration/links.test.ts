@@ -27,6 +27,7 @@ vi.mock("@/server/access", () => ({
 
 const d = test.skipIf(!live);
 let projectId = "";
+let otherProjectId = "";
 let db: typeof import("@/db").db;
 let s: typeof import("@/db/schema");
 let links: typeof import("@/server/links/actions");
@@ -57,11 +58,16 @@ beforeAll(async () => {
     .insert(s.projects)
     .values({ name: "Links test", createdById: ids.me })
     .returning({ id: s.projects.id });
+  [{ id: otherProjectId }] = await db
+    .insert(s.projects)
+    .values({ name: "Links test other", createdById: ids.me })
+    .returning({ id: s.projects.id });
 });
 
 afterAll(async () => {
   if (!live) return;
   await db.delete(s.projects).where(eq(s.projects.id, projectId));
+  await db.delete(s.projects).where(eq(s.projects.id, otherProjectId));
   await db.delete(s.users).where(eq(s.users.id, ids.me));
   await db.delete(s.users).where(eq(s.users.id, ids.stranger));
 });
@@ -142,3 +148,30 @@ d("someone outside the project cannot add, edit or delete links", async () => {
   actor = ids.me;
   expect(await q.listLinks(projectId)).toHaveLength(1);
 });
+
+d(
+  "a link of another project cannot be changed or deleted by naming this project",
+  async () => {
+    await links.addLink(
+      otherProjectId,
+      "link",
+      {},
+      form("Theirs", "https://example.com"),
+    );
+    const [theirs] = await q.listLinks(otherProjectId);
+    expect(
+      await links.updateLink(
+        projectId,
+        theirs.id,
+        {},
+        form("Mine now", "https://example.org"),
+      ),
+    ).toHaveProperty("error");
+    expect(await links.deleteLink(projectId, theirs.id)).toHaveProperty(
+      "error",
+    );
+    expect(await q.listLinks(otherProjectId)).toMatchObject([
+      { name: "Theirs", url: "https://example.com/" },
+    ]);
+  },
+);

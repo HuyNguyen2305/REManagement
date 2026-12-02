@@ -36,6 +36,8 @@ vi.mock("@/server/access", async () => {
 
 const d = test.skipIf(!live);
 let projectId = "";
+let otherProjectId = "";
+let theirLink = "";
 let toolId = "";
 let otherToolId = "";
 let folderId = "";
@@ -72,6 +74,26 @@ beforeAll(async () => {
     .insert(s.projects)
     .values({ name: "Drive links test", createdById: ids.me })
     .returning({ id: s.projects.id });
+  // A second project with a link of its own, for the "wrong project id" check.
+  [{ id: otherProjectId }] = await db
+    .insert(s.projects)
+    .values({ name: "Drive links test other", createdById: ids.me })
+    .returning({ id: s.projects.id });
+  const [theirTool] = await db
+    .insert(s.projectTools)
+    .values({ projectId: otherProjectId, kind: "files", name: "Files" })
+    .returning({ id: s.projectTools.id });
+  [{ id: theirLink }] = await db
+    .insert(s.driveLinks)
+    .values({
+      projectId: otherProjectId,
+      toolId: theirTool.id,
+      kind: "doc",
+      title: "Theirs",
+      url: "https://docs.google.com/document/d/9",
+      createdById: ids.me,
+    })
+    .returning({ id: s.driveLinks.id });
   [{ id: toolId }, { id: otherToolId }] = await db
     .insert(s.projectTools)
     .values([
@@ -88,6 +110,7 @@ beforeAll(async () => {
 afterAll(async () => {
   if (!live) return;
   await db.delete(s.projects).where(eq(s.projects.id, projectId));
+  await db.delete(s.projects).where(eq(s.projects.id, otherProjectId));
   await db.delete(s.users).where(eq(s.users.id, ids.me));
   await db.delete(s.users).where(eq(s.users.id, ids.stranger));
 });
@@ -246,3 +269,23 @@ d("someone outside the project cannot add, edit or trash links", async () => {
   actor = ids.me;
   expect(await q.getDriveLink(projectId, link.id)).not.toBeNull();
 });
+
+d(
+  "a link of another project cannot be changed or trashed by naming this project",
+  async () => {
+    expect(
+      await links.updateDriveLink(
+        projectId,
+        theirLink,
+        {},
+        form("Mine now", "https://docs.google.com/document/d/1"),
+      ),
+    ).toHaveProperty("error");
+    await expect(trash.trashItem(projectId, "link", theirLink)).rejects.toThrow(
+      "Not found",
+    );
+    expect(await q.getDriveLink(otherProjectId, theirLink)).toMatchObject({
+      title: "Theirs",
+    });
+  },
+);
