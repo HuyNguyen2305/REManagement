@@ -61,8 +61,6 @@ export const DRIVE_KINDS = [
   },
 ] as const;
 
-export type DriveKind = (typeof DRIVE_KINDS)[number]["id"];
-
 export const driveKind = (id: string) => DRIVE_KINDS.find((k) => k.id === id);
 
 // Where a Google link may point, whatever its kind (a Sheet or Slide lives on docs.google.com, a Drive file on drive.google.com).

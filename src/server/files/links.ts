@@ -11,7 +11,7 @@ import { logActivity } from "@/server/activity";
 import { parseDriveLinkInput } from "@/server/links/validate";
 import { inActiveTool } from "@/server/tool-lookup";
 
-export type DriveLinkState = { error?: string; ok?: boolean; id?: string };
+export type DriveLinkState = { error?: string; ok?: boolean };
 
 const GONE = "That link no longer exists.";
 const refresh = (projectId: string) =>
@@ -43,7 +43,7 @@ export async function addDriveLink(
     if (!folder) return { error: "That folder no longer exists." };
   }
 
-  const id = await db.transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(driveLinks)
       .values({
@@ -62,10 +62,9 @@ export async function addDriveLink(
       subjectId: row.id,
       summary: `linked the ${driveKind(parsed.kind)?.name ?? "Google file"} ${parsed.title}`,
     });
-    return row.id;
   });
   refresh(projectId);
-  return { ok: true, id };
+  return { ok: true };
 }
 
 // Title, address, kind and notes can change; where the link lives (its folder) does not.
@@ -93,5 +92,5 @@ export async function updateDriveLink(
     .returning({ id: driveLinks.id });
   if (!row) return { error: GONE };
   refresh(projectId);
-  return { ok: true, id: row.id };
+  return { ok: true };
 }

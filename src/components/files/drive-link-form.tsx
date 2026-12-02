@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { DriveLinkIcon } from "@/components/files/drive-link-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +37,7 @@ export function DriveLinkForm({
   back: string;
 }) {
   const router = useRouter();
+  const [kind, setKind] = useState(link?.kind ?? "doc"); // the icon follows the radio
   const [, start] = useTransition();
   const [state, action, pending] = useActionState<DriveLinkState, FormData>(
     async (prev, formData) => {
@@ -54,7 +55,7 @@ export function DriveLinkForm({
       onSubmit={submitKeeping(action, start)}
       className="mt-6 flex max-w-2xl flex-col gap-5"
     >
-      <DriveLinkIcon kind={link?.kind ?? "doc"} className="size-16" />
+      <DriveLinkIcon kind={kind} className="size-16" />
       <label className="flex flex-col gap-1 text-sm font-semibold">
         What do you want to call this link?
         <Input
@@ -96,7 +97,8 @@ export function DriveLinkForm({
                 type="radio"
                 name="kind"
                 value={k.id}
-                defaultChecked={(link?.kind ?? "doc") === k.id}
+                checked={kind === k.id}
+                onChange={() => setKind(k.id)}
                 className="size-4"
               />
               {k.label}
