@@ -1,24 +1,15 @@
-import { Pin, PinOff } from "lucide-react";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
 import { CommentForm } from "@/components/comment-form";
 import { CommentList } from "@/components/comment-list";
 import { MessageForm } from "@/components/messages/message-form";
-import { ToolMenu } from "@/components/tool-menu";
+import { MessageMenu } from "@/components/messages/message-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatDay } from "@/lib/format";
 import { requireTool } from "@/server/access";
-import {
-  addMessageComment,
-  setPinned,
-  updateMessage,
-} from "@/server/messages/actions";
+import { addMessageComment, updateMessage } from "@/server/messages/actions";
 import { getMessage, listCategories } from "@/server/messages/queries";
-
-const BAR_ACTION =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export default async function MessagePage({
   params,
@@ -45,31 +36,13 @@ export default async function MessagePage({
         <PanelBar>
           <BackLink href={base} label={tool.name} />
           {!editing && (
-            <div className="flex items-center">
-              <form
-                action={setPinned.bind(
-                  null,
-                  project.id,
-                  post.id,
-                  !post.pinnedAt,
-                )}
-              >
-                <button type="submit" className={BAR_ACTION}>
-                  {post.pinnedAt ? (
-                    <PinOff aria-hidden className="size-4" />
-                  ) : (
-                    <Pin aria-hidden className="size-4" />
-                  )}
-                  {post.pinnedAt ? "Unpin" : "Pin"}
-                </button>
-              </form>
-              {canEdit && (
-                <Link href={`${here}?edit=1`} className={BAR_ACTION}>
-                  Edit
-                </Link>
-              )}
-              <ToolMenu />
-            </div>
+            <MessageMenu
+              projectId={project.id}
+              toolId={tool.id}
+              messageId={post.id}
+              pinned={!!post.pinnedAt}
+              canEdit={canEdit}
+            />
           )}
         </PanelBar>
         {editing ? (

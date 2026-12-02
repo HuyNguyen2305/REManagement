@@ -328,3 +328,66 @@ d(
     expect((await q.getMessage(projectId, a.id!))?.categoryId).toBeNull();
   },
 );
+
+d(
+  "only the author or an Admin deletes a message; its comments go and one Activity row is written; a removed board refuses",
+  async () => {
+    ids.as = ids.author;
+    const mine = await actions.createMessage(
+      projectId,
+      toolId,
+      {},
+      form("Xoá tôi", "<p>x</p>"),
+    );
+    const c = new FormData();
+    c.set("body", "Bình luận");
+    await actions.addMessageComment(projectId, mine.id!, {}, c);
+
+    ids.as = ids.other; // a member, but not the author
+    expect(await actions.deleteMessage(projectId, mine.id!)).toHaveProperty(
+      "error",
+    );
+    expect(await q.getMessage(projectId, mine.id!)).not.toBeNull();
+
+    await setRemoved(toolId, new Date());
+    ids.as = ids.author;
+    try {
+      expect(await actions.deleteMessage(projectId, mine.id!)).toHaveProperty(
+        "error",
+      );
+    } finally {
+      await setRemoved(toolId, null);
+    }
+
+    expect(await actions.deleteMessage(projectId, mine.id!)).toEqual({
+      ok: true,
+    });
+    expect(await q.getMessage(projectId, mine.id!)).toBeNull();
+    const left = await db
+      .select()
+      .from(s.messageComments)
+      .where(eq(s.messageComments.messageId, mine.id!));
+    expect(left).toHaveLength(0);
+    const rows = await db
+      .select()
+      .from(s.activity)
+      .where(eq(s.activity.subjectId, mine.id!));
+    expect(rows.filter((r) => r.verb === "deleted")).toHaveLength(1);
+
+    // an Admin may delete anyone's
+    ids.as = ids.other;
+    const theirs = await actions.createMessage(
+      projectId,
+      toolId,
+      {},
+      form("Của người khác", "<p>y</p>"),
+    );
+    ids.as = ids.admin;
+    expect(await actions.deleteMessage(projectId, theirs.id!)).toEqual({
+      ok: true,
+    });
+    expect(
+      await actions.deleteMessage(projectId, crypto.randomUUID()),
+    ).toHaveProperty("error");
+  },
+);

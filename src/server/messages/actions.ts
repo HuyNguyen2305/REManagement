@@ -173,6 +173,41 @@ export async function setPinned(
   refresh(projectId);
 }
 
+// The author or an Admin deletes a message for good (its comments go with it); the trash for messages comes in step 22.
+export async function deleteMessage(
+  projectId: string,
+  messageId: string,
+): Promise<MessageState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(messageId)) return { error: GONE };
+  const found = await db.transaction(async (tx) => {
+    const [row] = await tx
+      .delete(messages)
+      .where(
+        and(
+          eq(messages.id, messageId),
+          eq(messages.projectId, projectId),
+          inActiveTool(messages.toolId),
+          user.role === "admin" ? undefined : eq(messages.authorId, user.id),
+        ),
+      )
+      .returning({ title: messages.title });
+    if (!row) return false;
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "deleted",
+      subjectType: "message",
+      subjectId: messageId,
+      summary: `deleted the message ${row.title}`,
+    });
+    return true;
+  });
+  if (!found) return { error: "You can only delete your own messages." };
+  refresh(projectId);
+  return { ok: true };
+}
+
 export type CategoryState = { error?: string; ok?: boolean };
 
 export async function createCategory(
