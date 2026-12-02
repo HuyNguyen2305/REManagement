@@ -398,3 +398,11 @@ Dead-code and dead-file check: no unused files; no unused dependencies. Findings
 
 Not checked: pressing "Yes, delete" on a real message in the browser (the throwaway-message check was not run: creating data in the production database was not allowed in this session), phone width, the reset of finding 5 in a browser.
 Steps since last review: 0 of 3.
+
+## Design pass 5: project menu (2026-12-02, branch `claude/project-menu`, stacked on message-menu)
+
+- The project "..." now uses the same parts as the tool and message menus (trigger, panel, rows, divider): Customize tools..., Trash, a divider, Copy link. Icons sit in the left margin like the other menus. The project menu's own copy of the row style is gone.
+- "See items in the trash" wrapped onto two lines in the 240 px panel, so the row reads "Trash".
+- Not added (no pages yet, outside the plan): project settings, Leave project, Delete project. The Trash page itself is step 22.
+- Checked in Chrome on a production build (menu rows and layout, before the label was shortened). Not checked: the shortened label in a browser, clicking through to Customize and Trash, phone width.
+- Steps since last review: 1 of 3.
