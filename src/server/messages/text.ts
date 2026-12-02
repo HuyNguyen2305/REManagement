@@ -1,0 +1,15 @@
+import sanitizeHtml from "sanitize-html";
+
+// A post's body as plain text, for list and card previews.
+export const plainText = (html: string) =>
+  sanitizeHtml(html.replace(/<\/(p|li|h2|h3|blockquote)>/g, " "), {
+    allowedTags: [],
+    allowedAttributes: {},
+  })
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s+/g, " ")
+    .trim();
