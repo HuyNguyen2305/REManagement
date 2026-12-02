@@ -6,6 +6,7 @@ import { AddTodo } from "@/components/todos/add-todo";
 import { NewListMenu } from "@/components/todos/new-list-menu";
 import { ProgressCircle } from "@/components/todos/progress-circle";
 import { TodoRow } from "@/components/todos/todo-row";
+import { RenameName } from "@/components/files/rename-name";
 import { ToolPageMenu } from "@/components/tool-page-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { requireTool } from "@/server/access";
@@ -37,7 +38,12 @@ export default async function TodosPage({
         </PanelBar>
 
         <h1 className="display-title mt-8 min-w-0 text-2xl break-words sm:text-3xl">
-          {name}
+          <RenameName
+            kind="tool"
+            projectId={project.id}
+            id={tool.id}
+            name={name}
+          />
         </h1>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">

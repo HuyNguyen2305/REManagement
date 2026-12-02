@@ -193,7 +193,12 @@ export default async function FilesPage({
               name={here.name}
             />
           ) : (
-            filesName
+            <RenameName
+              kind="tool"
+              projectId={project.id}
+              id={tool.id}
+              name={filesName}
+            />
           )}
         </h1>
 

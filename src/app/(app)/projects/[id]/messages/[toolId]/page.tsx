@@ -3,6 +3,7 @@ import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { MessageRow } from "@/components/messages/message-row";
 import { MessageToolbar } from "@/components/messages/message-toolbar";
+import { RenameName } from "@/components/files/rename-name";
 import { ToolPageMenu } from "@/components/tool-page-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { parseSort } from "@/lib/messages";
@@ -43,7 +44,12 @@ export default async function MessagesPage({
           <ToolPageMenu projectId={project.id} tool={tool} />
         </PanelBar>
         <h1 className="display-title mt-8 min-w-0 text-2xl break-words sm:text-3xl">
-          {tool.name}
+          <RenameName
+            kind="tool"
+            projectId={project.id}
+            id={tool.id}
+            name={tool.name}
+          />
         </h1>
         <MessageToolbar
           base={base}
