@@ -62,7 +62,7 @@ d(
     await tools.addTool(projectId, "files");
     await tools.addTool(projectId, "files");
     await tools.addTool(projectId, "todos");
-    await tools.addTool(projectId, "chat"); // not a kind: ignored
+    await tools.addTool(projectId, "card-table"); // not a kind (yet): ignored
     const list = await q.listTools(projectId);
     expect(list.map((t) => `${t.kind}:${t.name}`)).toEqual([
       "files:Files",

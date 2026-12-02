@@ -1,0 +1,54 @@
+import { dayOf } from "@/lib/format";
+
+export type ChatLine = {
+  id: string;
+  authorId: string;
+  authorName: string;
+  body: string;
+  createdAt: Date;
+};
+
+export type ChatBlock =
+  | { type: "day"; key: string; at: Date }
+  | {
+      type: "group";
+      key: string;
+      authorId: string;
+      authorName: string;
+      at: Date;
+      lines: ChatLine[];
+    };
+
+const SAME_GROUP_MS = 10 * 60 * 1000;
+
+// Like Basecamp: messages from one person in a row share one header (avatar, name, time) and their own bubbles; a new day
+// starts with a separator and a new header. Lines must be oldest first.
+export function groupChat(lines: ChatLine[]): ChatBlock[] {
+  const blocks: ChatBlock[] = [];
+  let day = "";
+  for (const line of lines) {
+    const d = dayOf(line.createdAt);
+    if (d !== day) {
+      day = d;
+      blocks.push({ type: "day", key: `day-${d}`, at: line.createdAt });
+    }
+    const last = blocks.at(-1);
+    if (
+      last?.type === "group" &&
+      last.authorId === line.authorId &&
+      line.createdAt.getTime() - last.lines.at(-1)!.createdAt.getTime() <=
+        SAME_GROUP_MS
+    )
+      last.lines.push(line);
+    else
+      blocks.push({
+        type: "group",
+        key: line.id,
+        authorId: line.authorId,
+        authorName: line.authorName,
+        at: line.createdAt,
+        lines: [line],
+      });
+  }
+  return blocks;
+}

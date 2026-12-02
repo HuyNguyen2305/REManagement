@@ -4,7 +4,7 @@ import { isToolKind, TOOLS, toolById } from "@/lib/tools";
 
 test("only known tool ids are accepted", () => {
   for (const t of TOOLS) expect(isToolKind(t.id)).toBe(true);
-  expect(isToolKind("chat")).toBe(false);
+  expect(isToolKind("card-table")).toBe(false);
   expect(isToolKind("")).toBe(false);
   expect(isToolKind(undefined)).toBe(false);
   expect(isToolKind("todos; drop table projects")).toBe(false);
