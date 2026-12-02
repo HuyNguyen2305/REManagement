@@ -1,4 +1,4 @@
-# Progress
+﻿# Progress
 
 ## Rule: code review after every 3 steps
 
@@ -39,13 +39,13 @@ Tick a step when its PR is merged. Each step is one PR.
 2. [x] Database: Supabase project, Drizzle config, `.env.example`, schema for users (role, deactivated), projects, memberships, invites, activity; first migration
 3. [x] Sign-in: Supabase magic links, session middleware, user row on first sign-in, deactivated users blocked
 
-**→ Review 1 (steps 1–3)**
+**â†’ Review 1 (steps 1â€“3)**
 
 4. [x] Projects: create, home list, `requireMember(projectId)` helper (Admins pass), Activity helper
 5. [x] Invites and users: invite by email, accept invite, Admin deactivates or reactivates users
 6. [x] App shell: layout, project nav, the owner's font (they will supply it; Geist is a placeholder and has no Vietnamese subset), accent-insensitive search helper (`unaccent`)
 
-**→ Review 2 (steps 4–6)**
+**â†’ Review 2 (steps 4â€“6)**
 
 ### Phase 2: Files
 
@@ -53,13 +53,13 @@ Tick a step when its PR is merged. Each step is one PR.
 8. [x] Folders and files: per-project folder tree, upload UI, file records, download
 9. [x] Versions and trash: upload a new version, version list, 30-day trash for files and folders
 
-**→ Review 3 (steps 7–9)**
+**â†’ Review 3 (steps 7â€“9)**
 
 10. [x] Previews: images and PDFs
 11. [x] File comments, plus Activity rows for uploads and comments
 12. [x] File search by name (accent-insensitive)
 
-**→ Review 4 (steps 10–12)**
+**â†’ Review 4 (steps 10â€“12)**
 
 ### Phase 3: To-dos
 
@@ -67,7 +67,7 @@ Tick a step when its PR is merged. Each step is one PR.
 14. [x] Complete and reopen, comments, Activity rows
 15. [x] My assignments: open to-dos assigned to me across projects
 
-**→ Review 5 (steps 13–15)**
+**â†’ Review 5 (steps 13â€“15)**
 
 ### Phase 4: Message board and Schedule
 
@@ -75,13 +75,13 @@ Tick a step when its PR is merged. Each step is one PR.
 17. [x] Message comments, plus Activity rows
 18. [x] Schedule events: create, edit, delete
 
-**→ Review 6 (steps 16–18)**
+**â†’ Review 6 (steps 16â€“18)**
 
 19. [ ] Calendar view: events and to-do due dates together
 20. [ ] Activity feed: per project and on home
 21. [ ] In-app notifications: assignments, comments, mentions
 
-**→ Review 7 (steps 19–21)**
+**â†’ Review 7 (steps 19â€“21)**
 
 ### Phase 5: Polish and deploy
 
@@ -89,7 +89,7 @@ Tick a step when its PR is merged. Each step is one PR.
 23. [ ] Polish: mobile layout, dark mode, empty states, Playwright flows for the key paths
 24. [ ] Deploy: Vercel, production env, smoke test
 
-**→ Review 8 (steps 22–24)**
+**â†’ Review 8 (steps 22â€“24)**
 
 ## Review log
 
@@ -177,7 +177,7 @@ Skipped, with reasons:
 - `containsFolded` has no caller yet; step 12 uses it.
 - Not checked: phone width, break-ui worst-case data.
 
-### Review 1 (steps 1–3), 2026-11-26
+### Review 1 (steps 1â€“3), 2026-11-26
 
 Ran `/ponytail-review`, `/code-review` (medium) and `/ponytail-audit` (dead code).
 
@@ -228,10 +228,10 @@ Skipped:
 
 ## Files page like Basecamp (2026-12-01, replaces the step 12 results page)
 
-- Files page is now a thumbnail grid (default) or a list (`?view=list`), sort Newest or Name (`?sort=name`), and a small live "Filter…" box that hides non-matching tiles in the current folder (accents and case ignored, in the browser). The blue "+ New…" menu holds Upload files and Make a new folder. Images show as pictures (one batch of signed links); folders and other files get icon tiles; a blue circle shows the comment count. Download and trash show on hover (always on touch screens).
+- Files page is now a thumbnail grid (default) or a list (`?view=list`), sort Newest or Name (`?sort=name`), and a small live "Filterâ€¦" box that hides non-matching tiles in the current folder (accents and case ignored, in the browser). The blue "+ Newâ€¦" menu holds Upload files and Make a new folder. Images show as pictures (one batch of signed links); folders and other files get icon tiles; a blue circle shows the comment count. Download and trash show on hover (always on touch screens).
 - Removed: the project-wide server search (`searchFiles`, `src/lib/search.ts`, its test, the results list). The filter only covers the folder you are in, like Basecamp. The `unaccent` extension stays installed.
 - Not done (Later): first-page picture for PDFs (needs a PDF renderer), File type chips, drag ordering ("Sort manually"), image lightbox, thumbnails on the project-home Files card, remembering the view per user, smaller thumbnails (Supabase image resizing is a paid feature, so the full image is loaded).
-- Checked in the browser: page, toolbar, "+ New…" menu, empty-of-images folder view. Not yet seen with real images and PDFs, nor the break-ui pass (long names, 100 files, phone width).
+- Checked in the browser: page, toolbar, "+ Newâ€¦" menu, empty-of-images folder view. Not yet seen with real images and PDFs, nor the break-ui pass (long names, 100 files, phone width).
 
 ## Tool cards like Basecamp (2026-12-01)
 
@@ -242,7 +242,7 @@ Skipped:
 ## Files grid, list view and "+" tile (2026-12-01)
 
 - Files grid: no block background, so a row of 1-3 files leaves no white cells; tiles overlap their borders.
-- List view: 80px pictures, no white box (rows on the working space with thin dividers), the name larger; download and trash moved into a vertical "⋮" at the left of each row (hover, always on touch) with "Download" and "Put in the trash"; only the comment-count circle stays on the right.
+- List view: 80px pictures, no white box (rows on the working space with thin dividers), the name larger; download and trash moved into a vertical "â‹®" at the left of each row (hover, always on touch) with "Download" and "Put in the trash"; only the comment-count circle stays on the right.
 - Project home "+" tile: click turns it into a card-sized "ADD A TOOL" square (dark round icon, name, one-line description per tool; Escape or an outside click closes). Tool descriptions are in `src/lib/tools.ts`.
 - Not done: folder "N items" count in the list; folder links don't keep ?view and ?sort yet.
 
@@ -263,12 +263,12 @@ Skipped:
 
 ## To-do page like Basecamp (2026-12-01)
 
-- `/projects/[id]/todos/[todoId]` now follows Basecamp's: breadcrumb `Project ‹ To-dos ‹ List` and an "Edit" text link in the top bar; big title, "Added by (avatar) Name on <date>", then a label column (Assigned to, Due on, Notes). Edit swaps in place: title becomes the heading input, due date is two radios (No due date / a date), Never mind and a blue Save sit in the top bar and again under the fields. `TodoPage` (client) replaces `EditTodo`; `TodoForm` has a `rows` variant for this and keeps the stacked one for "Add a to-do".
+- `/projects/[id]/todos/[todoId]` now follows Basecamp's: breadcrumb `Project â€¹ To-dos â€¹ List` and an "Edit" text link in the top bar; big title, "Added by (avatar) Name on <date>", then a label column (Assigned to, Due on, Notes). Edit swaps in place: title becomes the heading input, due date is two radios (No due date / a date), Never mind and a blue Save sit in the top bar and again under the fields. `TodoPage` (client) replaces `EditTodo`; `TodoForm` has a `rows` variant for this and keeps the stacked one for "Add a to-do".
 - Left out on purpose: "When done: notify", Repeat, multi-day, subtasks. Checked in Chrome: view, edit, top-bar Save. Not yet: phone width, changing the due date and notes in the browser.
 
 ## Step 14 and the list page like Basecamp (2026-12-01)
 
-- Migration 0013 (applied): `todos.completed_at` / `completed_by_id`, new `todo_comments`. To-do list page: round checkbox completes or reopens, one-line rows with chips (notes, assignees, due date, blue comment count), a progress ring on each list, a "N completed" fold, "Add a to-do" at the top of the first list and under every list. To-do page: "Mark as complete" / "Completed. Reopen" button, "Completed by … on …", plain-text comments (5,000 characters).
+- Migration 0013 (applied): `todos.completed_at` / `completed_by_id`, new `todo_comments`. To-do list page: round checkbox completes or reopens, one-line rows with chips (notes, assignees, due date, blue comment count), a progress ring on each list, a "N completed" fold, "Add a to-do" at the top of the first list and under every list. To-do page: "Mark as complete" / "Completed. Reopen" button, "Completed by â€¦ on â€¦", plain-text comments (5,000 characters).
 - Completing writes a `completed` Activity row; reopening writes none; comments write `commented`. `CommentForm` and `CommentList` are now shared with the file page (`src/components/`); `CommentForm` takes a bound `post` action.
 - Gotcha: in a Drizzle `sql` subquery on a single table, `${todos.id}` prints an unqualified `"id"` that binds to the subquery's own table. Write `"todos"."id"` by hand.
 - Checked in Chrome: complete, fold, reopen, Vietnamese comment. Not yet: phone width, break-ui (long titles, many chips, 50 to-dos), the home To-dos card with a completed to-do. Left out: list/grid toggle, subtasks, notify-on-done, "..." menu. Not committed yet.
@@ -279,7 +279,7 @@ Skipped:
 - Page `/my-tasks` (link "My Tasks" in the bottom bar): my open to-dos across projects, grouped by project, due date first (undated last, overdue in red), list name and comment count on each row, Filter box, empty state "You don't have any tasks right now". The checkbox completes through the same `setTodoDone` as the To-dos page. `listMyTodos` skips archived projects, projects with the To-dos tool off, and projects I'm not in (Admins pass the membership rule). `memberOf` is now exported from `src/server/projects/queries.ts`; `todayDay()` in `src/lib/format.ts`.
 - Real-database test added (16 tests in `tests/integration/todos.test.ts`). Checked in Chrome: list, complete from the page. Not yet: phone width, break-ui (long titles, 50 tasks), overdue colour.
 - Left out (Later): "Stuff I've assigned" tab, "Emailing tasks every Monday", My Events / My Activity / My Notes. Dev server note: after a fix, Turbopack once kept serving the old build; restarting `npm run dev` cleared it.
-- The test to-do "Lắp đèn chùm phòng ngủ" is now completed in the test project (checked from My Tasks).
+- The test to-do "Láº¯p Ä‘Ã¨n chÃ¹m phÃ²ng ngá»§" is now completed in the test project (checked from My Tasks).
 
 ## Step 16: Message board (2026-12-02)
 
@@ -299,7 +299,7 @@ Skipped:
 
 ## Message Board like Basecamp (2026-12-02, branch `claude/message-board-like-basecamp`, stacked on step 17)
 
-- Copied from Basecamp's Message Board (seen in the owner's account): toolbar `+ New message | All messages | Categories | Sort by | Filter`; Sort by Newest post, Latest comment, Alphabetically (A-Z) (`?sort=`); Categories menu filters (`?category=`) and ends with "Edit categories…" (`/messages/categories`: emoji + name, add, save, delete); a "Pinned" section; rows "emoji Category by Author · date · excerpt" with a blue comment count; empty state with an icon and a grey line; "…" menu with Copy link. Post page: author, date, category, Pin/Unpin (any member), Edit (author or Admin).
+- Copied from Basecamp's Message Board (seen in the owner's account): toolbar `+ New message | All messages | Categories | Sort by | Filter`; Sort by Newest post, Latest comment, Alphabetically (A-Z) (`?sort=`); Categories menu filters (`?category=`) and ends with "Edit categoriesâ€¦" (`/messages/categories`: emoji + name, add, save, delete); a "Pinned" section; rows "emoji Category by Author Â· date Â· excerpt" with a blue comment count; empty state with an icon and a grey line; "â€¦" menu with Copy link. Post page: author, date, category, Pin/Unpin (any member), Edit (author or Admin).
 - New: `message_categories` table, `messages.category_id` (set null on delete) and `pinned_at` (migration 0016, applied; backfills the five default categories on every existing project; `createProject` seeds them). Defaults: Announcement, FYI, Heartbeat, Pitch, Question.
 - Left out: draft on opening "New message", scheduled posting, "Notified N people" lines (step 21), Bookmark, Move. Category picker is a native select.
 - Tests: `tests/unit/messages-sort.test.ts`, more cases in `tests/integration/messages.test.ts` (20 database tests, 82 unit tests).
@@ -316,14 +316,14 @@ Skipped:
 
 ## Several tools of one kind per project (2026-12-02, branch `claude/multi-tools`, stacked on step 18)
 
-- A project can now hold any number of tools of one kind (two Files tools named "Drawings" and "Contracts"); the kinds are in `src/lib/tools.ts`, so a new kind (chat, card table…) is one more entry plus its own folder under `src/app/(app)/projects/[id]/<kind>/[toolId]`.
+- A project can now hold any number of tools of one kind (two Files tools named "Drawings" and "Contracts"); the kinds are in `src/lib/tools.ts`, so a new kind (chat, card tableâ€¦) is one more entry plus its own folder under `src/app/(app)/projects/[id]/<kind>/[toolId]`.
 - New table `project_tools` (id, project, kind, name, position, `removed_at`). `folders`, `files`, `todo_lists`, `messages`, `message_categories` and `events` have a required `tool_id`. Migration 0018 turned each project's old tool list into tool rows (same names and order), moved all existing content under them, and re-created tools that were off but held content as removed tools. Migration 0019 made `tool_id` required and dropped `projects.tools` and `tool_names`. Both applied to the test DB; the test project's data came through (7 files, list, message, event, 5 categories).
-- URLs carry the tool id: `/projects/<id>/files/<toolId>/…`, `/todos/<toolId>`, `/messages/<toolId>`, `/schedule/<toolId>`. Old links without a tool id now give "Not found" (no redirects: five-person team).
+- URLs carry the tool id: `/projects/<id>/files/<toolId>/â€¦`, `/todos/<toolId>`, `/messages/<toolId>`, `/schedule/<toolId>`. Old links without a tool id now give "Not found" (no redirects: five-person team).
 - Access: `requireTool` (pages) and `toolGate` (actions) in `src/server/access.ts`; `findTool` and `inActiveTool` in `src/server/tool-lookup.ts`. A tool of another project, the wrong kind, or removed is "not found". Actions on an existing item add `inActiveTool(...)` to their WHERE, so a removed tool is read-only until turned back on. Remove (trash icon on the card) only sets `removed_at`; content is kept.
 - Customize page lists every tool (rename, On/Off) and has "Add another tool" for any kind. A second tool of a kind is named "Files 2" until renamed. Adding a Message board seeds its five default categories (`createProject` no longer does).
 - Project home cards are now `ToolCard` (`projects/[id]/tool-card.tsx`), each loading only its own tool's preview. My Tasks lists to-dos from every To-dos tool that is on.
 - Tests: `tests/integration/tools.test.ts` (new), and the messages, events, todos, file-comments and files-trash database tests now use tool ids and check two tools of one kind stay separate (87 unit, 26 database).
-- Checked in Chrome: home with 5 tools, Customize page, added a second Files tool, renamed it "Hợp đồng" (Vietnamese), opened it empty. Fixed a hydration error (a form inside a `<p>` on the Customize page). Not yet: uploading into the second Files tool, phone width, break-ui (40-character names, 10 tools).
+- Checked in Chrome: home with 5 tools, Customize page, added a second Files tool, renamed it "Há»£p Ä‘á»“ng" (Vietnamese), opened it empty. Fixed a hydration error (a form inside a `<p>` on the Customize page). Not yet: uploading into the second Files tool, phone width, break-ui (40-character names, 10 tools).
 - Next: the design pass on a new branch with ui-ux-pro-max, emil-design-eng, design-taste-frontend, stageshow (gather buttons per tool into one menu, move Pin/Edit and category management, add missing functions), then break-ui.
 
 ## Speed pass (2026-12-02, branch `claude/speed`, stacked on multi-tools)
@@ -338,7 +338,7 @@ Skipped:
 
 ## Design pass 1: Calendar event page like Basecamp (2026-12-02, branch `claude/design-pass`)
 
-- Event page now follows Basecamp's: project and calendar name in the back link, date tile beside the title, "Added by" with avatar, labelled When / With / Notes rows, "Add to my calendar" (downloads an .ics in Vietnam time; all-day events end the day after), comments under a divider, and Delete inside the "…" menu (two-step, still deletes for good until step 22).
+- Event page now follows Basecamp's: project and calendar name in the back link, date tile beside the title, "Added by" with avatar, labelled When / With / Notes rows, "Add to my calendar" (downloads an .ics in Vietnam time; all-day events end the day after), comments under a divider, and Delete inside the "â€¦" menu (two-step, still deletes for good until step 22).
 - Event comments: new table `event_comments` (migration 0020, additive, applied to the database in .env.local, which is production for now); `addEventComment` checks membership and an active Calendar and writes an Activity row. Tests: ICS helper (unit), comments on events (database).
 - Not copied yet: Bookmark, the notify list ("N people will be notified", Add/remove people, Notify me) and boosts (the rocket). Logged under Later in memory.md.
 - Review 7 is due now: three steps since Review 6 (multi-tools, speed, this one).
@@ -359,9 +359,9 @@ Done with /ponytail-review and /ponytail-audit (dead code, dead files, unused ex
 
 ## Design pass 2: the tool menu lives inside the tool, like Basecamp (2026-12-02, branch `claude/tool-card-menu`, stacked on design-pass)
 
-- The project home is quiet again: each card is its name plus a live preview; clicking opens the tool. No icons or menus on cards (the first version of this step put a "…" on every card; the owner found the home too crowded and asked for it inside the tool, designed like Basecamp).
-- Every tool page (Files, To-dos, Message board, Calendar) has a "…" at the right of its top bar. Menu: Customize tools…, Remove from project (hides the tool, content kept, then back to the project home), a divider, Copy link with a link icon. Same rows as Basecamp's tool menu (tool-specific items, divider, Copy link); the trigger greys while open; items indented so an icon can sit in the left margin.
-- Rename is done on the tool's name itself: click the heading on the tool page (underlines on hover, Save / Never mind box), as the owner asked; also on Customize. Folder names inside Files are renamed from their heading too. "Edit categories…" stays in the Message board's Categories dropdown, as in Basecamp.
+- The project home is quiet again: each card is its name plus a live preview; clicking opens the tool. No icons or menus on cards (the first version of this step put a "â€¦" on every card; the owner found the home too crowded and asked for it inside the tool, designed like Basecamp).
+- Every tool page (Files, To-dos, Message board, Calendar) has a "â€¦" at the right of its top bar. Menu: Customize toolsâ€¦, Remove from project (hides the tool, content kept, then back to the project home), a divider, Copy link with a link icon. Same rows as Basecamp's tool menu (tool-specific items, divider, Copy link); the trigger greys while open; items indented so an icon can sit in the left margin.
+- Rename is done on the tool's name itself: click the heading on the tool page (underlines on hover, Save / Never mind box), as the owner asked; also on Customize. Folder names inside Files are renamed from their heading too. "Edit categoriesâ€¦" stays in the Message board's Categories dropdown, as in Basecamp.
 - Menus (all `Popover`s) now open with a 150 ms fade and slight grow from their trigger (`pop-in`, motion-safe).
 - New: `components/tool-page-menu.tsx`, `removeToolAndLeave` in `server/projects/tools.ts`; `tool-menu.tsx` exports `MENU_ITEM`, `MenuDivider`, `MENU_TRIGGER`, `MENU_PANEL`, `MenuDots`; `RenameForm` split out of `RenameName`. Removed: `tool-card-menu.tsx`.
 - Checked in Chrome: clean home, Calendar menu (rows, divider, grey trigger), clicking the name opens the rename box. Not checked: Remove from project (would hide the test tool), phone width, the other three tools' menus (same component).
@@ -377,7 +377,7 @@ Done with /ponytail-review and /ponytail-audit (dead code, dead files, unused ex
 
 ## Design pass 4: message page menu (2026-12-02, branch `claude/message-menu`, stacked on new-button)
 
-- The message page has one "…" in its top bar (Pin and Edit are no longer loose buttons): Edit message… and Pin / Unpin this message (each with an icon in the left margin), a divider, Copy link, Delete message. Edit and Delete are for the author and Admins; anyone on the project can pin. Matches Basecamp's menu (items, divider, Copy link, destructive last).
+- The message page has one "â€¦" in its top bar (Pin and Edit are no longer loose buttons): Edit messageâ€¦ and Pin / Unpin this message (each with an icon in the left margin), a divider, Copy link, Delete message. Edit and Delete are for the author and Admins; anyone on the project can pin. Matches Basecamp's menu (items, divider, Copy link, destructive last).
 - New `deleteMessage` (author or Admin, only while the board is on; comments go with the message; one Activity row "deleted the message ..."). Deleting is for good with a two-step confirm, like events: messages have no trash yet, and trash for messages and events comes together in step 22 (this differs from the plan, which said "to the trash"; a trash needs a deleted_at column on messages and changes to every message query, so it was left for step 22).
 - The two-step confirm is now one shared `components/delete-item.tsx` used by the event and message pages (`DeleteEvent` is a thin wrapper).
 - New: `components/messages/message-menu.tsx`, `delete-message.tsx`, `components/delete-item.tsx`. Database test: author and Admin delete, another member and a removed board are refused, comments go, one Activity row.
@@ -423,7 +423,7 @@ Steps since last review: 0 of 3.
 
 ## Design pass 7: hover buttons on tool cards (2026-12-02, branch `claude/card-actions`, stacked on add-tile-align)
 
-- Like Basecamp: on hover or keyboard focus (always on touch screens) a card shows an "Add a …" button on its heading line (Upload a file, Add a list, Add a message, Add an event) and a trash icon at the bottom right.
+- Like Basecamp: on hover or keyboard focus (always on touch screens) a card shows an "Add a â€¦" button on its heading line (Upload a file, Add a list, Add a message, Add an event) and a trash icon at the bottom right.
 - The add buttons open the tool with the form already open: Messages goes to `/new`; the others use `?add=1` (`Popover` and `EventDialog` got a `defaultOpen` option).
 - The trash icon asks first ("Yes, remove"), then hides the tool with `setToolOn(false)` (Activity row, already tested). Customize tools turns it back on.
 - Checks: lint, format, typecheck, 91 unit tests, production build. Not checked in a browser (the server was stopped for low memory).
@@ -434,7 +434,7 @@ Steps since last review: 0 of 3.
 Dead-code and dead-file check: nothing unused (two script false alarms: `db/index.ts` is imported as `@/db`, `images.d.ts` is ambient). Findings and fixes:
 
 1. `?add=1` stayed in the address, so a reload or Back reopened the form: new `ClearAddParam` removes it once the form is open (unit test for the URL helper). Fixed.
-2. The Files card button said "Upload a file" but opens the New… menu: now "Add a file". Fixed.
+2. The Files card button said "Upload a file" but opens the Newâ€¦ menu: now "Add a file". Fixed.
 3. `has-[details[open]]` sat on the Add link, which has no `<details>`: moved to the trash wrapper only. Fixed.
 
 Not checked in a browser: hover states, trash confirm, the `?add=1` forms on the three pages, phone width, that Remove refuses a non-member.
@@ -442,7 +442,7 @@ Steps since last review: 0 of 3.
 
 ## Design pass 8: empty states on tool cards (2026-12-02, branch `claude/card-empty`, stacked on card-actions)
 
-- New `CardEmpty` (tool icon, what is missing, the first step) replaces the three dashed "No … yet" boxes on the Files, To-dos and Message board cards. `PREVIEW_CARD` is now shared instead of copied four times.
+- New `CardEmpty` (tool icon, what is missing, the first step) replaces the three dashed "No â€¦ yet" boxes on the Files, To-dos and Message board cards. `PREVIEW_CARD` is now shared instead of copied four times.
 - Calendar card: "No upcoming events" is now "Nothing scheduled".
 - Checks: lint, format, typecheck, 92 unit tests, production build. Not checked in a browser (needs an empty tool; creating one in the production database needs the owner's OK).
 - Steps since last review: 1 of 3.
@@ -458,6 +458,7 @@ Steps since last review: 0 of 3.
 ## Design pass 10: "Add a tool" list ends with Customize tools (2026-12-02, branch `claude/add-tool-customize`, stacked on pinned-message)
 
 - The "+" tile list now ends with a divider and a "Customize tools" row (gear icon, links to the Customize page), like Basecamp.
+- The heading and the Customize row stay in place; only the list of tools between them scrolls (like Basecamp).
 - `TOOLS` is in Basecamp's order: Message board, To-dos, Files, Calendar (display order only; tool positions on projects are unchanged). Chat, Card Table and External link join the list when their own steps land (plan: A Customize tools, B External links, C Chat, D Card Table basic, E Card Table full; each needs migrations, asked before applying).
 - Checks: lint, format, typecheck, 92 unit tests. Not checked in a browser.
 - Steps since last review: 3 of 3. Review 10 is due before the next step.

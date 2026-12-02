@@ -59,12 +59,12 @@ export function AddToolTile({
       ref={square}
       role="group"
       aria-label="Add a tool"
-      className="aspect-square overflow-y-auto rounded-xl border bg-card p-3"
+      className="flex aspect-square flex-col overflow-hidden rounded-xl border bg-card p-3"
     >
       <h2 className="display-title px-1 pb-2 text-sm text-primary uppercase">
         Add a tool
       </h2>
-      <ul>
+      <ul className="min-h-0 flex-1 overflow-y-auto">
         {tools.map((t, i) => (
           <li key={t.id}>
             <form
