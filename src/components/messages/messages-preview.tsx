@@ -1,6 +1,7 @@
 import { Pin } from "lucide-react";
 import { Avatar } from "@/components/avatar";
-import { CardEmpty, PREVIEW_CARD } from "@/components/card-empty";
+import { CardEmpty } from "@/components/card-empty";
+import { PREVIEW_CARD } from "@/components/preview-card";
 import { formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -37,6 +38,7 @@ export function MessagesPreview({ posts }: { posts: Post[] }) {
                 {big.authorName} · {formatShortDate(big.createdAt)}
               </p>
               <Pin
+                role="img"
                 aria-label="Pinned"
                 className="ml-auto size-3.5 shrink-0 text-muted-foreground"
               />

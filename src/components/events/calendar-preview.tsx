@@ -1,4 +1,4 @@
-import { PREVIEW_CARD } from "@/components/card-empty";
+import { PREVIEW_CARD } from "@/components/preview-card";
 import {
   coversDay,
   dayOfMonth,

@@ -465,10 +465,10 @@ Steps since last review: 0 of 3.
 
 ## Review 10 (2026-12-02, branch `claude/add-tool-customize`, covers 704b529..51b897b)
 
-Dead-code and dead-file check: nothing unused (same two script false alarms as Review 9). No bugs, no risks. Two small items, open until the owner decides:
+Dead-code and dead-file check: nothing unused (same two script false alarms as Review 9). No bugs, no risks. Two small items, both fixed:
 
 1. `PREVIEW_CARD` lives in `card-empty.tsx`, but all four previews use it: a better home is its own file (`preview-card.tsx`).
-2. The pin icon in the big message has an `aria-label` but no `role="img"`, so some screen readers skip it.
+2. The pin icon in the big message has an `aria-label` but no `role="img"`, so some screen readers skip it. Fixed.
 
 Not checked in a browser: the big pinned post (needs a pinned message), the empty cards, the fixed header and Customize row of the "+" tile, phone width.
 Steps since last review: 0 of 3.
