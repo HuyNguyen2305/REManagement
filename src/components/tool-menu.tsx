@@ -4,7 +4,7 @@ import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Popover } from "@/components/popover";
 
-const ITEM =
+export const MENU_ITEM =
   "flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9";
 
 // A menu item that copies this page's address.
@@ -22,7 +22,7 @@ export function CopyLink() {
   }
 
   return (
-    <button type="button" onClick={copyLink} className={ITEM}>
+    <button type="button" onClick={copyLink} className={MENU_ITEM}>
       {copied ? "Link copied" : "Copy link"}
     </button>
   );

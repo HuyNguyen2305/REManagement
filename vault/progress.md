@@ -356,3 +356,11 @@ Done with /ponytail-review and /ponytail-audit (dead code, dead files, unused ex
 7. `.ics` lines fold at 75 bytes without cutting a character (`foldLine`, unit tested with Vietnamese text).
 
 - Steps since last review: 0 of 3 (Review 7 done 2026-12-02; next review after three more steps).
+
+## Design pass 2: one "…" menu per tool card (2026-12-02, branch `claude/tool-card-menu`, stacked on design-pass)
+
+- Each card on the project home has one "…" at the top right of its header (always visible; 44px on phones). Menu: Open, Add a file (Files), Write a message (Message board), Rename (the form opens inside the menu), Remove from project (hides the tool, content kept; turn it back on in Customize).
+- Gone from the card: the hover-only "Add a file" pill, the hover-only trash icon, and the title as a rename button (the title is now plain text; clicking the card opens the tool).
+- `RenameForm` is split out of `RenameName` (`components/files/rename-name.tsx`) and reused by the menu; `MENU_ITEM` is exported from `components/tool-menu.tsx`. New `components/tool-card-menu.tsx`.
+- Checked in Chrome: menu opens, Rename shows the form, Never mind returns to the list. Not checked: phone width, Remove click (same action as before), break-ui with 40-character names (do with the break-ui pass at the end).
+- Steps since last review: 1 of 3.
