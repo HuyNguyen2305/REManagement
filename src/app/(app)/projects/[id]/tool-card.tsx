@@ -96,7 +96,8 @@ const ADD_BUTTON =
 const SHOWN =
   "opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none";
 
-// One tool on the project home: its name above a live preview. The whole card opens the tool (stretched link);
+// One tool on the project home: its name above a live preview. The whole card opens the tool (stretched link, above the
+// preview so no tile or picture is a dead spot; the hover buttons sit above it, and their wrappers let clicks through);
 // renaming and removing live inside the tool (its "…" menu) and on the Customize page, so the home stays quiet.
 export function ToolCard({
   projectId,
@@ -111,15 +112,15 @@ export function ToolCard({
       <Link
         href={href}
         aria-label={`Open ${tool.name}`}
-        className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="absolute inset-0 z-[1] rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       />
       <h2 className="display-title mb-2 flex min-h-9 items-center truncate pr-28 text-lg text-primary">
         {tool.name}
       </h2>
-      <div className="absolute top-0 right-0 z-10 flex h-9 items-center">
+      <div className="pointer-events-none absolute top-0 right-0 z-10 flex h-9 items-center">
         <Link
           href={`${href}${ADD[tool.kind].path}`}
-          className={`${ADD_BUTTON} ${SHOWN}`}
+          className={`${ADD_BUTTON} ${SHOWN} pointer-events-auto`}
         >
           {ADD[tool.kind].label}
         </Link>
