@@ -306,3 +306,21 @@ export const messages = pgTable(
   },
   (t) => [index().on(t.projectId, t.createdAt)],
 ).enableRLS();
+
+export const messageComments = pgTable(
+  "message_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => messages.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.messageId, t.createdAt)],
+).enableRLS();

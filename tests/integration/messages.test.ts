@@ -139,3 +139,48 @@ d("a post from another project is not found; tool off is refused", async () => {
     await db.delete(s.projects).where(eq(s.projects.id, other.id));
   }
 });
+
+d(
+  "a comment is saved, counted and logged; wrong project or tool off is refused",
+  async () => {
+    ids.as = ids.other;
+    const made = await actions.createMessage(
+      projectId,
+      {},
+      form("Hỏi", "<p>x</p>"),
+    );
+    const id = made.id!;
+    const body = new FormData();
+    body.set("body", "Đồng ý");
+    expect(await actions.addMessageComment(projectId, id, {}, body)).toEqual({
+      posted: 1,
+    });
+    const post = await q.getMessage(projectId, id);
+    expect(post?.comments.map((c) => c.body)).toEqual(["Đồng ý"]);
+    expect(
+      (await q.listMessages(projectId)).find((m) => m.id === id)?.commentCount,
+    ).toBe(1);
+    const rows = await db
+      .select()
+      .from(s.activity)
+      .where(eq(s.activity.subjectId, id));
+    expect(rows.map((r) => r.verb).sort()).toEqual(["added", "commented"]);
+
+    const empty = new FormData();
+    empty.set("body", " ");
+    expect(
+      await actions.addMessageComment(projectId, id, {}, empty),
+    ).toHaveProperty("error");
+    expect(
+      await actions.addMessageComment(crypto.randomUUID(), id, {}, body),
+    ).toHaveProperty("error");
+    ids.tools = [];
+    try {
+      expect(
+        await actions.addMessageComment(projectId, id, {}, body),
+      ).toHaveProperty("error");
+    } finally {
+      ids.tools = ["messages"];
+    }
+  },
+);

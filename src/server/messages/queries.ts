@@ -1,7 +1,7 @@
 import "server-only";
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { messages, users } from "@/db/schema";
+import { messageComments, messages, users } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
 
 const columns = {
@@ -12,6 +12,7 @@ const columns = {
   authorName: users.name,
   createdAt: messages.createdAt,
   updatedAt: messages.updatedAt,
+  commentCount: sql<number>`(select count(*) from message_comments c where c.message_id = "messages"."id")::int`,
 };
 
 // Newest first. Call only after requireMember.
@@ -32,5 +33,17 @@ export async function getMessage(projectId: string, messageId: string) {
     .from(messages)
     .innerJoin(users, eq(users.id, messages.authorId))
     .where(and(eq(messages.id, messageId), eq(messages.projectId, projectId)));
-  return row ?? null;
+  if (!row) return null;
+  const comments = await db
+    .select({
+      id: messageComments.id,
+      body: messageComments.body,
+      createdAt: messageComments.createdAt,
+      authorName: users.name,
+    })
+    .from(messageComments)
+    .innerJoin(users, eq(users.id, messageComments.authorId))
+    .where(eq(messageComments.messageId, row.id))
+    .orderBy(asc(messageComments.createdAt));
+  return { ...row, comments };
 }
