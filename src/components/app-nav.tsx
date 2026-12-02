@@ -32,7 +32,7 @@ export function AppNav({
               </>
             }
             triggerClassName="rounded-lg bg-primary/15 px-3 transition-[background-color,scale] duration-150 ease-out hover:bg-primary/25 active:scale-[0.97] motion-reduce:transition-none"
-            panelClassName="right-0 w-[min(18rem,calc(100vw-2rem))]"
+            panelClassName="right-0 w-[min(18rem,calc(100vw-2rem))] origin-top-right"
           >
             <h2 className="display-title mb-2 text-sm">News for you</h2>
             <EmptyState title="Nothing new" />

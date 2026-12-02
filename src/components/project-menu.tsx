@@ -15,7 +15,7 @@ export function ProjectMenu({ projectId }: { projectId: string }) {
       label="Project menu"
       trigger={<MoreHorizontal aria-hidden className="size-5" />}
       triggerClassName="min-w-11 justify-center hover:bg-muted"
-      panelClassName="right-0 w-56 p-1"
+      panelClassName="right-0 w-56 origin-top-right p-1"
     >
       <Link href={`/projects/${projectId}/tools`} className={ITEM}>
         <SlidersHorizontal aria-hidden className="size-4" />

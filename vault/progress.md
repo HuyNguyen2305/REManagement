@@ -374,3 +374,27 @@ Done with /ponytail-review and /ponytail-audit (dead code, dead files, unused ex
 - Not changed: labels (they already follow Basecamp), the Filter box and view toggle (already 36 px), the order of controls.
 - Not checked: phone width (44 px classes are in place but not measured), break-ui.
 - Steps since last review: 2 of 3 (Review 8 after the next step).
+
+## Design pass 4: message page menu (2026-12-02, branch `claude/message-menu`, stacked on new-button)
+
+- The message page has one "…" in its top bar (Pin and Edit are no longer loose buttons): Edit message… and Pin / Unpin this message (each with an icon in the left margin), a divider, Copy link, Delete message. Edit and Delete are for the author and Admins; anyone on the project can pin. Matches Basecamp's menu (items, divider, Copy link, destructive last).
+- New `deleteMessage` (author or Admin, only while the board is on; comments go with the message; one Activity row "deleted the message ..."). Deleting is for good with a two-step confirm, like events: messages have no trash yet, and trash for messages and events comes together in step 22 (this differs from the plan, which said "to the trash"; a trash needs a deleted_at column on messages and changes to every message query, so it was left for step 22).
+- The two-step confirm is now one shared `components/delete-item.tsx` used by the event and message pages (`DeleteEvent` is a thin wrapper).
+- New: `components/messages/message-menu.tsx`, `delete-message.tsx`, `components/delete-item.tsx`. Database test: author and Admin delete, another member and a removed board are refused, comments go, one Activity row.
+- Checked in Chrome on a production build: menu rows, confirm text, Never mind. Not checked: pressing "Yes, delete" in the browser (real data), phone width.
+- Found while testing: in dev mode (`npm run dev`) on the USB drive E:, a page can spend minutes in application code while Next compiles (the Node process stalls and stops reading database replies). A production build does not do this. Use `npm run prod` on E:, or move the repo to C:.
+- Steps since last review: 3 of 3. Review 8 is due before the next step.
+
+## Review 8 (2026-12-02, branch `claude/message-menu`, covers 9908ec8..98897b7)
+
+Dead-code and dead-file check: no unused files; no unused dependencies. Findings and fixes:
+
+1. Two exports left over (`RenameForm`, `longDate`): no longer exported. Fixed.
+2. Unused `children` slot in `ToolPageMenu`: removed. Fixed.
+3. Menus grew from top-centre: `Popover` now defaults to `origin-top-left`; the project menu and account menu (right-aligned) use `origin-top-right`. Fixed.
+4. `deleteMessage` blamed "only your own" for every failure: it now looks the message up first ("That message no longer exists." vs "You can only delete your own messages."). Test extended (second delete, other member, removed board, unknown id). Fixed.
+5. Stale delete confirm after closing the menu: `DeleteItem` resets itself when its menu closes. Fixed (not yet clicked through in a browser).
+6. No test for `removeToolAndLeave`: database test added (hides the tool, one "removed" Activity row, redirect to project home). Fixed.
+
+Not checked: pressing "Yes, delete" on a real message in the browser (the throwaway-message check was not run: creating data in the production database was not allowed in this session), phone width, the reset of finding 5 in a browser.
+Steps since last review: 0 of 3.

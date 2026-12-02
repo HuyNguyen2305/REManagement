@@ -13,7 +13,7 @@ const ACTIONS = { folder: renameFolder, file: renameFile, tool: renameTool };
 const MAX = { folder: 100, file: 200, tool: 40 };
 
 // The rename field with Save and Never mind. "Never mind" calls onCancel, or closes the dropdown it sits in.
-export function RenameForm({
+function RenameForm({
   kind,
   projectId,
   id,

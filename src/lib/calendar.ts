@@ -45,7 +45,7 @@ const at = (day: string) => new Date(parse(day));
 export const monthTitle = (day: string) => monthYear.format(at(day));
 export const monthName = (day: string) => monthShort.format(at(day));
 export const weekdayName = (day: string) => weekdayShort.format(at(day));
-export const longDate = (day: string) => fullDay.format(at(day));
+const longDate = (day: string) => fullDay.format(at(day));
 export const dayOfMonth = (day: string) => Number(day.slice(8, 10));
 
 // "9:00am - 9:30am", "All day", or "Dec 3, 9:00am - Dec 5, 5:00pm" for a timed event over several days.
