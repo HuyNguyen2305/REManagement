@@ -4,8 +4,7 @@ import { BackLink } from "@/components/back-link";
 import { DateTile, EventLine } from "@/components/events/event-bits";
 import { EventDialog } from "@/components/events/event-dialog";
 import { FilterBox } from "@/components/files/filter-box";
-import { RenameName } from "@/components/files/rename-name";
-import { ToolMenu } from "@/components/tool-menu";
+import { ToolPageMenu } from "@/components/tool-page-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import {
   addDays,
@@ -84,15 +83,10 @@ export default async function SchedulePage({
       <Workspace>
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
-          <ToolMenu />
+          <ToolPageMenu projectId={project.id} tool={tool} />
         </PanelBar>
         <h1 className="display-title mt-8 min-w-0 text-2xl break-words sm:text-3xl">
-          <RenameName
-            kind="tool"
-            projectId={project.id}
-            id={tool.id}
-            name={tool.name}
-          />
+          {tool.name}
         </h1>
         <div className="mt-6 flex flex-wrap items-center gap-2">
           {dialog}

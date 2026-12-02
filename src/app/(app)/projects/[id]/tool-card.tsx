@@ -5,7 +5,6 @@ import {
   type PreviewTile,
 } from "@/components/files/files-preview";
 import { MessagesPreview } from "@/components/messages/messages-preview";
-import { ToolCardMenu } from "@/components/tool-card-menu";
 import { TodosPreview } from "@/components/todos/todos-preview";
 import { addDays, weekStart } from "@/lib/calendar";
 import { todayDay } from "@/lib/format";
@@ -77,7 +76,8 @@ async function Preview({ tool }: { tool: ProjectTool }) {
   }
 }
 
-// One tool on the project home. The whole card opens the tool (stretched link); the "…" above it is the card's one menu.
+// One tool on the project home: its name above a live preview. The whole card opens the tool (stretched link);
+// renaming and removing live inside the tool (its "…" menu) and on the Customize page, so the home stays quiet.
 export function ToolCard({
   projectId,
   tool,
@@ -87,20 +87,15 @@ export function ToolCard({
 }) {
   const href = toolHref(projectId, tool);
   return (
-    <li className="group relative min-w-0 transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] has-[details[open]]:z-30 motion-reduce:transition-none">
+    <li className="group relative min-w-0 transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] motion-reduce:transition-none">
       <Link
         href={href}
         aria-label={`Open ${tool.name}`}
         className="absolute inset-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       />
-      <div className="mb-2 flex min-h-9 items-center justify-between gap-2">
-        <h2 className="display-title min-w-0 truncate text-lg text-primary">
-          {tool.name}
-        </h2>
-        <div className="relative z-10 -mr-1 shrink-0 sm:-mr-0">
-          <ToolCardMenu projectId={projectId} tool={tool} href={href} />
-        </div>
-      </div>
+      <h2 className="display-title mb-2 flex min-h-9 items-center truncate text-lg text-primary">
+        {tool.name}
+      </h2>
       <Preview tool={tool} />
     </li>
   );

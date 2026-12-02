@@ -290,3 +290,11 @@
   outline: none;
   min-height: 12rem;
 }
+
+/* Menus open from their trigger: a short fade and a slight grow, never from nothing (scale starts at .96). */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}

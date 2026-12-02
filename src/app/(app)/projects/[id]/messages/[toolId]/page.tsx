@@ -1,10 +1,9 @@
 import { MessageSquare, Pin } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
-import { RenameName } from "@/components/files/rename-name";
 import { MessageRow } from "@/components/messages/message-row";
 import { MessageToolbar } from "@/components/messages/message-toolbar";
-import { ToolMenu } from "@/components/tool-menu";
+import { ToolPageMenu } from "@/components/tool-page-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { parseSort } from "@/lib/messages";
 import { isUuid } from "@/lib/uuid";
@@ -41,15 +40,10 @@ export default async function MessagesPage({
       <Workspace>
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
-          <ToolMenu />
+          <ToolPageMenu projectId={project.id} tool={tool} />
         </PanelBar>
         <h1 className="display-title mt-8 min-w-0 text-2xl break-words sm:text-3xl">
-          <RenameName
-            kind="tool"
-            projectId={project.id}
-            id={tool.id}
-            name={tool.name}
-          />
+          {tool.name}
         </h1>
         <MessageToolbar
           base={base}

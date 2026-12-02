@@ -2,11 +2,11 @@ import { Check, ChevronRight } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBox } from "@/components/files/filter-box";
-import { RenameName } from "@/components/files/rename-name";
 import { AddTodo } from "@/components/todos/add-todo";
 import { NewListMenu } from "@/components/todos/new-list-menu";
 import { ProgressCircle } from "@/components/todos/progress-circle";
 import { TodoRow } from "@/components/todos/todo-row";
+import { ToolPageMenu } from "@/components/tool-page-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { requireTool } from "@/server/access";
 import { listMembers } from "@/server/projects/queries";
@@ -33,15 +33,11 @@ export default async function TodosPage({
       <Workspace>
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
+          <ToolPageMenu projectId={project.id} tool={tool} />
         </PanelBar>
 
         <h1 className="display-title mt-8 min-w-0 text-2xl break-words sm:text-3xl">
-          <RenameName
-            kind="tool"
-            projectId={project.id}
-            id={tool.id}
-            name={name}
-          />
+          {name}
         </h1>
 
         <div className="mt-6 flex flex-wrap items-center gap-2">

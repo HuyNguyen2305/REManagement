@@ -18,6 +18,7 @@ import { RowMenu, RowMenuItem } from "@/components/files/row-menu";
 import { TrashButton } from "@/components/files/trash-button";
 import { UploadZone } from "@/components/files/upload-zone";
 import { Popover } from "@/components/popover";
+import { ToolPageMenu } from "@/components/tool-page-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
 import { previewKey, previewKind } from "@/lib/preview";
@@ -148,6 +149,7 @@ export default async function FilesPage({
             href={here ? link({}, backTo) : backTo}
             label={here ? (parent?.name ?? filesName) : project.name}
           />
+          <ToolPageMenu projectId={project.id} tool={tool} />
         </PanelBar>
 
         {here && (
@@ -191,12 +193,7 @@ export default async function FilesPage({
               name={here.name}
             />
           ) : (
-            <RenameName
-              kind="tool"
-              projectId={project.id}
-              id={tool.id}
-              name={filesName}
-            />
+            filesName
           )}
         </h1>
 

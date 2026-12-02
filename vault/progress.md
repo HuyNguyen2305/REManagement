@@ -357,10 +357,12 @@ Done with /ponytail-review and /ponytail-audit (dead code, dead files, unused ex
 
 - Steps since last review: 0 of 3 (Review 7 done 2026-12-02; next review after three more steps).
 
-## Design pass 2: one "…" menu per tool card (2026-12-02, branch `claude/tool-card-menu`, stacked on design-pass)
+## Design pass 2: the tool menu lives inside the tool, like Basecamp (2026-12-02, branch `claude/tool-card-menu`, stacked on design-pass)
 
-- Each card on the project home has one "…" at the top right of its header (always visible; 44px on phones). Menu: Open, Add a file (Files), Write a message (Message board), Rename (the form opens inside the menu), Remove from project (hides the tool, content kept; turn it back on in Customize).
-- Gone from the card: the hover-only "Add a file" pill, the hover-only trash icon, and the title as a rename button (the title is now plain text; clicking the card opens the tool).
-- `RenameForm` is split out of `RenameName` (`components/files/rename-name.tsx`) and reused by the menu; `MENU_ITEM` is exported from `components/tool-menu.tsx`. New `components/tool-card-menu.tsx`.
-- Checked in Chrome: menu opens, Rename shows the form, Never mind returns to the list. Not checked: phone width, Remove click (same action as before), break-ui with 40-character names (do with the break-ui pass at the end).
+- The project home is quiet again: each card is its name plus a live preview; clicking opens the tool. No icons or menus on cards (the first version of this step put a "…" on every card; the owner found the home too crowded and asked for it inside the tool, designed like Basecamp).
+- Every tool page (Files, To-dos, Message board, Calendar) has a "…" at the right of its top bar. Menu: Rename this tool… (the form opens inside the menu), Customize tools…, Remove from project (hides the tool, content kept, then back to the project home), a divider, Copy link with a link icon. Same rows as Basecamp's tool menu (tool-specific items, divider, Copy link); the trigger greys while open; items indented so an icon can sit in the left margin.
+- The tool's heading on its page is plain text now (rename lives in the menu and on Customize); folder names inside Files are still renamed from their heading. "Edit categories…" stays in the Message board's Categories dropdown, as in Basecamp.
+- Menus (all `Popover`s) now open with a 150 ms fade and slight grow from their trigger (`pop-in`, motion-safe).
+- New: `components/tool-page-menu.tsx`, `removeToolAndLeave` in `server/projects/tools.ts`; `tool-menu.tsx` exports `MENU_ITEM`, `MenuDivider`, `MENU_TRIGGER`, `MENU_PANEL`, `MenuDots`; `RenameForm` split out of `RenameName`. Removed: `tool-card-menu.tsx`.
+- Checked in Chrome: clean home, Calendar menu (rows, divider, grey trigger), Rename opens the form in the menu. Not checked: Remove from project (would hide the test tool), phone width, the other three tools' menus (same component).
 - Steps since last review: 1 of 3.

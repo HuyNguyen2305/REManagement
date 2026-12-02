@@ -25,7 +25,7 @@ export function DeleteEvent({
       <button
         type="button"
         onClick={() => setAsking(true)}
-        className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm text-destructive outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
+        className="flex min-h-11 w-full items-center rounded-md py-2 pr-3 pl-9 text-left text-sm text-destructive outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
       >
         Delete event
       </button>
