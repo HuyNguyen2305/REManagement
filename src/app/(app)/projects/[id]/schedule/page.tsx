@@ -10,6 +10,7 @@ import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import {
   addDays,
+  agendaDays,
   coversDay,
   dayOfMonth,
   formatClock,
@@ -76,20 +77,7 @@ export default async function SchedulePage({
     />
   );
 
-  // Agenda: every day that has an event, plus today, grouped under month headings.
-  const days = grid
-    ? []
-    : [
-        ...new Set([
-          today,
-          ...list.flatMap((e) =>
-            Array.from(
-              { length: Math.min(60, daysSpan(e.startOn, e.endOn)) },
-              (_, i) => addDays(e.startOn, i),
-            ).filter((d) => d >= today),
-          ),
-        ]),
-      ].sort();
+  const days = grid ? [] : agendaDays(list, today);
 
   return (
     <PageFrame wide={grid}>
@@ -220,6 +208,7 @@ export default async function SchedulePage({
                     </h2>
                   )}
                   <div
+                    data-name={todays.map((e) => e.title).join(" ")}
                     className={cn(
                       "flex items-start gap-4 border-b px-2 py-3",
                       day === today && "bg-amber-100/60",
@@ -250,9 +239,4 @@ export default async function SchedulePage({
       </Workspace>
     </PageFrame>
   );
-}
-
-// How many days an event spans, to list it under each of them in the Agenda.
-function daysSpan(startOn: string, endOn: string) {
-  return (Date.parse(endOn) - Date.parse(startOn)) / 86_400_000 + 1;
 }

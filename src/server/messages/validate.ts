@@ -23,6 +23,7 @@ export function cleanBody(html: string) {
     ],
     allowedAttributes: { a: ["href", "rel", "target"] }, // rel and target are overwritten below
     allowedSchemes: ["http", "https", "mailto"],
+    allowProtocolRelative: false,
     transformTags: {
       a: sanitizeHtml.simpleTransform("a", {
         rel: "noopener noreferrer nofollow",

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { eventParticipants, events, users } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
@@ -55,7 +55,11 @@ export async function listEvents(projectId: string, from: string, to: string) {
         gte(events.endOn, from),
       ),
     )
-    .orderBy(asc(events.startOn), asc(events.startTime), asc(events.title));
+    .orderBy(
+      asc(events.startOn),
+      sql`${events.startTime} asc nulls first`, // all-day events first
+      asc(events.title),
+    );
   return withPeople(rows);
 }
 

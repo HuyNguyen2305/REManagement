@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { plainText } from "@/server/messages/text";
 import {
   BODY_MAX,
   TITLE_MAX,
@@ -44,4 +45,9 @@ test("title and body rules", () => {
   expect(
     parseMessageInput(form("t", `<p>${"a".repeat(BODY_MAX)}</p>`)),
   ).toHaveProperty("error");
+});
+
+test("previews show typed entities as typed and drop protocol-relative links", () => {
+  expect(plainText("<p>a &amp;lt; b</p><p>c</p>")).toBe("a &lt; b c");
+  expect(cleanBody('<a href="//evil.example">x</a>')).not.toContain("evil");
 });

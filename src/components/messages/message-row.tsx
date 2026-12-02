@@ -3,7 +3,7 @@ import { Avatar } from "@/components/avatar";
 import { formatShortDate } from "@/lib/format";
 import { plainText } from "@/server/messages/text";
 
-export type RowMessage = {
+type RowMessage = {
   id: string;
   title: string;
   body: string;

@@ -26,7 +26,7 @@ import { addDays, weekStart } from "@/lib/calendar";
 import { todayDay } from "@/lib/format";
 import { listEvents } from "@/server/events/queries";
 import { MessagesPreview } from "@/components/messages/messages-preview";
-import { listMessages } from "@/server/messages/queries";
+import { listLatestMessages } from "@/server/messages/queries";
 import { plainText } from "@/server/messages/text";
 import { listPendingInvites } from "@/server/invites/queries";
 import { listActivity, listMembers } from "@/server/projects/queries";
@@ -52,7 +52,7 @@ export default async function ProjectPage({
         : null,
       project.tools.includes("todos") ? listTodoPreview(project.id) : [],
       project.tools.includes("messages")
-        ? listMessages(project.id, { limit: 3 }).then((r) => r.all)
+        ? listLatestMessages(project.id, 3)
         : [],
       project.tools.includes("schedule")
         ? listEvents(project.id, monthGridStart, addDays(todayDay(), 90))

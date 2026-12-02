@@ -14,7 +14,7 @@ import {
 import { NOTES_MAX, TITLE_MAX } from "@/server/events/validate";
 
 type Person = { id: string; name: string };
-export type EventValues = {
+type EventValues = {
   id?: string;
   title: string;
   startOn: string;
@@ -62,6 +62,9 @@ export function EventDialog({
     {},
   );
 
+  // The error of a closed attempt is not shown again when the dialog reopens: each result is a new object.
+  const [seen, setSeen] = useState<EventState | null>(null);
+  const error = state !== seen ? state.error : undefined;
   const byId = new Map(members.map((m) => [m.id, m.name]));
   const field =
     "h-11 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring sm:h-9 sm:text-sm";
@@ -73,6 +76,7 @@ export function EventDialog({
         className={triggerClassName}
         onClick={() => {
           setOpen((n) => n + 1);
+          setSeen(state);
           setAllDay(values.startTime === null && editing);
           setPeople(values.participantIds);
           dialog.current?.showModal();
@@ -233,9 +237,9 @@ export function EventDialog({
             </div>
           )}
 
-          {state.error && (
+          {error && (
             <p role="alert" className="text-sm text-destructive">
-              {state.error}
+              {error}
             </p>
           )}
           <div className="flex gap-2">

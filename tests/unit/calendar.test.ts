@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import {
   addDays,
+  agendaDays,
   coversDay,
   eventWhen,
   formatClock,
@@ -76,4 +77,24 @@ test("event rules", () => {
   const bad = form(ok);
   bad.append("participant", "not-a-uuid");
   expect(parseEventInput(bad)).toHaveProperty("error");
+});
+
+test("the Agenda lists today and every later day an event covers", () => {
+  const today = "2026-12-02";
+  expect(agendaDays([], today)).toEqual([today]);
+  // began in September, still running: it must show from today on
+  const long = { startOn: "2026-09-01", endOn: "2026-12-04" };
+  expect(agendaDays([long], today)).toEqual([
+    today,
+    "2026-12-03",
+    "2026-12-04",
+  ]);
+  // already over: not listed
+  expect(
+    agendaDays([{ startOn: "2026-11-01", endOn: "2026-11-02" }], today),
+  ).toEqual([today]);
+  // a year-long event is cut at the limit
+  expect(
+    agendaDays([{ startOn: today, endOn: "2027-12-31" }], today, 5),
+  ).toHaveLength(5);
 });

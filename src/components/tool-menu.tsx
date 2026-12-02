@@ -4,8 +4,11 @@ import { MoreHorizontal } from "lucide-react";
 import { useState } from "react";
 import { Popover } from "@/components/popover";
 
-// The "…" menu in a tool's top bar. Copy link only, like Basecamp's (Move does not apply to us).
-export function ToolMenu() {
+const ITEM =
+  "flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9";
+
+// A menu item that copies this page's address.
+export function CopyLink() {
   const [copied, setCopied] = useState(false);
 
   async function copyLink() {
@@ -19,19 +22,22 @@ export function ToolMenu() {
   }
 
   return (
+    <button type="button" onClick={copyLink} className={ITEM}>
+      {copied ? "Link copied" : "Copy link"}
+    </button>
+  );
+}
+
+// The "…" menu in a tool's top bar. Copy link only, like Basecamp's (Move does not apply to us).
+export function ToolMenu() {
+  return (
     <Popover
       label="Menu"
       trigger={<MoreHorizontal aria-hidden className="size-5" />}
       triggerClassName="min-w-11 justify-center hover:bg-muted"
       panelClassName="right-0 w-48 p-1"
     >
-      <button
-        type="button"
-        onClick={copyLink}
-        className="flex min-h-11 w-full items-center rounded-md px-3 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
-      >
-        {copied ? "Link copied" : "Copy link"}
-      </button>
+      <CopyLink />
     </Popover>
   );
 }

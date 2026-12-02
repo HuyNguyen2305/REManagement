@@ -7,7 +7,7 @@ export const addDays = (day: string, n: number) => iso(parse(day) + n * MS);
 // 0 = Sunday, like Basecamp's calendar.
 export const weekday = (day: string) => new Date(parse(day)).getUTCDay();
 export const weekStart = (day: string) => addDays(day, -weekday(day));
-export const daysBetween = (a: string, b: string) => (parse(b) - parse(a)) / MS;
+const daysBetween = (a: string, b: string) => (parse(b) - parse(a)) / MS;
 
 // The weeks shown from the week that holds `day`: rows of 7 days.
 export function weeksFrom(day: string, count = 6) {
@@ -17,7 +17,7 @@ export function weeksFrom(day: string, count = 6) {
   );
 }
 
-export type DayEvent = { startOn: string; endOn: string };
+type DayEvent = { startOn: string; endOn: string };
 // An event covers every day from startOn to endOn, both included.
 export const coversDay = (e: DayEvent, day: string) =>
   e.startOn <= day && day <= e.endOn;
@@ -63,4 +63,16 @@ export function eventWhen(e: {
     return range ? `${range} (all day)` : "All day";
   if (!range) return `${formatClock(e.startTime)} - ${formatClock(e.endTime)}`;
   return `${monthName(e.startOn)} ${dayOfMonth(e.startOn)}, ${formatClock(e.startTime)} - ${monthName(e.endOn)} ${dayOfMonth(e.endOn)}, ${formatClock(e.endTime)}`;
+}
+
+// The days the Agenda lists: today, plus every day from today on that an event covers (a long event that began
+// before today counts from today; at most `limit` days of one event, so a year-long event stays cheap).
+export function agendaDays(events: DayEvent[], today: string, limit = 120) {
+  const days = new Set([today]);
+  for (const e of events) {
+    const from = e.startOn > today ? e.startOn : today;
+    const n = Math.min(limit, daysBetween(from, e.endOn) + 1);
+    for (let i = 0; i < n; i++) days.add(addDays(from, i));
+  }
+  return [...days].sort();
 }
