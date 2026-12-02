@@ -1,6 +1,7 @@
 import {
   type AnyPgColumn,
   bigint,
+  boolean,
   date,
   index,
   integer,
@@ -522,6 +523,7 @@ export const cardColumns = pgTable(
     color: text("color").notNull().default("none"),
     kind: text("kind").notNull().default("column"),
     position: integer("position").notNull().default(0),
+    onHoldEnabled: boolean("on_hold_enabled").notNull().default(false), // shows the ON HOLD divider; cards below it are on hold
   },
   (t) => [index().on(t.toolId, t.position)],
 ).enableRLS();
@@ -541,6 +543,9 @@ export const cards = pgTable(
       .notNull()
       .references(() => cardColumns.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
+    notes: text("notes").notNull().default(""), // sanitised HTML from the rich editor
+    dueOn: date("due_on", { mode: "string" }), // a calendar day, no time zone
+    onHold: boolean("on_hold").notNull().default(false),
     position: integer("position").notNull().default(0),
     createdById: uuid("created_by_id")
       .notNull()
@@ -548,6 +553,65 @@ export const cards = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    movedAt: timestamp("moved_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(), // when it entered its column (the Done and Not now pages group by it)
   },
   (t) => [index().on(t.columnId, t.position)],
+).enableRLS();
+
+// Several people can share one card.
+export const cardAssignees = pgTable(
+  "card_assignees",
+  {
+    cardId: uuid("card_id")
+      .notNull()
+      .references(() => cards.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.cardId, t.userId] })],
+).enableRLS();
+
+// Plain-text comments on a card.
+export const cardComments = pgTable(
+  "card_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cardId: uuid("card_id")
+      .notNull()
+      .references(() => cards.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.cardId, t.createdAt)],
+).enableRLS();
+
+// A subtask: a small to-do on a card, with one optional person and an optional day.
+export const cardSteps = pgTable(
+  "card_steps",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    cardId: uuid("card_id")
+      .notNull()
+      .references(() => cards.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    assigneeId: uuid("assignee_id").references(() => users.id),
+    dueOn: date("due_on", { mode: "string" }),
+    completedAt: timestamp("completed_at", { withTimezone: true }), // null = open
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.cardId, t.position)],
 ).enableRLS();

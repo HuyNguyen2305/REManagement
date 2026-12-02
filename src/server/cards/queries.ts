@@ -1,60 +1,142 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { cardColumns, cards, users } from "@/db/schema";
+import {
+  cardAssignees,
+  cardColumns,
+  cardComments,
+  cards,
+  cardSteps,
+  users,
+} from "@/db/schema";
 import { byColumnOrder } from "@/lib/cards";
 import { isUuid } from "@/lib/uuid";
 
+export type Person = { id: string; name: string };
 export type BoardCard = {
   id: string;
   title: string;
   authorName: string;
   createdAt: Date;
+  movedAt: Date;
+  dueOn: string | null;
+  onHold: boolean;
+  assignees: Person[];
+  stepsDone: number;
+  stepsTotal: number;
+  comments: number;
 };
 export type BoardColumn = {
   id: string;
   name: string;
   color: string;
   kind: string;
+  onHoldEnabled: boolean;
   cards: BoardCard[];
 };
 
-// A Card Table's columns in board order (Triage, the added columns, Not now, Done), each with its cards in order.
-// Call only after requireMember.
-export async function getBoard(toolId: string): Promise<BoardColumn[]> {
-  const [columns, rows] = await Promise.all([
-    db.select().from(cardColumns).where(eq(cardColumns.toolId, toolId)),
+// The cards of a tool with what a tile shows: people, subtask and comment counts. Call only after requireMember.
+async function loadCards(
+  where: ReturnType<typeof eq>,
+): Promise<(BoardCard & { columnId: string; position: number })[]> {
+  const rows = await db
+    .select({
+      id: cards.id,
+      columnId: cards.columnId,
+      title: cards.title,
+      position: cards.position,
+      createdAt: cards.createdAt,
+      movedAt: cards.movedAt,
+      dueOn: cards.dueOn,
+      onHold: cards.onHold,
+      authorName: users.name,
+    })
+    .from(cards)
+    .innerJoin(users, eq(users.id, cards.createdById))
+    .where(where)
+    .orderBy(asc(cards.position), asc(cards.createdAt));
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.id);
+  const [people, steps, comments] = await Promise.all([
     db
       .select({
-        id: cards.id,
-        columnId: cards.columnId,
-        title: cards.title,
-        position: cards.position,
-        createdAt: cards.createdAt,
-        authorName: users.name,
+        cardId: cardAssignees.cardId,
+        id: users.id,
+        name: users.name,
       })
-      .from(cards)
-      .innerJoin(users, eq(users.id, cards.createdById))
-      .where(eq(cards.toolId, toolId))
-      .orderBy(asc(cards.position), asc(cards.createdAt)),
+      .from(cardAssignees)
+      .innerJoin(users, eq(users.id, cardAssignees.userId))
+      .where(inArray(cardAssignees.cardId, ids)),
+    db
+      .select({
+        cardId: cardSteps.cardId,
+        total: sql<number>`count(*)::int`,
+        done: sql<number>`count(${cardSteps.completedAt})::int`,
+      })
+      .from(cardSteps)
+      .where(inArray(cardSteps.cardId, ids))
+      .groupBy(cardSteps.cardId),
+    db
+      .select({
+        cardId: cardComments.cardId,
+        n: sql<number>`count(*)::int`,
+      })
+      .from(cardComments)
+      .where(inArray(cardComments.cardId, ids))
+      .groupBy(cardComments.cardId),
   ]);
-  return columns.sort(byColumnOrder).map((c) => ({
-    id: c.id,
-    name: c.name,
-    color: c.color,
-    kind: c.kind,
-    cards: rows
-      .filter((r) => r.columnId === c.id)
-      .map(({ id, title, authorName, createdAt }) => ({
-        id,
-        title,
-        authorName,
-        createdAt,
-      })),
+  return rows.map((r) => ({
+    ...r,
+    assignees: people
+      .filter((p) => p.cardId === r.id)
+      .map(({ id, name }) => ({ id, name })),
+    stepsTotal: steps.find((s) => s.cardId === r.id)?.total ?? 0,
+    stepsDone: steps.find((s) => s.cardId === r.id)?.done ?? 0,
+    comments: comments.find((c) => c.cardId === r.id)?.n ?? 0,
   }));
 }
 
-// One card with its column. Null when missing or in another project.
+// A Card Table's columns in board order (Triage, the added columns, Not now, Done), each with its cards in order.
+// With On hold enabled on a column, its held cards come last. Call only after requireMember.
+export async function getBoard(toolId: string): Promise<BoardColumn[]> {
+  const [columns, all] = await Promise.all([
+    db.select().from(cardColumns).where(eq(cardColumns.toolId, toolId)),
+    loadCards(eq(cards.toolId, toolId)),
+  ]);
+  return columns.sort(byColumnOrder).map((c) => {
+    const mine = all.filter((x) => x.columnId === c.id);
+    const ordered = c.onHoldEnabled
+      ? [...mine.filter((x) => !x.onHold), ...mine.filter((x) => x.onHold)]
+      : mine;
+    return {
+      id: c.id,
+      name: c.name,
+      color: c.color,
+      kind: c.kind,
+      onHoldEnabled: c.onHoldEnabled,
+      cards: ordered,
+    };
+  });
+}
+
+// One column (for the Not now and Done pages) with all its cards, newest move first. Null when missing or in another project.
+export async function getRail(projectId: string, columnId: string) {
+  if (!isUuid(columnId)) return null;
+  const [col] = await db
+    .select()
+    .from(cardColumns)
+    .where(
+      and(eq(cardColumns.id, columnId), eq(cardColumns.projectId, projectId)),
+    );
+  if (!col) return null;
+  const list = await loadCards(eq(cards.columnId, columnId));
+  return {
+    column: col,
+    cards: list.sort((a, b) => b.movedAt.getTime() - a.movedAt.getTime()),
+  };
+}
+
+// One card with its column, people, subtasks and comments. Null when missing or in another project.
 export async function getCard(projectId: string, cardId: string) {
   if (!isUuid(cardId)) return null;
   const [card] = await db
@@ -62,15 +144,51 @@ export async function getCard(projectId: string, cardId: string) {
       id: cards.id,
       toolId: cards.toolId,
       title: cards.title,
+      notes: cards.notes,
+      dueOn: cards.dueOn,
+      onHold: cards.onHold,
       createdAt: cards.createdAt,
       authorName: users.name,
       columnId: cards.columnId,
       columnName: cardColumns.name,
       columnColor: cardColumns.color,
+      columnHold: cardColumns.onHoldEnabled,
     })
     .from(cards)
     .innerJoin(users, eq(users.id, cards.createdById))
     .innerJoin(cardColumns, eq(cardColumns.id, cards.columnId))
     .where(and(eq(cards.id, cardId), eq(cards.projectId, projectId)));
-  return card ?? null;
+  if (!card) return null;
+  const [assignees, steps, comments] = await Promise.all([
+    db
+      .select({ id: users.id, name: users.name })
+      .from(cardAssignees)
+      .innerJoin(users, eq(users.id, cardAssignees.userId))
+      .where(eq(cardAssignees.cardId, cardId)),
+    db
+      .select({
+        id: cardSteps.id,
+        title: cardSteps.title,
+        dueOn: cardSteps.dueOn,
+        completedAt: cardSteps.completedAt,
+        assigneeId: cardSteps.assigneeId,
+        assigneeName: users.name,
+      })
+      .from(cardSteps)
+      .leftJoin(users, eq(users.id, cardSteps.assigneeId))
+      .where(eq(cardSteps.cardId, cardId))
+      .orderBy(asc(cardSteps.position), asc(cardSteps.createdAt)),
+    db
+      .select({
+        id: cardComments.id,
+        body: cardComments.body,
+        createdAt: cardComments.createdAt,
+        authorName: users.name,
+      })
+      .from(cardComments)
+      .innerJoin(users, eq(users.id, cardComments.authorId))
+      .where(eq(cardComments.cardId, cardId))
+      .orderBy(asc(cardComments.createdAt)),
+  ]);
+  return { ...card, assignees, steps, comments };
 }
