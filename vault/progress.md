@@ -522,3 +522,14 @@ All three findings fixed, no database change:
 
 Checks: lint, format, typecheck, 97 unit tests, 12 database tests, production build, knip (only the old shadcn `CardAction` and `CardContent` remain).
 Steps since last review: 0 of 3.
+
+## Step C: Chat (2026-12-02, branch `claude/chat`)
+
+- Walked through Basecamp's Chat again first (notes in memory `basecamp-walkthrough.md`). New table `chat_messages` (migration 0023, applied to production with the owner's OK). "Chat" joins the Add a tool list after Calendar (`TOOLS`, icon, card).
+- Chat page: day separators, messages grouped by person (one header of avatar, name and time; one bubble per message; a new header after another person, a 10-minute pause or a new day), the latest 50 messages with an "Earlier messages" link (`?n=`, up to 500), a text-only composer at the foot of the screen with no send button (Enter sends, Shift+Enter is a new line, never while a Vietnamese letter is still being typed). Author or Admin can delete a message (asked twice, for good until step 22).
+- Card: the latest 6 bubbles stacked at the bottom; empty says "No messages yet / Start chatting"; no "Add" button on its heading (as in Basecamp, so the card's Add button is now optional).
+- New messages from others arrive by a refresh every 10 seconds while the tab is visible (marked shortcut in `chat-live.tsx`; move to Supabase Realtime if the team grows).
+- Every message writes an Activity row (project rule), so a busy chat fills "Latest activity"; collapse consecutive chat lines in the feed if it gets noisy.
+- Checks: lint, format, typecheck, 100 unit tests, 8 database tests (chat and tools), production build; in the browser: add the tool, Vietnamese message, multi-line message, grouped header, delete, composer at the bottom, no send button. Not checked: 390px width, two people chatting at once.
+- Steps since last review: 1 of 3.
+- Next: Step D, Card Table basic (columns, cards, move between columns; two tables).

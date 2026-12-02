@@ -33,7 +33,7 @@ export default async function ChatPage({
 
   return (
     <PageFrame>
-      <Workspace>
+      <Workspace className="flex flex-col">
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
           <ToolPageMenu projectId={project.id} tool={tool} />
@@ -47,7 +47,7 @@ export default async function ChatPage({
           />
         </h1>
 
-        <div className="mt-6">
+        <div className="mt-6 flex-1">
           {hasMore && shown < MAX_SHOWN && (
             <div className="mb-4 text-center">
               <Link
