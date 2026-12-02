@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Popover } from "@/components/popover";
 import { MENU_ITEM, MENU_TRIGGER, MenuDots } from "@/components/tool-menu";
+import { END_OF_COLUMN } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 import { moveCard } from "@/server/cards/actions";
-
-const END = 1_000_000; // "after the last card": the server clamps it
 
 // The "…" on a card tile: move it to another column (the way to move a card on a phone or without a mouse).
 export function CardMoveMenu({
@@ -47,7 +46,7 @@ export function CardMoveMenu({
           disabled={pending || c.id === currentId}
           onClick={() =>
             start(async () => {
-              await moveCard(projectId, cardId, c.id, END);
+              await moveCard(projectId, cardId, c.id, END_OF_COLUMN);
               router.refresh();
             })
           }

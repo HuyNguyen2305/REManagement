@@ -84,6 +84,9 @@ export const columnColor = (id: string) =>
 export const isColumnColor = (v: unknown): v is ColumnColor =>
   COLUMN_COLORS.some((c) => c.id === v);
 
+// "After the last card": the server clamps it to the end of the column.
+export const END_OF_COLUMN = 1_000_000;
+
 export type ColumnKind = "triage" | "column" | "not_now" | "done";
 
 // What a new Card Table starts with. Triage is the top row, Not now and Done sit at the right edge; people add their own
@@ -114,6 +117,9 @@ export const byColumnOrder = (
 // `ids` with `id` taken out and put back at `index` (counted without it; too big or too small is clamped).
 export function placeAt(ids: string[], id: string, index: number) {
   const rest = ids.filter((x) => x !== id);
-  const at = Math.max(0, Math.min(rest.length, Math.trunc(index)));
+  // A position that is not a number (the browser sends it) means "last", never "first".
+  const at = Number.isFinite(index)
+    ? Math.max(0, Math.min(rest.length, Math.trunc(index)))
+    : rest.length;
   return [...rest.slice(0, at), id, ...rest.slice(at)];
 }

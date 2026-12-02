@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { END_OF_COLUMN } from "@/lib/cards";
 import { moveCard } from "@/server/cards/actions";
 
 // "Move along to…" on the card page: pick a column and the card goes to the end of it.
@@ -29,7 +30,7 @@ export function CardColumnSelect({
               projectId,
               cardId,
               e.target.value,
-              1_000_000,
+              END_OF_COLUMN,
             );
             setError(r.error ?? "");
             router.refresh();

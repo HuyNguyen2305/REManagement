@@ -316,3 +316,29 @@ d(
     expect(await q.getRail(projectId, "not-a-uuid")).toBeNull();
   },
 );
+
+d(
+  "a column with a card cannot be deleted, and a deleted column takes no new card",
+  async () => {
+    as(ids.an);
+    await cards.createColumn(projectId, toolId, {}, form({ name: "Tạm" }));
+    const tam = (await board()).find((c) => c.name === "Tạm")!;
+    const card = await mkCard("Ở cột tạm", tam.id);
+    expect(await cards.deleteColumn(projectId, tam.id)).toHaveProperty("error");
+    expect((await q.getCard(projectId, card.id))?.title).toBe("Ở cột tạm"); // still there
+
+    expect(await cards.deleteCard(projectId, card.id)).toEqual({ ok: true });
+    expect(await cards.deleteColumn(projectId, tam.id)).toEqual({ ok: true });
+    expect(
+      await cards.createCard(
+        projectId,
+        toolId,
+        {},
+        form({ title: "Muộn", column: tam.id }),
+      ),
+    ).toHaveProperty("error");
+    expect(
+      (await board()).flatMap((c) => c.cards).some((c) => c.title === "Muộn"),
+    ).toBe(false);
+  },
+);

@@ -19,6 +19,11 @@ test("placeAt puts an id at an index counted without it, clamped", () => {
   expect(placeAt(["a", "b"], "b", -5)).toEqual(["b", "a"]);
 });
 
+test("a position that is not a number puts the card last", () => {
+  expect(placeAt(["a", "b"], "z", Number.NaN)).toEqual(["a", "b", "z"]);
+  expect(placeAt(["a", "b"], "a", Infinity)).toEqual(["b", "a"]);
+});
+
 test("columns sort Triage, added columns by position, Not now, Done", () => {
   const cols = [...DEFAULT_COLUMNS].reverse().sort(byColumnOrder);
   expect(cols.map((c) => c.name)).toEqual([
