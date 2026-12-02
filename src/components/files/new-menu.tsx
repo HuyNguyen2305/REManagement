@@ -1,14 +1,16 @@
 "use client";
 
 import { FolderPlus, Plus, Upload } from "lucide-react";
+import Link from "next/link";
 import { useActionState, useState } from "react";
+import { LinkIcon } from "@/components/links/link-icon";
 import { Popover } from "@/components/popover";
 import { TOOLBAR_NEW } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { createFolder, type FolderState } from "@/server/files/folders";
 
-// The blue "+ New…" button: Upload files, or make a folder with a name field.
+// The blue "+ New…" button: Upload files, make a folder with a name field, or link a Google file (Basecamp's "Or link to files from…").
 export function NewMenu({
   projectId,
   toolId,
@@ -97,6 +99,18 @@ export function NewMenu({
           Create
         </Button>
       </form>
+      <div className="mt-3 border-t pt-2">
+        <p className="px-2 pb-1 text-xs text-muted-foreground">
+          Or link to files from…
+        </p>
+        <Link
+          href={`/projects/${projectId}/files/${toolId}/link/new${parentId ? `?in=${parentId}` : ""}`}
+          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:bg-muted sm:min-h-9"
+        >
+          <LinkIcon service="google-drive" className="size-5" />
+          Google Drive
+        </Link>
+      </div>
     </Popover>
   );
 }

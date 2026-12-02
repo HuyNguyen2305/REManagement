@@ -489,3 +489,25 @@ Steps since last review: 0 of 3.
 - The card link is now above the preview (`z-[1]`, hover buttons stay at `z-10`), the button wrapper lets clicks through (`pointer-events-none`, only the button takes them), and the link corner is smaller.
 - Checked in the browser: all five cards, every point is the card link, the Add button or the trash button; a click on a file picture opens Files.
 - Steps since last review: 2 of 3. Review 11 is due after the next step (B2).
+
+## Step B2: Google links in Docs & Files (2026-12-02, branch `claude/drive-links`, stacked on card-click-area)
+
+- New table `drive_links` (migration 0022, applied to production with the owner's OK). "+ New..." has "Or link to files from... Google Drive", which opens Basecamp's "Link a Google Doc" page: title, pasted link, Doc / Sheet / Slide / Other (picks the icon), notes, "Post this". `?in=<folder>` adds the link inside a folder.
+- Links show among files in grid and list (Google icon with a small link badge, name, who and when), share the Newest / Name order and the Filter box, and appear in the project page's Files card. Link page: title, who and when, big icon, "View on Google" (new tab), notes, Edit, "..." menu (Copy link, Put in the trash). Edit page reuses the form.
+- Trash: a link is trashed and restored on its own, and with its folder (same shared timestamp, `trashItem` and `restoreItem` take kind `link`); the Trash page lists links. Add, trash and restore write Activity rows (subject `drive_link`).
+- Only Google hosts (`docs.google.com`, `drive.google.com`) are accepted; the URL check is shared with step B1 (`parseWebUrl`).
+- Left for later: comments on links, rich-text notes, Move, Copy, Archive; the form's icon follows the saved kind only (not the radio you are choosing).
+- Checks: lint, format, typecheck, 97 unit tests, 10 database tests, production build; in the browser: New menu, wrong-host error, add a Sheet, grid tile, list row, link page, View on Google address, trash and restore, edit page, Files card. Not checked: 390px width. A test link "Bảng giá thiết bị" (Google Sheet) is left in Test Project.
+- Steps since last review: 3 of 3. Review 11 follows.
+
+## Review 11 (2026-12-02, branch `claude/drive-links`, covers 1830de5..c4d28c6: B1 external links, card click fix, B2 Google links)
+
+Dead-code and dead-file check (knip plus greps): no dead files. Findings, all small:
+
+1. **Should fix, dead code.** `parseWebUrl` (`src/server/links/validate.ts`) is exported but used only in its own file; `DriveKind` (`src/lib/links.ts`) is exported and used nowhere. `DriveLinkState.id` and the `id` that `addDriveLink` and `updateDriveLink` return are read by nothing. (`CardAction` and `CardContent` in `ui/card.tsx` are old shadcn parts, left as they are.)
+2. **Should fix, missing test.** Nothing proves that a member of project A cannot change or delete a link of project B by sending A's project id with B's link id (`updateLink`, `deleteLink`, `updateDriveLink`, `trashItem` all filter on the project id, so it is refused today, but no test fails if that filter is lost).
+3. **Nice to have.** The icon on the "Link a Google Doc" form stays as it was when the page opened; it does not change when a kind is picked.
+
+Risks checked and fine: addresses are checked at write (http or https only, Google hosts for Google links, `docs.google.com@evil.com` refused) and every outgoing link carries `rel="noopener noreferrer"`; every action checks membership; add, delete, trash and restore write Activity in the same transaction; one extra query per Files page and per project home, fine for five people.
+Not checked in a browser: 390px width of the new row, dialogs and pages.
+Steps since last review: 0 of 3.

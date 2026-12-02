@@ -11,6 +11,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
+import { DriveLinkIcon } from "@/components/files/drive-link-icon";
 import { FileThumb } from "@/components/files/file-thumb";
 import { FilterBox } from "@/components/files/filter-box";
 import { RenameName } from "@/components/files/rename-name";
@@ -23,6 +24,7 @@ import { ToolPageMenu } from "@/components/tool-page-menu";
 import { TOOLBAR_SELECT } from "@/components/toolbar";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
+import { driveKind } from "@/lib/links";
 import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -55,15 +57,33 @@ export default async function FilesPage({
   const parent = view.path.at(-2);
   const base = `/projects/${project.id}/files/${tool.id}`;
   const filesName = tool.name;
-  const empty = view.subfolders.length === 0 && view.files.length === 0;
+  const empty =
+    view.subfolders.length === 0 &&
+    view.files.length === 0 &&
+    view.links.length === 0;
 
-  const items =
-    sort === "name"
-      ? [...view.files].sort((a, b) => a.name.localeCompare(b.name, "vi"))
-      : view.files;
+  // Files and Google links share one order: newest first, or by name. Each entry is one or the other.
+  const entries = [
+    ...view.files.map((file) => ({
+      file,
+      link: null,
+      name: file.name,
+      at: file.createdAt.getTime(),
+    })),
+    ...view.links.map((link) => ({
+      file: null,
+      link,
+      name: link.title,
+      at: link.createdAt.getTime(),
+    })),
+  ].sort((a, b) =>
+    sort === "name" ? a.name.localeCompare(b.name, "vi") : b.at - a.at,
+  );
   // One batch of signed links for the pictures; a failure just leaves the icons.
   const thumbs = await signPreviews(
-    items.filter((f) => previewKind(f.mimeType) === "image").map(previewKey),
+    view.files
+      .filter((f) => previewKind(f.mimeType) === "image")
+      .map(previewKey),
   ).catch(() => new Map<string, string>());
 
   const current = `${base}${here ? `/${here.id}` : ""}`;
@@ -256,60 +276,82 @@ export default async function FilesPage({
                     </div>
                   </li>
                 ))}
-                {items.map((f) => (
-                  <li
-                    key={f.id}
-                    data-name={f.name}
-                    className="group relative flex items-center gap-3 border-b py-3 transition-colors focus-within:bg-foreground/5 hover:bg-foreground/5"
-                  >
-                    <Link
-                      href={`${base}/f/${f.id}`}
-                      aria-label={`Open ${f.name}`}
-                      className={stretched}
-                    />
-                    <RowMenu name={f.name}>
-                      <RowMenuItem
-                        action={downloadFile.bind(
+                {entries.map((e) => {
+                  const f = e.file;
+                  if (!f)
+                    return (
+                      <LinkRow
+                        key={e.link.id}
+                        link={e.link}
+                        href={`${base}/l/${e.link.id}`}
+                        trash={trashItem.bind(
                           null,
                           project.id,
-                          f.id,
-                          undefined,
+                          "link",
+                          e.link.id,
                         )}
-                        icon={<Download aria-hidden className="size-4" />}
-                      >
-                        Download
-                      </RowMenuItem>
-                      <RowMenuItem
-                        action={trashItem.bind(null, project.id, "file", f.id)}
-                        icon={<Trash2 aria-hidden className="size-4" />}
-                      >
-                        Put in the trash
-                      </RowMenuItem>
-                    </RowMenu>
-                    <span className="size-24 shrink-0 overflow-hidden rounded-md bg-muted">
-                      <FileThumb
-                        url={thumbs.get(previewKey(f))}
-                        name={f.name}
-                        mimeType={f.mimeType}
-                        className="text-xs"
                       />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <RenameName
-                        kind="file"
-                        projectId={project.id}
-                        id={f.id}
-                        name={f.name}
-                        className="text-lg font-semibold"
+                    );
+                  return (
+                    <li
+                      key={f.id}
+                      data-name={f.name}
+                      className="group relative flex items-center gap-3 border-b py-3 transition-colors focus-within:bg-foreground/5 hover:bg-foreground/5"
+                    >
+                      <Link
+                        href={`${base}/f/${f.id}`}
+                        aria-label={`Open ${f.name}`}
+                        className={stretched}
                       />
-                      <p className="truncate text-sm text-muted-foreground">
-                        {f.uploaderName} · {formatShortDate(f.createdAt)} ·{" "}
-                        {formatSize(f.size)}
-                      </p>
-                    </div>
-                    <CommentCount n={f.commentCount} />
-                  </li>
-                ))}
+                      <RowMenu name={f.name}>
+                        <RowMenuItem
+                          action={downloadFile.bind(
+                            null,
+                            project.id,
+                            f.id,
+                            undefined,
+                          )}
+                          icon={<Download aria-hidden className="size-4" />}
+                        >
+                          Download
+                        </RowMenuItem>
+                        <RowMenuItem
+                          action={trashItem.bind(
+                            null,
+                            project.id,
+                            "file",
+                            f.id,
+                          )}
+                          icon={<Trash2 aria-hidden className="size-4" />}
+                        >
+                          Put in the trash
+                        </RowMenuItem>
+                      </RowMenu>
+                      <span className="size-24 shrink-0 overflow-hidden rounded-md bg-muted">
+                        <FileThumb
+                          url={thumbs.get(previewKey(f))}
+                          name={f.name}
+                          mimeType={f.mimeType}
+                          className="text-xs"
+                        />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <RenameName
+                          kind="file"
+                          projectId={project.id}
+                          id={f.id}
+                          name={f.name}
+                          className="text-lg font-semibold"
+                        />
+                        <p className="truncate text-sm text-muted-foreground">
+                          {f.uploaderName} · {formatShortDate(f.createdAt)} ·{" "}
+                          {formatSize(f.size)}
+                        </p>
+                      </div>
+                      <CommentCount n={f.commentCount} />
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <ul
@@ -352,7 +394,25 @@ export default async function FilesPage({
                     </div>
                   </li>
                 ))}
-                {items.map((f) => {
+                {entries.map((e) => {
+                  const f = e.file;
+                  if (!f)
+                    return (
+                      <LinkTile
+                        key={e.link.id}
+                        link={e.link}
+                        href={`${base}/l/${e.link.id}`}
+                        trash={trashItem.bind(
+                          null,
+                          project.id,
+                          "link",
+                          e.link.id,
+                        )}
+                        tile={tile}
+                        stretched={stretched}
+                        actions={actions}
+                      />
+                    );
                   const url = thumbs.get(previewKey(f));
                   return (
                     <li key={f.id} data-name={f.name} className={tile}>
@@ -457,5 +517,103 @@ function CommentCount({ n, corner }: { n: number; corner?: boolean }) {
     >
       {n > 99 ? "99+" : n}
     </span>
+  );
+}
+
+type DriveLinkItem = {
+  id: string;
+  kind: string;
+  title: string;
+  createdAt: Date;
+  authorName: string;
+};
+
+// A Google link as a row of the list view. Like a file: the whole row opens its page, "…" has the trash.
+function LinkRow({
+  link,
+  href,
+  trash,
+}: {
+  link: DriveLinkItem;
+  href: string;
+  trash: () => Promise<void>;
+}) {
+  return (
+    <li
+      data-name={link.title}
+      className="group relative flex items-center gap-3 border-b py-3 transition-colors focus-within:bg-foreground/5 hover:bg-foreground/5"
+    >
+      <Link
+        href={href}
+        aria-label={`Open ${link.title}`}
+        className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+      />
+      <RowMenu name={link.title}>
+        <RowMenuItem
+          action={trash}
+          icon={<Trash2 aria-hidden className="size-4" />}
+        >
+          Put in the trash
+        </RowMenuItem>
+      </RowMenu>
+      <span className="flex size-24 shrink-0 items-center justify-center">
+        <DriveLinkIcon kind={link.kind} className="size-16" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-lg font-semibold">{link.title}</p>
+        <p className="truncate text-sm text-muted-foreground">
+          {link.authorName} · {formatShortDate(link.createdAt)} ·{" "}
+          {driveKind(link.kind)?.name}
+        </p>
+      </div>
+    </li>
+  );
+}
+
+// A Google link as a tile of the grid view: its icon with the link badge, its name, who linked it and when.
+function LinkTile({
+  link,
+  href,
+  trash,
+  tile,
+  stretched,
+  actions,
+}: {
+  link: DriveLinkItem;
+  href: string;
+  trash: () => Promise<void>;
+  tile: string;
+  stretched: string;
+  actions: string;
+}) {
+  return (
+    <li data-name={link.title} className={tile}>
+      <Link
+        href={href}
+        aria-label={`Open ${link.title}`}
+        className={cn(
+          stretched,
+          "z-0 transition-colors group-hover:bg-muted/60",
+        )}
+      />
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-1 p-4 text-center">
+        <DriveLinkIcon
+          kind={link.kind}
+          className="size-1/3 min-h-12 min-w-12"
+        />
+        <p
+          title={link.title}
+          className="mt-1 line-clamp-2 max-w-full text-sm font-semibold break-words"
+        >
+          {link.title}
+        </p>
+        <p className="max-w-full truncate text-xs text-muted-foreground">
+          {link.authorName} · {formatShortDate(link.createdAt)}
+        </p>
+      </div>
+      <div className={actions}>
+        <TrashButton action={trash} name={link.title} />
+      </div>
+    </li>
   );
 }

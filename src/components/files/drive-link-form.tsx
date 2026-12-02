@@ -1,0 +1,138 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useActionState, useTransition } from "react";
+import { DriveLinkIcon } from "@/components/files/drive-link-icon";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { DRIVE_KINDS } from "@/lib/links";
+import { submitKeeping } from "@/lib/submit-keeping";
+import {
+  addDriveLink,
+  updateDriveLink,
+  type DriveLinkState,
+} from "@/server/files/links";
+import { NAME_MAX, NOTES_MAX, URL_MAX } from "@/server/links/validate";
+
+// Basecamp's "Link a Google Doc" page: a title, the pasted link, what kind of document it is (Doc, Sheet, Slide, Other;
+// it picks the icon) and notes. Adds a link in `folderId` of the Files tool, or edits `link`. Saved or cancelled, it goes to `back`.
+export function DriveLinkForm({
+  projectId,
+  toolId,
+  folderId,
+  link,
+  back,
+}: {
+  projectId: string;
+  toolId: string;
+  folderId: string | null;
+  link?: {
+    id: string;
+    kind: string;
+    title: string;
+    url: string;
+    notes: string;
+  };
+  back: string;
+}) {
+  const router = useRouter();
+  const [, start] = useTransition();
+  const [state, action, pending] = useActionState<DriveLinkState, FormData>(
+    async (prev, formData) => {
+      const result = await (link
+        ? updateDriveLink(projectId, link.id, prev, formData)
+        : addDriveLink(projectId, toolId, folderId, prev, formData));
+      if (result.ok) router.push(back);
+      return result;
+    },
+    {},
+  );
+
+  return (
+    <form
+      onSubmit={submitKeeping(action, start)}
+      className="mt-6 flex max-w-2xl flex-col gap-5"
+    >
+      <DriveLinkIcon kind={link?.kind ?? "doc"} className="size-16" />
+      <label className="flex flex-col gap-1 text-sm font-semibold">
+        What do you want to call this link?
+        <Input
+          name="title"
+          required
+          autoFocus
+          maxLength={NAME_MAX}
+          autoComplete="off"
+          defaultValue={link?.title ?? ""}
+          placeholder="Type the title of this…"
+          className="h-11 font-normal sm:h-9"
+        />
+      </label>
+      <label className="flex flex-col gap-1 text-sm font-semibold">
+        Paste the Google Drive link here
+        <Input
+          name="url"
+          type="text"
+          inputMode="url"
+          required
+          maxLength={URL_MAX}
+          autoComplete="off"
+          defaultValue={link?.url ?? ""}
+          placeholder="e.g. https://docs.google.com/…"
+          className="h-11 font-normal sm:h-9"
+        />
+      </label>
+      <fieldset className="flex flex-col gap-1">
+        <legend className="text-sm font-semibold">
+          What kind of document is this?
+        </legend>
+        <div className="flex flex-wrap gap-x-5">
+          {DRIVE_KINDS.map((k) => (
+            <label
+              key={k.id}
+              className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9"
+            >
+              <input
+                type="radio"
+                name="kind"
+                value={k.id}
+                defaultChecked={(link?.kind ?? "doc") === k.id}
+                className="size-4"
+              />
+              {k.label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="flex flex-col gap-1 text-sm font-semibold">
+        Notes
+        <Textarea
+          name="notes"
+          rows={4}
+          maxLength={NOTES_MAX}
+          defaultValue={link?.notes ?? ""}
+          placeholder="Add any notes here…"
+          className="font-normal"
+        />
+      </label>
+      {state.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {state.error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" disabled={pending} className="max-sm:h-11">
+          {pending ? "Saving…" : link ? "Save changes" : "Post this"}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => router.push(back)}
+          className="max-sm:h-11"
+        >
+          Cancel
+        </Button>
+      </div>
+    </form>
+  );
+}
