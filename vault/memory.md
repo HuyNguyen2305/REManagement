@@ -84,6 +84,8 @@ Tables `folders` (parent_id nests; null = project root) and `files` (display nam
 - Basecamp extras outside phase 1: Card Table, Chat, Pings, Notes, Bookmarks, Spotlights, bottom bar (My Tasks / My Events: with steps 15 and 19)
 - Toolbar row (`+ New`, filter chips, sort, filter box, grid/list toggle) and comment-count badge: build with the first tool that needs them (Files, step 8)
 
+- "Back to top" button (seen in Basecamp 2026-12-02): a small "↑ Back to top" button, bottom-left above the bottom bar, shown after the page is scrolled; scrolls smoothly to the top and respects reduced motion. Not built yet: add it to the shared layout once the sticky search row (see progress.md) is done.
+
 - Group chat (next after phase 1)
 - Email notifications
 
