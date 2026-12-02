@@ -1,6 +1,6 @@
 "use client";
 
-import { Plus, Settings } from "lucide-react";
+import { Link2, Plus, Settings } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ToolIcon } from "@/components/tool-icon";
@@ -89,6 +89,23 @@ export function AddToolTile({
             </form>
           </li>
         ))}
+        {/* Not a tool: a link on the External links row, so it goes to the service page instead of adding a card. */}
+        <li>
+          <Link
+            href={`/projects/${projectId}/links/new`}
+            className="flex min-h-11 w-full items-center gap-3 rounded-lg px-1 py-1.5 text-left outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-foreground text-background">
+              <Link2 aria-hidden className="size-4" />
+            </span>
+            <span className="min-w-0">
+              <span className="block font-semibold">External link</span>
+              <span className="block text-sm leading-snug text-muted-foreground">
+                Link directly to other products
+              </span>
+            </span>
+          </Link>
+        </li>
       </ul>
       <hr className="my-1" />
       <Link

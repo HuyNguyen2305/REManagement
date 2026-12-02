@@ -11,11 +11,13 @@ import { formatShortDate } from "@/lib/format";
 import { TOOLS } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { listPendingInvites } from "@/server/invites/queries";
+import { listLinks } from "@/server/links/queries";
 import {
   listActivity,
   listMembers,
   listTools,
 } from "@/server/projects/queries";
+import { ExternalLinks } from "./external-links";
 import { InviteForm } from "./invite-form";
 import { ToolCard } from "./tool-card";
 
@@ -27,11 +29,12 @@ export default async function ProjectPage({
 }) {
   const { id } = await params;
   const { user, project } = await requireMember(id);
-  const [members, pending, activity, tools] = await Promise.all([
+  const [members, pending, activity, tools, links] = await Promise.all([
     listMembers(project.id),
     listPendingInvites(project.id),
     listActivity(user, { projectId: project.id, limit: 40 }),
     listTools(project.id),
+    listLinks(project.id),
   ]);
   const enabled = tools.filter((t) => !t.removedAt);
   const latest = activity[0];
@@ -134,6 +137,10 @@ export default async function ProjectPage({
             </li>
           </ul>
         </section>
+
+        {links.length > 0 && (
+          <ExternalLinks projectId={project.id} links={links} />
+        )}
 
         <section aria-labelledby="latest" className="mt-14 scroll-mt-20">
           <h2 id="latest" className="display-title mb-6 text-[28px] leading-8">

@@ -1,0 +1,46 @@
+import { expect, test } from "vitest";
+import { parseLinkInput } from "@/server/links/validate";
+
+const form = (name: string, url: string) => {
+  const f = new FormData();
+  f.set("name", name);
+  f.set("url", url);
+  return f;
+};
+
+test("a Google link keeps its address; a missing https:// is added and the title is tidied", () => {
+  expect(
+    parseLinkInput(
+      "google-docs",
+      form("  Bảng  giá ", "docs.google.com/document/d/1"),
+    ),
+  ).toEqual({ name: "Bảng giá", url: "https://docs.google.com/document/d/1" });
+});
+
+test("only web addresses are kept, and a Google service only takes its own host", () => {
+  const bad = (service: string, url: string) =>
+    expect(parseLinkInput(service, form("x", url))).toHaveProperty("error");
+  bad("link", "javascript:alert(1)");
+  bad("link", "data:text/html,hi");
+  bad("link", "ftp://example.com/file");
+  bad("google-docs", "https://example.com/document/d/1");
+  bad("google-drive", "https://docs.google.com@evil.com/x"); // the host is evil.com, not docs.google.com
+  bad("google-drive", "https://docs.google.com/document/d/1");
+  bad("nope", "https://example.com");
+  expect(
+    parseLinkInput("link", form("Site", "http://example.com/a?b=1")),
+  ).toEqual({ name: "Site", url: "http://example.com/a?b=1" });
+});
+
+test("empty and oversized input is refused", () => {
+  expect(parseLinkInput("link", form("", "https://a.com"))).toHaveProperty(
+    "error",
+  );
+  expect(parseLinkInput("link", form("x", "  "))).toHaveProperty("error");
+  expect(
+    parseLinkInput("link", form("x".repeat(101), "https://a.com")),
+  ).toHaveProperty("error");
+  expect(
+    parseLinkInput("link", form("x", `https://a.com/${"a".repeat(2000)}`)),
+  ).toHaveProperty("error");
+});

@@ -472,3 +472,13 @@ Dead-code and dead-file check: nothing unused (same two script false alarms as R
 
 Not checked in a browser: the big pinned post (needs a pinned message), the empty cards, the fixed header and Customize row of the "+" tile, phone width.
 Steps since last review: 0 of 3.
+
+## Step B1: External links row (2026-12-02, branch `claude/external-links`, stacked on add-tool-customize)
+
+- Walked through Basecamp first (notes in memory `basecamp-external-links.md`). New table `external_links` (migration 0021, applied to production with the owner's OK; the generated `DROP TYPE user_role` line was removed by hand: the enum is not exported from `schema.ts`, so drizzle wants to drop it, but `users.role` still uses it).
+- "External links" row under the tool grid (shown only when there is a link): heading plus small "Add a link" button, one short card per link (icon, name, underlined URL; whole card opens the link in a new tab; hover shows Edit). "Add a link" and the new "External link" entry in the "+" list open a page of service tiles (Google Drive, Docs, Sheets, Slides, External Service); a tile opens the Link / Title dialog. Edit dialog also has Remove (asked twice).
+- Rules in `src/server/links/validate.ts`: only http(s), a missing `https://` is added, a Google service only takes its own host (the browser's URL parser decides it, so `docs.google.com@evil.com` is refused). Actions check membership; add and delete write an Activity row; deleting is for good until step 22.
+- Icons are bundled SVGs (nothing is fetched from Google). More services are one line each in `src/lib/links.ts`.
+- Checks: lint, format, typecheck, 95 unit tests, 2 database tests, production build; in the browser: service page, wrong-host error, add + Activity row, hover Edit, edit dialog, remove (the page refreshes at once on a fresh server).
+- Steps since last review: 1 of 3.
+- Next: B2, Google links inside Docs & Files (its own table; comments on links come later).
