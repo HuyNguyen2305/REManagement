@@ -1,5 +1,6 @@
 import { Check, ChevronRight } from "lucide-react";
 import { BackLink } from "@/components/back-link";
+import { ClearAddParam } from "@/components/clear-add-param";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBox } from "@/components/files/filter-box";
 import { AddTodo } from "@/components/todos/add-todo";
@@ -35,6 +36,7 @@ export default async function TodosPage({
   return (
     <PageFrame>
       <Workspace>
+        {add === "1" && <ClearAddParam />}
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
           <ToolPageMenu projectId={project.id} tool={tool} />

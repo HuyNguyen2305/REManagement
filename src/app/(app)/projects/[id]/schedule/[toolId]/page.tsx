@@ -2,6 +2,7 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { DateTile, EventLine } from "@/components/events/event-bits";
+import { ClearAddParam } from "@/components/clear-add-param";
 import { EventDialog } from "@/components/events/event-dialog";
 import { FilterBox } from "@/components/files/filter-box";
 import { RenameName } from "@/components/files/rename-name";
@@ -78,12 +79,14 @@ export default async function SchedulePage({
       defaultOpen={q.add === "1"}
     />
   );
+  const clearAdd = q.add === "1" && <ClearAddParam />;
 
   const days = grid ? [] : agendaDays(list, today);
 
   return (
     <PageFrame wide={grid}>
       <Workspace>
+        {clearAdd}
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
           <ToolPageMenu projectId={project.id} tool={tool} />

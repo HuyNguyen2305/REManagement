@@ -80,7 +80,7 @@ async function Preview({ tool }: { tool: ProjectTool }) {
 // The "Add …" button on a card's heading line: where it goes and what it says, per kind of tool.
 // Messages has its own page; the others open their tool page with the add form already open (?add=1).
 const ADD = {
-  files: { label: "Upload a file", path: "?add=1" },
+  files: { label: "Add a file", path: "?add=1" },
   todos: { label: "Add a list", path: "?add=1" },
   messages: { label: "Add a message", path: "/new" },
   schedule: { label: "Add an event", path: "?add=1" },
@@ -92,7 +92,7 @@ const ADD_BUTTON =
 
 // Hover (or keyboard focus) shows the card's buttons; a touch screen has no hover, so they always show there.
 const SHOWN =
-  "opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none";
+  "opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none";
 
 // One tool on the project home: its name above a live preview. The whole card opens the tool (stretched link);
 // renaming and removing live inside the tool (its "…" menu) and on the Customize page, so the home stays quiet.
@@ -123,7 +123,9 @@ export function ToolCard({
         </Link>
       </div>
       <Preview tool={tool} />
-      <div className={`absolute right-1 bottom-1 z-10 ${SHOWN}`}>
+      <div
+        className={`absolute right-1 bottom-1 z-10 has-[details[open]]:opacity-100 ${SHOWN}`}
+      >
         <RemoveToolButton
           projectId={projectId}
           toolId={tool.id}

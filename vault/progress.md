@@ -428,3 +428,14 @@ Steps since last review: 0 of 3.
 - The trash icon asks first ("Yes, remove"), then hides the tool with `setToolOn(false)` (Activity row, already tested). Customize tools turns it back on.
 - Checks: lint, format, typecheck, 91 unit tests, production build. Not checked in a browser (the server was stopped for low memory).
 - Steps since last review: 3 of 3. Review 9 is due before the next step.
+
+## Review 9 (2026-12-02, branch `claude/card-actions`, covers dc198a3..49be574)
+
+Dead-code and dead-file check: nothing unused (two script false alarms: `db/index.ts` is imported as `@/db`, `images.d.ts` is ambient). Findings and fixes:
+
+1. `?add=1` stayed in the address, so a reload or Back reopened the form: new `ClearAddParam` removes it once the form is open (unit test for the URL helper). Fixed.
+2. The Files card button said "Upload a file" but opens the New… menu: now "Add a file". Fixed.
+3. `has-[details[open]]` sat on the Add link, which has no `<details>`: moved to the trash wrapper only. Fixed.
+
+Not checked in a browser: hover states, trash confirm, the `?add=1` forms on the three pages, phone width, that Remove refuses a non-member.
+Steps since last review: 0 of 3.
