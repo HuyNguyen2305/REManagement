@@ -17,11 +17,13 @@ type RowTodo = {
 // One to-do on the list page: checkbox, title, then small chips on the same line (they wrap on a phone).
 export function TodoRow({
   projectId,
+  toolId,
   todo: t,
   listName,
   overdue,
 }: {
   projectId: string;
+  toolId: string;
   todo: RowTodo;
   listName?: string; // shown when the row sits outside its list (My Tasks)
   overdue?: boolean;
@@ -33,7 +35,7 @@ export function TodoRow({
       className="group relative flex items-center gap-x-3 gap-y-1 border-b py-2.5 pl-3 transition-colors focus-within:bg-foreground/5 hover:bg-foreground/5 max-sm:flex-wrap"
     >
       <Link
-        href={`/projects/${projectId}/todos/${t.id}`}
+        href={`/projects/${projectId}/todos/${toolId}/${t.id}`}
         aria-label={`Open ${t.title}`}
         className="absolute inset-0 outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
       />

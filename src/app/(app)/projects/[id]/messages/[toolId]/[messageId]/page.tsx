@@ -9,8 +9,7 @@ import { MessageForm } from "@/components/messages/message-form";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatDay } from "@/lib/format";
-import { toolName } from "@/lib/tools";
-import { requireMember } from "@/server/access";
+import { requireTool } from "@/server/access";
 import {
   addMessageComment,
   setPinned,
@@ -25,29 +24,26 @@ export default async function MessagePage({
   params,
   searchParams,
 }: {
-  params: Promise<{ id: string; messageId: string }>;
+  params: Promise<{ id: string; toolId: string; messageId: string }>;
   searchParams: Promise<{ edit?: string }>;
 }) {
-  const { id, messageId } = await params;
+  const { id, toolId, messageId } = await params;
   const { edit } = await searchParams;
-  const { user, project } = await requireMember(id);
-  if (!project.tools.includes("messages")) notFound();
+  const { user, project, tool } = await requireTool(id, toolId, "messages");
   const post = await getMessage(project.id, messageId);
-  if (!post) notFound();
+  if (!post || post.toolId !== tool.id) notFound();
 
-  const here = `/projects/${project.id}/messages/${post.id}`;
+  const base = `/projects/${project.id}/messages/${tool.id}`;
+  const here = `${base}/${post.id}`;
   const canEdit = user.role === "admin" || user.id === post.authorId;
   const editing = canEdit && edit === "1";
-  const categories = editing ? await listCategories(project.id) : [];
+  const categories = editing ? await listCategories(tool.id) : [];
 
   return (
     <PageFrame>
       <Workspace>
         <PanelBar>
-          <BackLink
-            href={`/projects/${project.id}/messages`}
-            label={toolName(project, "messages")}
-          />
+          <BackLink href={base} label={tool.name} />
           {!editing && (
             <div className="flex items-center">
               <form
@@ -79,7 +75,7 @@ export default async function MessagePage({
         {editing ? (
           <MessageForm
             action={updateMessage.bind(null, project.id, post.id)}
-            projectId={project.id}
+            base={base}
             categories={categories}
             initial={{
               title: post.title,

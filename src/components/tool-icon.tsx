@@ -5,9 +5,9 @@ import {
   MessagesSquare,
   type LucideIcon,
 } from "lucide-react";
-import type { ToolId } from "@/lib/tools";
+import type { ToolKind } from "@/lib/tools";
 
-const ICONS: Record<ToolId, LucideIcon> = {
+const ICONS: Record<ToolKind, LucideIcon> = {
   files: FolderOpen,
   todos: ListTodo,
   messages: MessagesSquare,
@@ -18,7 +18,7 @@ export function ToolIcon({
   id,
   className,
 }: {
-  id: ToolId;
+  id: ToolKind;
   className?: string;
 }) {
   const Icon = ICONS[id];

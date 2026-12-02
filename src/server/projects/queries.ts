@@ -2,7 +2,14 @@ import "server-only";
 import { cache } from "react";
 import { and, asc, desc, eq, exists, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
-import { activity, memberships, projects, users } from "@/db/schema";
+import {
+  activity,
+  memberships,
+  projectTools,
+  projects,
+  users,
+} from "@/db/schema";
+import type { ToolKind } from "@/lib/tools";
 
 type Viewer = Pick<typeof users.$inferSelect, "id" | "role">;
 
@@ -99,4 +106,19 @@ export function listActivity(
     )
     .orderBy(desc(activity.createdAt))
     .limit(limit);
+}
+
+// Every tool of a project in home-screen order (a removed one carries removedAt). Call only after requireMember.
+export async function listTools(projectId: string) {
+  const rows = await db
+    .select({
+      id: projectTools.id,
+      kind: projectTools.kind,
+      name: projectTools.name,
+      removedAt: projectTools.removedAt,
+    })
+    .from(projectTools)
+    .where(eq(projectTools.projectId, projectId))
+    .orderBy(asc(projectTools.position), asc(projectTools.createdAt));
+  return rows.map((r) => ({ ...r, kind: r.kind as ToolKind }));
 }

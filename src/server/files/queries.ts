@@ -4,17 +4,17 @@ import { db } from "@/db";
 import { fileComments, fileVersions, files, folders, users } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
 
-// One folder's view: its path from the root (for the breadcrumb), subfolders and files. folderId null = the project root.
-// Returns null when the folder is not in this project.
+// One folder's view: its path from the root (for the breadcrumb), subfolders and files. folderId null = the tool's root.
+// Returns null when the folder is not in this tool.
 export async function getFolderView(
-  projectId: string,
+  toolId: string,
   folderId: string | null,
   options: { fileLimit?: number } = {},
 ) {
   const all = await db
     .select({ id: folders.id, parentId: folders.parentId, name: folders.name })
     .from(folders)
-    .where(and(eq(folders.projectId, projectId), isNull(folders.deletedAt)));
+    .where(and(eq(folders.toolId, toolId), isNull(folders.deletedAt)));
   const byId = new Map(all.map((f) => [f.id, f]));
 
   const path: { id: string; name: string }[] = [];
@@ -34,7 +34,7 @@ export async function getFolderView(
       .from(folders)
       .where(
         and(
-          eq(folders.projectId, projectId),
+          eq(folders.toolId, toolId),
           isNull(folders.deletedAt),
           folderId ? eq(folders.parentId, folderId) : isNull(folders.parentId),
         ),
@@ -56,7 +56,7 @@ export async function getFolderView(
       .innerJoin(users, eq(users.id, files.uploadedById))
       .where(
         and(
-          eq(files.projectId, projectId),
+          eq(files.toolId, toolId),
           isNull(files.deletedAt),
           folderId ? eq(files.folderId, folderId) : isNull(files.folderId),
         ),
@@ -78,6 +78,7 @@ export async function getFile(projectId: string, fileId: string) {
       mimeType: files.mimeType,
       storageKey: files.storageKey,
       folderId: files.folderId,
+      toolId: files.toolId,
       createdAt: files.createdAt,
       uploaderName: users.name,
     })

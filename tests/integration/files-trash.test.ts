@@ -20,6 +20,7 @@ vi.mock("@/server/access", () => ({
 
 const d = test.skipIf(!live);
 let projectId = "";
+let toolId = "";
 let db: typeof import("@/db").db;
 let s: typeof import("@/db/schema");
 let q: typeof import("@/server/files/queries");
@@ -36,6 +37,7 @@ const file = (folderId: string | null, name: string) =>
     .insert(s.files)
     .values({
       projectId,
+      toolId,
       folderId,
       name,
       size: 1,
@@ -61,12 +63,16 @@ beforeAll(async () => {
   });
   [{ id: projectId }] = await db
     .insert(s.projects)
-    .values({ name: "Trash test", createdById: ids.user, tools: ["files"] })
+    .values({ name: "Trash test", createdById: ids.user })
     .returning({ id: s.projects.id });
+  [{ id: toolId }] = await db
+    .insert(s.projectTools)
+    .values({ projectId, kind: "files", name: "Files" })
+    .returning({ id: s.projectTools.id });
   const folder = (name: string, parentId: string | null) =>
     db
       .insert(s.folders)
-      .values({ projectId, parentId, name, createdById: ids.user })
+      .values({ projectId, toolId, parentId, name, createdById: ids.user })
       .returning({ id: s.folders.id })
       .then((r) => r[0].id);
   folderA = await folder("A", null);
@@ -90,26 +96,26 @@ d(
     await trash.trashItem(projectId, "file", fileInB);
     await trash.trashItem(projectId, "folder", folderA);
 
-    const root = await q.getFolderView(projectId, null);
+    const root = await q.getFolderView(toolId, null);
     expect(root?.subfolders).toHaveLength(0);
     expect(root?.files.map((f) => f.name)).toEqual(["loose.txt"]);
-    expect(await q.getFolderView(projectId, folderA)).toBeNull();
+    expect(await q.getFolderView(toolId, folderA)).toBeNull();
 
     // Only the top item is listed: folder B and in-a.txt come back with A, in-b.txt is hidden behind it.
     const listed = await q.listTrash(projectId);
     expect(listed.map((i) => i.name)).toEqual(["A"]);
 
     await trash.restoreItem(projectId, "folder", folderA);
-    const a = await q.getFolderView(projectId, folderA);
+    const a = await q.getFolderView(toolId, folderA);
     expect(a?.files.map((f) => f.name)).toEqual(["in-a.txt"]);
     expect(a?.subfolders.map((f) => f.name)).toEqual(["B"]);
     // in-b.txt was trashed before A, so it is still in the trash, now listed on its own.
-    expect((await q.getFolderView(projectId, folderB))?.files).toHaveLength(0);
+    expect((await q.getFolderView(toolId, folderB))?.files).toHaveLength(0);
     expect((await q.listTrash(projectId)).map((i) => i.name)).toEqual([
       "in-b.txt",
     ]);
     await trash.restoreItem(projectId, "file", fileInB);
-    expect((await q.getFolderView(projectId, folderB))?.files).toHaveLength(1);
+    expect((await q.getFolderView(toolId, folderB))?.files).toHaveLength(1);
   },
 );
 

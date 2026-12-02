@@ -16,6 +16,7 @@ type Person = { id: string; name: string };
 // in a label column. Edit swaps the details for the form in place (Save and Never mind move into the top bar).
 export function TodoPage({
   projectId,
+  toolId,
   projectName,
   toolLabel,
   members,
@@ -23,6 +24,7 @@ export function TodoPage({
   children,
 }: {
   projectId: string;
+  toolId: string;
   projectName: string;
   toolLabel: string;
   members: Person[];
@@ -64,7 +66,7 @@ export function TodoPage({
               className="size-3.5 shrink-0 text-muted-foreground"
             />
             <Link
-              href={`/projects/${projectId}/todos`}
+              href={`/projects/${projectId}/todos/${toolId}`}
               className="shrink-0 text-muted-foreground outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
             >
               {toolLabel}

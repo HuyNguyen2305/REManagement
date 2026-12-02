@@ -1,11 +1,9 @@
-import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
   date,
   index,
   integer,
-  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -38,15 +36,6 @@ export const projects = pgTable("projects", {
   createdById: uuid("created_by_id")
     .notNull()
     .references(() => users.id),
-  tools: text("tools")
-    .array()
-    .notNull()
-    .default(sql`'{}'::text[]`), // tool ids turned on for this project, in the order added (src/lib/tools.ts); blank at first
-  // Custom tool names, {toolId: name}; a tool with no entry shows its default name (src/lib/tools.ts toolName).
-  toolNames: jsonb("tool_names")
-    .$type<Record<string, string>>()
-    .notNull()
-    .default(sql`'{}'::jsonb`),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
@@ -111,6 +100,27 @@ export const activity = pgTable(
   (t) => [index().on(t.projectId, t.createdAt)],
 ).enableRLS();
 
+// A tool on a project's home screen. A project can hold several of one kind (two Files tools named "Drawings" and
+// "Contracts"); each has its own content. kind is a key of src/lib/tools.ts. removedAt: taken off the home screen,
+// content kept, so adding it back brings everything back.
+export const projectTools = pgTable(
+  "project_tools",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    name: text("name").notNull(),
+    position: integer("position").notNull().default(0),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.projectId, t.position)],
+).enableRLS();
+
 // Folders nest by parentId (null = the project's root). Step 9 adds trash (deleted_at).
 export const folders = pgTable(
   "folders",
@@ -119,6 +129,9 @@ export const folders = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
     parentId: uuid("parent_id").references((): AnyPgColumn => folders.id, {
       onDelete: "cascade",
     }),
@@ -144,6 +157,9 @@ export const files = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
     folderId: uuid("folder_id").references(() => folders.id, {
       onDelete: "cascade",
     }),
@@ -214,6 +230,9 @@ export const todoLists = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     description: text("description"),
     createdById: uuid("created_by_id")
@@ -292,6 +311,9 @@ export const messageCategories = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
     emoji: text("emoji").notNull(),
     name: text("name").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
@@ -309,6 +331,9 @@ export const messages = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
     authorId: uuid("author_id")
       .notNull()
       .references(() => users.id),
@@ -355,6 +380,9 @@ export const events = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
     startOn: date("start_on", { mode: "string" }).notNull(),
     endOn: date("end_on", { mode: "string" }).notNull(),

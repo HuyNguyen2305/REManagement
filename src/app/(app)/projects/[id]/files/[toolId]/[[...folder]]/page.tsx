@@ -22,9 +22,8 @@ import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
 import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
-import { toolName } from "@/lib/tools";
 import { cn } from "@/lib/utils";
-import { requireMember } from "@/server/access";
+import { requireTool } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
 import { getFolderView } from "@/server/files/queries";
 import { trashItem } from "@/server/files/trash";
@@ -36,23 +35,23 @@ export default async function FilesPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ id: string; folder?: string[] }>;
+  params: Promise<{ id: string; toolId: string; folder?: string[] }>;
   searchParams: Promise<{ sort?: string; view?: string }>;
 }) {
-  const { id, folder } = await params;
+  const { id, toolId, folder } = await params;
   const query = await searchParams;
   const sort = query.sort === "name" ? "name" : "newest";
   const list = query.view === "list";
-  const { project } = await requireMember(id);
-  if (!project.tools.includes("files") || (folder?.length ?? 0) > 1) notFound();
+  const { project, tool } = await requireTool(id, toolId, "files");
+  if ((folder?.length ?? 0) > 1) notFound();
   const folderId = folder?.[0] ?? null;
-  const view = await getFolderView(project.id, folderId);
+  const view = await getFolderView(tool.id, folderId);
   if (!view) notFound();
 
   const here = view.path.at(-1);
   const parent = view.path.at(-2);
-  const base = `/projects/${project.id}/files`;
-  const filesName = toolName(project, "files");
+  const base = `/projects/${project.id}/files/${tool.id}`;
+  const filesName = tool.name;
   const empty = view.subfolders.length === 0 && view.files.length === 0;
 
   const items =
@@ -195,7 +194,7 @@ export default async function FilesPage({
             <RenameName
               kind="tool"
               projectId={project.id}
-              id="files"
+              id={tool.id}
               name={filesName}
             />
           )}
@@ -204,6 +203,7 @@ export default async function FilesPage({
         <div className="mt-6">
           <UploadZone
             projectId={project.id}
+            toolId={tool.id}
             folderId={here?.id ?? null}
             toolbar={toolbar}
           >

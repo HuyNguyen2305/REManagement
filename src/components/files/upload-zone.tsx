@@ -26,11 +26,13 @@ let nextId = 0;
 // The browser sends each file straight to storage; saveFile then records it.
 export function UploadZone({
   projectId,
+  toolId,
   folderId,
   toolbar,
   children,
 }: {
   projectId: string;
+  toolId: string;
   folderId: string | null;
   toolbar?: React.ReactNode;
   children: React.ReactNode;
@@ -68,7 +70,7 @@ export function UploadZone({
         signal: abort.signal,
         onProgress: (progress) => patch(id, { progress }),
       }));
-      await saveFile(projectId, folderId, {
+      await saveFile(projectId, toolId, folderId, {
         key,
         name: file.name,
         size: file.size,
@@ -112,6 +114,7 @@ export function UploadZone({
       <div className="flex flex-wrap items-center gap-2">
         <NewMenu
           projectId={projectId}
+          toolId={toolId}
           parentId={folderId}
           onUpload={() => input.current?.click()}
         />

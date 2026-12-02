@@ -14,19 +14,29 @@ const ids = vi.hoisted(() => ({
   me: crypto.randomUUID(),
   friend: crypto.randomUUID(),
   outsider: crypto.randomUUID(),
-  tools: ["schedule"] as string[],
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
-vi.mock("@/server/access", () => ({
-  requireMember: async () => ({
-    user: { id: ids.me },
-    project: { tools: ids.tools },
-  }),
-}));
+vi.mock("@/server/access", async () => {
+  const { findTool } = await import("@/server/tool-lookup");
+  const requireMember = async () => ({ user: { id: ids.me }, project: {} });
+  return {
+    requireMember,
+    toolGate: async (
+      p: string,
+      t: string,
+      k: Parameters<typeof findTool>[2],
+    ) => {
+      const tool = await findTool(p, t, k);
+      return tool ? { user: (await requireMember()).user, tool } : null;
+    },
+  };
+});
 
 const d = test.skipIf(!live);
 let projectId = "";
+let toolId = "";
+let board2 = ""; // a second Calendar in the same project
 let db: typeof import("@/db").db;
 let s: typeof import("@/db/schema");
 let actions: typeof import("@/server/events/actions");
@@ -62,8 +72,16 @@ beforeAll(async () => {
       .values({ id, email: `ev-${id}@example.test`, name });
   [{ id: projectId }] = await db
     .insert(s.projects)
-    .values({ name: "Event test", createdById: ids.me, tools: ["schedule"] })
+    .values({ name: "Event test", createdById: ids.me })
     .returning({ id: s.projects.id });
+  const tool = (name: string) =>
+    db
+      .insert(s.projectTools)
+      .values({ projectId, kind: "schedule", name })
+      .returning({ id: s.projectTools.id })
+      .then((r) => r[0].id);
+  toolId = await tool("Calendar");
+  board2 = await tool("Site visits");
   await db.insert(s.memberships).values([
     { projectId, userId: ids.me },
     { projectId, userId: ids.friend },
@@ -82,20 +100,19 @@ d(
   async () => {
     const made = await actions.createEvent(
       projectId,
+      toolId,
       {},
       form({ ...base, participant: [ids.me, ids.friend] }),
     );
     expect(made.ok).toBe(true);
     const id = made.id!;
 
-    const inRange = await q.listEvents(projectId, "2026-12-01", "2026-12-31");
+    const inRange = await q.listEvents(toolId, "2026-12-01", "2026-12-31");
     expect(inRange.map((e) => e.id)).toContain(id);
     expect(
       inRange.find((e) => e.id === id)?.participants.map((p) => p.name),
     ).toEqual(["Friend", "Me"]);
-    expect(await q.listEvents(projectId, "2027-01-01", "2027-01-31")).toEqual(
-      [],
-    );
+    expect(await q.listEvents(toolId, "2027-01-01", "2027-01-31")).toEqual([]);
 
     expect(
       await actions.updateEvent(
@@ -135,22 +152,42 @@ d(
     expect(
       await actions.createEvent(
         projectId,
+        toolId,
         {},
         form({ ...base, participant: [ids.outsider] }),
       ),
     ).toHaveProperty("error");
-    const made = await actions.createEvent(projectId, {}, form(base));
+    const made = await actions.createEvent(projectId, toolId, {}, form(base));
     expect(await q.getEvent(crypto.randomUUID(), made.id!)).toBeNull();
     expect(
       await actions.deleteEvent(crypto.randomUUID(), made.id!),
     ).toHaveProperty("error");
-    ids.tools = [];
+    await db
+      .update(s.projectTools)
+      .set({ removedAt: new Date() })
+      .where(eq(s.projectTools.id, toolId));
     try {
       expect(
-        await actions.createEvent(projectId, {}, form(base)),
+        await actions.createEvent(projectId, toolId, {}, form(base)),
       ).toHaveProperty("error");
     } finally {
-      ids.tools = ["schedule"];
+      await db
+        .update(s.projectTools)
+        .set({ removedAt: null })
+        .where(eq(s.projectTools.id, toolId));
     }
   },
 );
+
+d("two Calendars in one project keep their events apart", async () => {
+  await actions.createEvent(
+    projectId,
+    board2,
+    {},
+    form({ ...base, title: "Elsewhere" }),
+  );
+  const titles = async (tool: string) =>
+    (await q.listEvents(tool, "2026-12-01", "2026-12-31")).map((e) => e.title);
+  expect(await titles(board2)).toEqual(["Elsewhere"]);
+  expect(await titles(toolId)).not.toContain("Elsewhere");
+});

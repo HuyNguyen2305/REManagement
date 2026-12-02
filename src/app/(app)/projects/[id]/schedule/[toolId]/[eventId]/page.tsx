@@ -6,36 +6,35 @@ import { EventDialog } from "@/components/events/event-dialog";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { eventWhen, longDate } from "@/lib/calendar";
-import { toolName } from "@/lib/tools";
-import { requireMember } from "@/server/access";
+import { requireTool } from "@/server/access";
 import { getEvent } from "@/server/events/queries";
 import { listMembers } from "@/server/projects/queries";
 
 export default async function EventPage({
   params,
 }: {
-  params: Promise<{ id: string; eventId: string }>;
+  params: Promise<{ id: string; toolId: string; eventId: string }>;
 }) {
-  const { id, eventId } = await params;
-  const { project } = await requireMember(id);
-  if (!project.tools.includes("schedule")) notFound();
+  const { id, toolId, eventId } = await params;
+  const { project, tool } = await requireTool(id, toolId, "schedule");
   const [event, members] = await Promise.all([
     getEvent(project.id, eventId),
     listMembers(project.id),
   ]);
-  if (!event) notFound();
+  if (!event || event.toolId !== tool.id) notFound();
 
   return (
     <PageFrame>
       <Workspace>
         <PanelBar>
           <BackLink
-            href={`/projects/${project.id}/schedule`}
-            label={toolName(project, "schedule")}
+            href={`/projects/${project.id}/schedule/${tool.id}`}
+            label={tool.name}
           />
           <div className="flex items-center">
             <EventDialog
               projectId={project.id}
+              toolId={tool.id}
               members={members.map((m) => ({ id: m.id, name: m.name }))}
               values={{
                 id: event.id,
@@ -91,7 +90,11 @@ export default async function EventPage({
             )}
           </dl>
           <div className="mt-8 border-t pt-3">
-            <DeleteEvent projectId={project.id} eventId={event.id} />
+            <DeleteEvent
+              projectId={project.id}
+              toolId={tool.id}
+              eventId={event.id}
+            />
           </div>
         </article>
       </Workspace>

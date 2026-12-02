@@ -1,5 +1,4 @@
 import { MessageSquare, Pin } from "lucide-react";
-import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { RenameName } from "@/components/files/rename-name";
@@ -8,9 +7,8 @@ import { MessageToolbar } from "@/components/messages/message-toolbar";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { parseSort } from "@/lib/messages";
-import { toolName } from "@/lib/tools";
 import { isUuid } from "@/lib/uuid";
-import { requireMember } from "@/server/access";
+import { requireTool } from "@/server/access";
 import { listCategories, listMessages } from "@/server/messages/queries";
 
 const ITEMS = "message-items"; // id the Filter box looks inside
@@ -20,20 +18,19 @@ export default async function MessagesPage({
   params,
   searchParams,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; toolId: string }>;
   searchParams: Promise<{ sort?: string; category?: string }>;
 }) {
-  const { id } = await params;
+  const { id, toolId } = await params;
   const q = await searchParams;
-  const { project } = await requireMember(id);
-  if (!project.tools.includes("messages")) notFound();
+  const { project, tool } = await requireTool(id, toolId, "messages");
   const sort = parseSort(q.sort);
-  const categories = await listCategories(project.id);
+  const categories = await listCategories(tool.id);
   const categoryId = categories.find(
     (c) => c.id === q.category && isUuid(q.category),
   )?.id;
-  const { pinned, rest } = await listMessages(project.id, { sort, categoryId });
-  const base = `/projects/${project.id}/messages`;
+  const { pinned, rest } = await listMessages(tool.id, { sort, categoryId });
+  const base = `/projects/${project.id}/messages/${tool.id}`;
 
   return (
     <PageFrame>
@@ -46,8 +43,8 @@ export default async function MessagesPage({
           <RenameName
             kind="tool"
             projectId={project.id}
-            id="messages"
-            name={toolName(project, "messages")}
+            id={tool.id}
+            name={tool.name}
           />
         </h1>
         <MessageToolbar
@@ -74,14 +71,14 @@ export default async function MessagesPage({
                   </h2>
                   <ul className="border-t [&>li[hidden]]:hidden">
                     {pinned.map((m) => (
-                      <MessageRow key={m.id} projectId={project.id} m={m} />
+                      <MessageRow key={m.id} base={base} m={m} />
                     ))}
                   </ul>
                 </section>
               )}
               <ul className="border-t [&>li[hidden]]:hidden">
                 {rest.map((m) => (
-                  <MessageRow key={m.id} projectId={project.id} m={m} />
+                  <MessageRow key={m.id} base={base} m={m} />
                 ))}
               </ul>
             </>

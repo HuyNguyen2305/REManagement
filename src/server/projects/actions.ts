@@ -2,8 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { memberships, messageCategories, projects } from "@/db/schema";
-import { DEFAULT_CATEGORIES } from "@/lib/messages";
+import { memberships, projects } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { logActivity } from "@/server/activity";
 import { parseProjectInput, type FieldError } from "./validate";
@@ -38,9 +37,6 @@ export async function createProject(
     await tx
       .insert(memberships)
       .values({ projectId: project.id, userId: user.id });
-    await tx
-      .insert(messageCategories)
-      .values(DEFAULT_CATEGORIES.map((c) => ({ ...c, projectId: project.id })));
     await logActivity(tx, {
       projectId: project.id,
       actorId: user.id,

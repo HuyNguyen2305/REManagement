@@ -1,6 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { DateTile, EventLine } from "@/components/events/event-bits";
 import { EventDialog } from "@/components/events/event-dialog";
@@ -20,9 +19,8 @@ import {
   weeksFrom,
 } from "@/lib/calendar";
 import { todayDay } from "@/lib/format";
-import { toolName } from "@/lib/tools";
 import { cn } from "@/lib/utils";
-import { requireMember } from "@/server/access";
+import { requireTool } from "@/server/access";
 import { listEvents } from "@/server/events/queries";
 import { listMembers } from "@/server/projects/queries";
 import { isRealDay } from "@/server/todos/validate";
@@ -36,27 +34,27 @@ export default async function SchedulePage({
   params,
   searchParams,
 }: {
-  params: Promise<{ id: string }>;
+  params: Promise<{ id: string; toolId: string }>;
   searchParams: Promise<{ view?: string; from?: string }>;
 }) {
-  const { id } = await params;
+  const { id, toolId } = await params;
   const q = await searchParams;
-  const { project } = await requireMember(id);
-  if (!project.tools.includes("schedule")) notFound();
+  const { project, tool } = await requireTool(id, toolId, "schedule");
   const members = await listMembers(project.id);
   const today = todayDay();
   const grid = q.view === "calendar";
   const from = q.from && isRealDay(q.from) ? q.from : today;
-  const base = `/projects/${project.id}/schedule`;
+  const base = `/projects/${project.id}/schedule/${tool.id}`;
 
   const weeks = grid ? weeksFrom(from, 6) : [];
   const rangeStart = grid ? weeks[0][0] : today;
   const rangeEnd = grid ? weeks[5][6] : addDays(today, 365);
-  const list = await listEvents(project.id, rangeStart, rangeEnd);
+  const list = await listEvents(tool.id, rangeStart, rangeEnd);
 
   const dialog = (
     <EventDialog
       projectId={project.id}
+      toolId={tool.id}
       members={members.map((m) => ({ id: m.id, name: m.name }))}
       values={{
         title: "",
@@ -90,8 +88,8 @@ export default async function SchedulePage({
           <RenameName
             kind="tool"
             projectId={project.id}
-            id="schedule"
-            name={toolName(project, "schedule")}
+            id={tool.id}
+            name={tool.name}
           />
         </h1>
         <div className="mt-6 flex flex-wrap items-center gap-2">
@@ -222,11 +220,7 @@ export default async function SchedulePage({
                         </p>
                       ) : (
                         todays.map((e) => (
-                          <EventLine
-                            key={e.id}
-                            projectId={project.id}
-                            event={e}
-                          />
+                          <EventLine key={e.id} base={base} event={e} />
                         ))
                       )}
                     </div>

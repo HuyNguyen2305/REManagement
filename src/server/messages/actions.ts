@@ -5,10 +5,11 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { messageCategories, messageComments, messages } from "@/db/schema";
 import { parseComment } from "@/lib/comment";
-import type { CommentState } from "@/server/files/comments";
 import { isUuid } from "@/lib/uuid";
-import { requireMember } from "@/server/access";
+import { requireMember, toolGate } from "@/server/access";
+import { inActiveTool } from "@/server/tool-lookup";
 import { logActivity } from "@/server/activity";
+import type { CommentState } from "@/server/files/comments";
 import { parseCategoryInput, parseMessageInput } from "./validate";
 
 export type MessageState = { error?: string; ok?: boolean; id?: string };
@@ -17,14 +18,8 @@ const GONE = "That message no longer exists.";
 const refresh = (projectId: string) =>
   revalidatePath(`/projects/${projectId}`, "layout");
 
-// A member, with the Message board tool on (a tool that is off is "not found", like its page).
-async function gate(projectId: string) {
-  const { user, project } = await requireMember(projectId);
-  return project.tools.includes("messages") ? user : null;
-}
-
-// The category picked in the form, or null for none. A category from another project is refused.
-async function pickCategory(projectId: string, formData: FormData) {
+// The category picked in the form, or null for none. A category from another Message board is refused.
+async function pickCategory(toolId: string, formData: FormData) {
   const id = String(formData.get("category") ?? "");
   if (!id) return { categoryId: null };
   if (!isUuid(id)) return { error: "That category no longer exists." };
@@ -32,10 +27,7 @@ async function pickCategory(projectId: string, formData: FormData) {
     .select({ id: messageCategories.id })
     .from(messageCategories)
     .where(
-      and(
-        eq(messageCategories.id, id),
-        eq(messageCategories.projectId, projectId),
-      ),
+      and(eq(messageCategories.id, id), eq(messageCategories.toolId, toolId)),
     );
   return row
     ? { categoryId: id }
@@ -44,14 +36,15 @@ async function pickCategory(projectId: string, formData: FormData) {
 
 export async function createMessage(
   projectId: string,
+  toolId: string,
   _prev: MessageState,
   formData: FormData,
 ): Promise<MessageState> {
-  const user = await gate(projectId);
-  if (!user) return { error: GONE };
+  const gate = await toolGate(projectId, toolId, "messages");
+  if (!gate) return { error: GONE };
   const parsed = parseMessageInput(formData);
   if ("error" in parsed) return parsed;
-  const category = await pickCategory(projectId, formData);
+  const category = await pickCategory(toolId, formData);
   if ("error" in category) return { error: category.error };
 
   const id = await db.transaction(async (tx) => {
@@ -59,14 +52,15 @@ export async function createMessage(
       .insert(messages)
       .values({
         projectId,
-        authorId: user.id,
+        toolId,
+        authorId: gate.user.id,
         categoryId: category.categoryId,
         ...parsed,
       })
       .returning({ id: messages.id });
     await logActivity(tx, {
       projectId,
-      actorId: user.id,
+      actorId: gate.user.id,
       verb: "added",
       subjectType: "message",
       subjectId: row.id,
@@ -85,11 +79,22 @@ export async function updateMessage(
   _prev: MessageState,
   formData: FormData,
 ): Promise<MessageState> {
-  const user = await gate(projectId);
-  if (!user || !isUuid(messageId)) return { error: GONE };
+  const { user } = await requireMember(projectId);
+  if (!isUuid(messageId)) return { error: GONE };
   const parsed = parseMessageInput(formData);
   if ("error" in parsed) return parsed;
-  const category = await pickCategory(projectId, formData);
+  const [post] = await db
+    .select({ toolId: messages.toolId })
+    .from(messages)
+    .where(
+      and(
+        eq(messages.id, messageId),
+        eq(messages.projectId, projectId),
+        inActiveTool(messages.toolId),
+      ),
+    );
+  if (!post?.toolId) return { error: GONE };
+  const category = await pickCategory(post.toolId, formData);
   if ("error" in category) return { error: category.error };
 
   const [row] = await db
@@ -98,7 +103,6 @@ export async function updateMessage(
     .where(
       and(
         eq(messages.id, messageId),
-        eq(messages.projectId, projectId),
         user.role === "admin" ? undefined : eq(messages.authorId, user.id),
       ),
     )
@@ -114,8 +118,8 @@ export async function addMessageComment(
   prev: CommentState,
   formData: FormData,
 ): Promise<CommentState> {
-  const user = await gate(projectId);
-  if (!user || !isUuid(messageId)) return { error: GONE };
+  const { user } = await requireMember(projectId);
+  if (!isUuid(messageId)) return { error: GONE };
   const parsed = parseComment(formData.get("body"));
   if ("error" in parsed) return parsed;
   const ok = await db.transaction(async (tx) => {
@@ -123,7 +127,11 @@ export async function addMessageComment(
       .select({ title: messages.title })
       .from(messages)
       .where(
-        and(eq(messages.id, messageId), eq(messages.projectId, projectId)),
+        and(
+          eq(messages.id, messageId),
+          eq(messages.projectId, projectId),
+          inActiveTool(messages.toolId),
+        ),
       );
     if (!post) return false;
     await tx
@@ -150,12 +158,18 @@ export async function setPinned(
   messageId: string,
   pinned: boolean,
 ) {
-  const user = await gate(projectId);
-  if (!user || !isUuid(messageId)) return;
+  await requireMember(projectId);
+  if (!isUuid(messageId)) return;
   await db
     .update(messages)
     .set({ pinnedAt: pinned ? new Date() : null })
-    .where(and(eq(messages.id, messageId), eq(messages.projectId, projectId)));
+    .where(
+      and(
+        eq(messages.id, messageId),
+        eq(messages.projectId, projectId),
+        inActiveTool(messages.toolId),
+      ),
+    );
   refresh(projectId);
 }
 
@@ -163,21 +177,22 @@ export type CategoryState = { error?: string; ok?: boolean };
 
 export async function createCategory(
   projectId: string,
+  toolId: string,
   _prev: CategoryState,
   formData: FormData,
 ): Promise<CategoryState> {
-  const user = await gate(projectId);
-  if (!user) return { error: GONE };
+  const gate = await toolGate(projectId, toolId, "messages");
+  if (!gate) return { error: GONE };
   const parsed = parseCategoryInput(formData);
   if ("error" in parsed) return parsed;
   await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(messageCategories)
-      .values({ projectId, ...parsed })
+      .values({ projectId, toolId, ...parsed })
       .returning({ id: messageCategories.id });
     await logActivity(tx, {
       projectId,
-      actorId: user.id,
+      actorId: gate.user.id,
       verb: "added",
       subjectType: "message_category",
       subjectId: row.id,
@@ -194,7 +209,8 @@ export async function updateCategory(
   _prev: CategoryState,
   formData: FormData,
 ): Promise<CategoryState> {
-  if (!(await gate(projectId)) || !isUuid(categoryId)) return { error: GONE };
+  await requireMember(projectId);
+  if (!isUuid(categoryId)) return { error: GONE };
   const parsed = parseCategoryInput(formData);
   if ("error" in parsed) return parsed;
   await db
@@ -204,6 +220,7 @@ export async function updateCategory(
       and(
         eq(messageCategories.id, categoryId),
         eq(messageCategories.projectId, projectId),
+        inActiveTool(messageCategories.toolId),
       ),
     );
   refresh(projectId);
@@ -212,13 +229,15 @@ export async function updateCategory(
 
 // Posts keep existing; they just lose the category (set null).
 export async function deleteCategory(projectId: string, categoryId: string) {
-  if (!(await gate(projectId)) || !isUuid(categoryId)) return;
+  await requireMember(projectId);
+  if (!isUuid(categoryId)) return;
   await db
     .delete(messageCategories)
     .where(
       and(
         eq(messageCategories.id, categoryId),
         eq(messageCategories.projectId, projectId),
+        inActiveTool(messageCategories.toolId),
       ),
     );
   refresh(projectId);

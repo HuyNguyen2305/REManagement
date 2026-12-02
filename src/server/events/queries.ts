@@ -35,6 +35,7 @@ async function withPeople<T extends { id: string }>(rows: T[]) {
 
 const columns = {
   id: events.id,
+  toolId: events.toolId,
   title: events.title,
   startOn: events.startOn,
   endOn: events.endOn,
@@ -44,13 +45,13 @@ const columns = {
 };
 
 // Events that touch the days from..to (both included), in time order. Call only after requireMember.
-export async function listEvents(projectId: string, from: string, to: string) {
+export async function listEvents(toolId: string, from: string, to: string) {
   const rows = await db
     .select(columns)
     .from(events)
     .where(
       and(
-        eq(events.projectId, projectId),
+        eq(events.toolId, toolId),
         lte(events.startOn, to),
         gte(events.endOn, from),
       ),

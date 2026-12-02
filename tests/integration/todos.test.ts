@@ -14,20 +14,29 @@ const ids = vi.hoisted(() => ({
   me: crypto.randomUUID(),
   friend: crypto.randomUUID(),
   outsider: crypto.randomUUID(),
-  tools: ["todos"] as string[],
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
-vi.mock("@/server/access", () => ({
-  requireMember: async () => ({
-    user: { id: ids.me },
-    project: { tools: ids.tools },
-  }),
-}));
+vi.mock("@/server/access", async () => {
+  const { findTool } = await import("@/server/tool-lookup");
+  const requireMember = async () => ({ user: { id: ids.me }, project: {} });
+  return {
+    requireMember,
+    toolGate: async (
+      p: string,
+      t: string,
+      k: Parameters<typeof findTool>[2],
+    ) => {
+      const tool = await findTool(p, t, k);
+      return tool ? { user: { id: ids.me }, tool } : null;
+    },
+  };
+});
 
 const d = test.skipIf(!live);
 let projectId = "";
 let otherProjectId = "";
+const toolOf: Record<string, string> = {}; // project id -> its To-dos tool
 let db: typeof import("@/db").db;
 let s: typeof import("@/db/schema");
 let actions: typeof import("@/server/todos/actions");
@@ -54,12 +63,18 @@ beforeAll(async () => {
     await db
       .insert(s.users)
       .values({ id, email: `todo-${id}@example.test`, name });
-  const project = (name: string) =>
-    db
+  const project = async (name: string) => {
+    const [row] = await db
       .insert(s.projects)
-      .values({ name, createdById: ids.me, tools: ["todos"] })
-      .returning({ id: s.projects.id })
-      .then((r) => r[0].id);
+      .values({ name, createdById: ids.me })
+      .returning({ id: s.projects.id });
+    const [tool] = await db
+      .insert(s.projectTools)
+      .values({ projectId: row.id, kind: "todos", name: "To-dos" })
+      .returning({ id: s.projectTools.id });
+    toolOf[row.id] = tool.id;
+    return row.id;
+  };
   projectId = await project("Todo test");
   otherProjectId = await project("Other");
   await db.insert(s.memberships).values([
@@ -78,9 +93,14 @@ afterAll(async () => {
 
 d("a list and a to-do with two assignees are saved and logged", async () => {
   expect(
-    await actions.createList(projectId, {}, form({ name: "Phase 1" })),
+    await actions.createList(
+      projectId,
+      toolOf[projectId],
+      {},
+      form({ name: "Phase 1" }),
+    ),
   ).toEqual({ ok: true });
-  const [list] = await q.listTodoLists(projectId);
+  const [list] = await q.listTodoLists(toolOf[projectId]);
   expect(list.name).toBe("Phase 1");
 
   expect(
@@ -97,7 +117,7 @@ d("a list and a to-do with two assignees are saved and logged", async () => {
     ),
   ).toEqual({ ok: true });
 
-  const [after] = await q.listTodoLists(projectId);
+  const [after] = await q.listTodoLists(toolOf[projectId]);
   const todo = after.todos[0];
   expect(todo).toMatchObject({
     title: "Lắp đèn",
@@ -117,7 +137,7 @@ d("a list and a to-do with two assignees are saved and logged", async () => {
 });
 
 d("someone outside the project can't be assigned", async () => {
-  const [list] = await q.listTodoLists(projectId);
+  const [list] = await q.listTodoLists(toolOf[projectId]);
   const result = await actions.createTodo(
     projectId,
     list.id,
@@ -125,11 +145,11 @@ d("someone outside the project can't be assigned", async () => {
     form({ title: "x", assignee: [ids.outsider] }),
   );
   expect(result).toHaveProperty("error");
-  expect((await q.listTodoLists(projectId))[0].todos).toHaveLength(1);
+  expect((await q.listTodoLists(toolOf[projectId]))[0].todos).toHaveLength(1);
 });
 
 d("editing replaces the assignees and the due date", async () => {
-  const [list] = await q.listTodoLists(projectId);
+  const [list] = await q.listTodoLists(toolOf[projectId]);
   const id = list.todos[0].id;
   expect(
     await actions.updateTodo(
@@ -150,7 +170,7 @@ d("editing replaces the assignees and the due date", async () => {
 });
 
 d("a to-do or list from another project is out of reach", async () => {
-  const [list] = await q.listTodoLists(projectId);
+  const [list] = await q.listTodoLists(toolOf[projectId]);
   const id = list.todos[0].id;
   // Same ids through the other project: nothing found, nothing changed.
   expect(await q.getTodo(otherProjectId, id)).toBeNull();
@@ -164,26 +184,36 @@ d("a to-do or list from another project is out of reach", async () => {
 });
 
 d("nothing can be added while the To-dos tool is off", async () => {
-  ids.tools = [];
+  const remove = (at: Date | null) =>
+    db
+      .update(s.projectTools)
+      .set({ removedAt: at })
+      .where(eq(s.projectTools.id, toolOf[projectId]));
+  await remove(new Date());
   try {
     expect(
-      await actions.createList(projectId, {}, form({ name: "Nope" })),
+      await actions.createList(
+        projectId,
+        toolOf[projectId],
+        {},
+        form({ name: "Nope" }),
+      ),
     ).toHaveProperty("error");
   } finally {
-    ids.tools = ["todos"];
+    await remove(null);
   }
-  expect(await q.listTodoLists(projectId)).toHaveLength(1);
+  expect(await q.listTodoLists(toolOf[projectId])).toHaveLength(1);
 });
 
 d(
   "completing logs once, reopening leaves no trace, and the list folds it away",
   async () => {
-    const [list] = await q.listTodoLists(projectId);
+    const [list] = await q.listTodoLists(toolOf[projectId]);
     const id = list.todos[0].id;
     expect(await actions.setTodoDone(projectId, id, true)).toEqual({
       ok: true,
     });
-    const [done] = await q.listTodoLists(projectId);
+    const [done] = await q.listTodoLists(toolOf[projectId]);
     expect(done.todos).toHaveLength(0);
     expect(done.completed.map((t) => t.id)).toEqual([id]);
     expect((await q.getTodo(projectId, id))?.completedByName).toBe("Me");
@@ -191,7 +221,7 @@ d(
     expect(await actions.setTodoDone(projectId, id, false)).toEqual({
       ok: true,
     });
-    expect((await q.listTodoLists(projectId))[0].todos).toHaveLength(1);
+    expect((await q.listTodoLists(toolOf[projectId]))[0].todos).toHaveLength(1);
     expect((await q.getTodo(projectId, id))?.completedAt).toBeNull();
 
     const rows = await db
@@ -205,7 +235,7 @@ d(
 d(
   "comments are saved, counted and logged; other projects can't reach them",
   async () => {
-    const [list] = await q.listTodoLists(projectId);
+    const [list] = await q.listTodoLists(toolOf[projectId]);
     const id = list.todos[0].id;
     expect(
       await actions.addTodoComment(
@@ -222,7 +252,9 @@ d(
     expect(todo?.comments.map((c) => [c.authorName, c.body])).toEqual([
       ["Me", "Xong rồi"],
     ]);
-    expect((await q.listTodoLists(projectId))[0].todos[0].commentCount).toBe(1);
+    expect(
+      (await q.listTodoLists(toolOf[projectId]))[0].todos[0].commentCount,
+    ).toBe(1);
 
     expect(
       await actions.addTodoComment(otherProjectId, id, {}, form({ body: "x" })),
@@ -246,8 +278,13 @@ d(
       assignee: string,
       dueOn = "",
     ) => {
-      await actions.createList(project, {}, form({ name: "Mine" }));
-      const list = (await q.listTodoLists(project)).find(
+      await actions.createList(
+        project,
+        toolOf[project],
+        {},
+        form({ name: "Mine" }),
+      );
+      const list = (await q.listTodoLists(toolOf[project])).find(
         (l) => l.name === "Mine",
       )!;
       await actions.createTodo(
@@ -256,7 +293,7 @@ d(
         {},
         form({ title, assignee, dueOn }),
       );
-      return (await q.listTodoLists(project))
+      return (await q.listTodoLists(toolOf[project]))
         .flatMap((l) => l.todos)
         .find((t) => t.title === title)!.id;
     };
@@ -274,7 +311,7 @@ d(
       .values({ projectId: otherProjectId, userId: ids.friend });
     await add(otherProjectId, "Elsewhere", ids.friend);
     await db.insert(s.todoAssignees).values({
-      todoId: (await q.listTodoLists(otherProjectId))[0].todos[0].id,
+      todoId: (await q.listTodoLists(toolOf[otherProjectId]))[0].todos[0].id,
       userId: ids.me,
     });
     expect(await mine()).toEqual(["Due", "No date"]);
@@ -285,9 +322,9 @@ d(
       ),
     ).toContain("Elsewhere");
     await db
-      .update(s.projects)
-      .set({ tools: [] })
-      .where(eq(s.projects.id, otherProjectId));
+      .update(s.projectTools)
+      .set({ removedAt: new Date() })
+      .where(eq(s.projectTools.id, toolOf[otherProjectId]));
     expect(
       (await q.listMyTodos({ id: ids.me, role: "admin" })).flatMap((g) =>
         g.todos.map((t) => t.title),
@@ -299,12 +336,22 @@ d(
 d(
   "completing twice logs once; the home preview shows two lists of open to-dos",
   async () => {
-    await actions.createList(projectId, {}, form({ name: "Second" }));
-    await actions.createList(projectId, {}, form({ name: "Third" }));
-    const lists = await q.listTodoLists(projectId);
+    await actions.createList(
+      projectId,
+      toolOf[projectId],
+      {},
+      form({ name: "Second" }),
+    );
+    await actions.createList(
+      projectId,
+      toolOf[projectId],
+      {},
+      form({ name: "Third" }),
+    );
+    const lists = await q.listTodoLists(toolOf[projectId]);
     const list = lists.find((l) => l.name === "Second")!;
     await actions.createTodo(projectId, list.id, {}, form({ title: "Twice" }));
-    const id = (await q.listTodoLists(projectId))
+    const id = (await q.listTodoLists(toolOf[projectId]))
       .flatMap((l) => l.todos)
       .find((t) => t.title === "Twice")!.id;
     await actions.setTodoDone(projectId, id, true);
@@ -319,7 +366,7 @@ d(
       .where(eq(s.activity.subjectId, id));
     expect(rows.filter((r) => r.verb === "completed")).toHaveLength(1);
 
-    const preview = await q.listTodoPreview(projectId);
+    const preview = await q.listTodoPreview(toolOf[projectId]);
     expect(preview).toHaveLength(2);
     expect(preview.flatMap((l) => l.todos.map((t) => t.id))).not.toContain(id);
   },

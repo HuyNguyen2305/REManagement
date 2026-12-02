@@ -3,8 +3,8 @@
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ToolIcon } from "@/components/tool-icon";
-import type { ToolId } from "@/lib/tools";
-import { setProjectTool } from "@/server/projects/tools";
+import type { ToolKind } from "@/lib/tools";
+import { addTool } from "@/server/projects/tools";
 
 // Like Basecamp's "+": a small dashed tile that, when clicked, turns into a card-sized square listing the tools you can add.
 export function AddToolTile({
@@ -12,7 +12,7 @@ export function AddToolTile({
   tools,
 }: {
   projectId: string;
-  tools: { id: ToolId; name: string; description: string }[];
+  tools: { id: ToolKind; name: string; description: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const square = useRef<HTMLDivElement>(null);
@@ -67,7 +67,7 @@ export function AddToolTile({
         {tools.map((t, i) => (
           <li key={t.id}>
             <form
-              action={setProjectTool.bind(null, projectId, t.id, true)}
+              action={addTool.bind(null, projectId, t.id)}
               onSubmit={() => setOpen(false)}
             >
               <button

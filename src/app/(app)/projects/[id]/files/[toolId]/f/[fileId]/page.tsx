@@ -11,8 +11,7 @@ import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
 import { formatDay, formatShortDate, formatSize } from "@/lib/format";
 import { previewKind } from "@/lib/preview";
 import { signPreview } from "@/lib/storage";
-import { toolName } from "@/lib/tools";
-import { requireMember } from "@/server/access";
+import { requireTool } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
 import { addComment } from "@/server/files/comments";
 import { getFile } from "@/server/files/queries";
@@ -22,18 +21,17 @@ import { trashItem } from "@/server/files/trash";
 export default async function FilePage({
   params,
 }: {
-  params: Promise<{ id: string; fileId: string }>;
+  params: Promise<{ id: string; toolId: string; fileId: string }>;
 }) {
-  const { id, fileId } = await params;
-  const { project } = await requireMember(id);
-  if (!project.tools.includes("files")) notFound();
+  const { id, toolId, fileId } = await params;
+  const { project, tool } = await requireTool(id, toolId, "files");
   const file = await getFile(project.id, fileId);
-  if (!file) notFound();
+  if (!file || file.toolId !== tool.id) notFound();
 
   const kind = previewKind(file.mimeType);
   const previewUrl = kind ? await signPreview(file.storageKey) : null;
 
-  const back = `/projects/${project.id}/files${file.folderId ? `/${file.folderId}` : ""}`;
+  const back = `/projects/${project.id}/files/${tool.id}${file.folderId ? `/${file.folderId}` : ""}`;
   async function trash() {
     "use server";
     await trashItem(project.id, "file", file!.id);
@@ -44,7 +42,7 @@ export default async function FilePage({
     <PageFrame>
       <Workspace>
         <PanelBar>
-          <BackLink href={back} label={toolName(project, "files")} />
+          <BackLink href={back} label={tool.name} />
         </PanelBar>
 
         <div className="mt-8 flex items-start gap-2">

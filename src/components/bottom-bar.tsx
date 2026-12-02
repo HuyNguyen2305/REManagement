@@ -35,11 +35,11 @@ export function BottomBar({ name, hue }: { name: string; hue: number }) {
         </Popover>
         <nav
           aria-label="Personal"
-          className="absolute inset-x-0 flex justify-center"
+          className="pointer-events-none absolute inset-x-0 flex justify-center"
         >
           <Link
             href="/my-tasks"
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            className="pointer-events-auto inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             My Tasks
           </Link>
