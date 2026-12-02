@@ -136,3 +136,38 @@ d(
     }
   },
 );
+
+d(
+  "adding, renaming, removing and restoring a tool each write one Activity row; a tool of another project changes nothing",
+  async () => {
+    const [p2] = await db
+      .insert(s.projects)
+      .values({ name: "Tools activity test", createdById: ids.me })
+      .returning({ id: s.projects.id });
+    try {
+      await tools.addTool(p2.id, "files");
+      const [tool] = await q.listTools(p2.id);
+      await tools.renameTool(p2.id, tool.id, {}, name("Drawings"));
+      await tools.renameTool(p2.id, tool.id, {}, name("Drawings")); // same name: nothing to log
+      await tools.setToolOn(p2.id, tool.id, false);
+      await tools.setToolOn(p2.id, tool.id, true);
+      await tools.setToolOn(projectId, tool.id, false); // wrong project: no change, no row
+      const rows = await db
+        .select()
+        .from(s.activity)
+        .where(eq(s.activity.subjectId, tool.id));
+      expect(rows.map((r) => r.verb).sort()).toEqual([
+        "added",
+        "removed",
+        "renamed",
+        "restored",
+      ]);
+      expect(rows.find((r) => r.verb === "renamed")?.summary).toBe(
+        "renamed the tool Files to Drawings",
+      );
+      expect((await q.listTools(p2.id))[0].removedAt).toBeNull();
+    } finally {
+      await db.delete(s.projects).where(eq(s.projects.id, p2.id));
+    }
+  },
+);

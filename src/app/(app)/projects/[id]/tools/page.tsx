@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { RenameName } from "@/components/files/rename-name";
+import { PendingButton } from "@/components/pending-button";
 import { ToolIcon } from "@/components/tool-icon";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { TOOLS } from "@/lib/tools";
@@ -89,13 +90,10 @@ export default async function CustomizeToolsPage({
                 <p className="text-sm text-muted-foreground">{t.description}</p>
               </div>
               <form action={addTool.bind(null, project.id, t.id)}>
-                <button
-                  type="submit"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
-                >
+                <PendingButton className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 sm:min-h-9">
                   <Plus aria-hidden className="size-4" />
                   Add
-                </button>
+                </PendingButton>
               </form>
             </li>
           ))}
