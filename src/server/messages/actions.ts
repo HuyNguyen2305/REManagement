@@ -3,7 +3,9 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { messages } from "@/db/schema";
+import { messageComments, messages } from "@/db/schema";
+import { parseComment } from "@/lib/comment";
+import type { CommentState } from "@/server/files/comments";
 import { isUuid } from "@/lib/uuid";
 import { requireMember } from "@/server/access";
 import { logActivity } from "@/server/activity";
@@ -76,4 +78,40 @@ export async function updateMessage(
   if (!row) return { error: "You can only edit your own messages." };
   refresh(projectId);
   return { ok: true, id: row.id };
+}
+
+export async function addMessageComment(
+  projectId: string,
+  messageId: string,
+  prev: CommentState,
+  formData: FormData,
+): Promise<CommentState> {
+  const user = await gate(projectId);
+  if (!user || !isUuid(messageId)) return { error: GONE };
+  const parsed = parseComment(formData.get("body"));
+  if ("error" in parsed) return parsed;
+  const ok = await db.transaction(async (tx) => {
+    const [post] = await tx
+      .select({ title: messages.title })
+      .from(messages)
+      .where(
+        and(eq(messages.id, messageId), eq(messages.projectId, projectId)),
+      );
+    if (!post) return false;
+    await tx
+      .insert(messageComments)
+      .values({ messageId, authorId: user.id, body: parsed.body });
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "commented",
+      subjectType: "message",
+      subjectId: messageId,
+      summary: `commented on ${post.title}`,
+    });
+    return true;
+  });
+  if (!ok) return { error: GONE };
+  refresh(projectId);
+  return { posted: (prev.posted ?? 0) + 1 }; // a new value each time, so the form can clear itself
 }

@@ -2,12 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
+import { CommentForm } from "@/components/comment-form";
+import { CommentList } from "@/components/comment-list";
 import { MessageForm } from "@/components/messages/message-form";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatDay } from "@/lib/format";
 import { toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
-import { updateMessage } from "@/server/messages/actions";
+import { addMessageComment, updateMessage } from "@/server/messages/actions";
 import { getMessage } from "@/server/messages/queries";
 
 export default async function MessagePage({
@@ -71,6 +73,12 @@ export default async function MessagePage({
               // Safe: cleaned by sanitize-html on every save (src/server/messages/validate.ts).
               dangerouslySetInnerHTML={{ __html: post.body }}
             />
+            <section aria-label="Comments" className="mt-10 border-t pt-4">
+              <CommentList comments={post.comments} />
+              <CommentForm
+                post={addMessageComment.bind(null, project.id, post.id)}
+              />
+            </section>
           </article>
         )}
       </Workspace>

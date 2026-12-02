@@ -72,7 +72,7 @@ Tick a step when its PR is merged. Each step is one PR.
 ### Phase 4: Message board and Schedule
 
 16. [x] Message board: posts with Tiptap rich text; authors edit their own, Admins edit any
-17. [ ] Message comments, plus Activity rows
+17. [x] Message comments, plus Activity rows
 18. [ ] Schedule events: create, edit, delete
 
 **→ Review 6 (steps 16–18)**
@@ -269,3 +269,10 @@ Skipped:
 - Checked in Chrome: turned the tool on, posted Vietnamese text with bold, list, card, activity row, edit shows "edited". Not yet: phone width, break-ui (200-character title, long post, 50 posts), the toolbar link button (uses `window.prompt`; swap for an inline field), headings and lists on screen.
 - Left out: comments (step 17), delete or trash, pinning, images in posts, mentions.
 - Steps since last review: 1 of 3 (Review 5 done 2026-12-01; next review after step 18). Next: step 17.
+
+## Step 17: message comments (2026-12-02)
+
+- New `message_comments` table (migration 0015, applied). Plain-text comments on the post page, reusing `CommentForm` and `CommentList`; `addMessageComment` writes a `commented` Activity row; the list shows a comment count. Test added in `tests/integration/messages.test.ts` (19 database tests).
+- Tool-card trash icon on project home is now the bare icon (no circle), shown on hover or focus, always on touch.
+- Checked in Chrome: posted a Vietnamese comment, the box cleared. Not yet: comment count on the list, phone width, break-ui (5,000-character comment, 100 comments).
+- Steps since last review: 2 of 3. Next: step 18 (Schedule events), then Review 6.

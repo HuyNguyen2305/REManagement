@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { MessageSquare, Plus } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
@@ -64,6 +64,12 @@ export default async function MessagesPage({
                       </p>
                       <p className="mt-1 text-xs text-muted-foreground">
                         {m.authorName} · {formatShortDate(m.createdAt)}
+                        {m.commentCount > 0 && (
+                          <span className="ml-2 inline-flex items-center gap-1">
+                            <MessageSquare aria-hidden className="size-3" />
+                            {m.commentCount}
+                          </span>
+                        )}
                       </p>
                     </div>
                   </Link>
