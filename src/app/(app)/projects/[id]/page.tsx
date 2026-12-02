@@ -21,6 +21,9 @@ import { TOOLS, toolById, toolName } from "@/lib/tools";
 import { requireMember } from "@/server/access";
 import { getFolderView } from "@/server/files/queries";
 import { listTodoPreview } from "@/server/todos/queries";
+import { MessagesPreview } from "@/components/messages/messages-preview";
+import { listMessages } from "@/server/messages/queries";
+import { plainText } from "@/server/messages/text";
 import { listPendingInvites } from "@/server/invites/queries";
 import { listActivity, listMembers } from "@/server/projects/queries";
 import { setProjectTool } from "@/server/projects/tools";
@@ -34,15 +37,17 @@ export default async function ProjectPage({
 }) {
   const { id } = await params;
   const { user, project } = await requireMember(id);
-  const [members, pending, activity, root, todoLists] = await Promise.all([
-    listMembers(project.id),
-    listPendingInvites(project.id),
-    listActivity(user, { projectId: project.id, limit: 40 }),
-    project.tools.includes("files")
-      ? getFolderView(project.id, null, { fileLimit: 9 })
-      : null,
-    project.tools.includes("todos") ? listTodoPreview(project.id) : [],
-  ]);
+  const [members, pending, activity, root, todoLists, posts] =
+    await Promise.all([
+      listMembers(project.id),
+      listPendingInvites(project.id),
+      listActivity(user, { projectId: project.id, limit: 40 }),
+      project.tools.includes("files")
+        ? getFolderView(project.id, null, { fileLimit: 9 })
+        : null,
+      project.tools.includes("todos") ? listTodoPreview(project.id) : [],
+      project.tools.includes("messages") ? listMessages(project.id, 3) : [],
+    ]);
   // The Files card shows the tool's top level, 9 tiles: folders first, then files; images get their picture.
   const shown = root
     ? [
@@ -160,7 +165,9 @@ export default async function ProjectPage({
                 key={t.id}
                 className="group relative min-w-0 transition-[translate] duration-150 ease-out hover:-translate-y-0.5 motion-reduce:transition-none"
               >
-                {(t.id === "files" || t.id === "todos") && (
+                {(t.id === "files" ||
+                  t.id === "todos" ||
+                  t.id === "messages") && (
                   <Link
                     href={`/projects/${project.id}/${t.id}`}
                     aria-label={`Open ${toolName(project, t.id)}`}
@@ -190,6 +197,15 @@ export default async function ProjectPage({
                   <FilesPreview tiles={tiles} />
                 ) : t.id === "todos" ? (
                   <TodosPreview lists={todoLists} />
+                ) : t.id === "messages" ? (
+                  <MessagesPreview
+                    posts={posts.map((p) => ({
+                      id: p.id,
+                      title: p.title,
+                      authorName: p.authorName,
+                      excerpt: plainText(p.body).slice(0, 160),
+                    }))}
+                  />
                 ) : (
                   // Faint skeleton until the tool is built (later steps fill it with a live preview).
                   <div

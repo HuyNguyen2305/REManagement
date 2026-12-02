@@ -99,6 +99,13 @@
       "when": 1796098361054,
       "tag": "0013_dashing_adam_warlock",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796175759254,
+      "tag": "0014_gifted_loners",
+      "breakpoints": true
     }
   ]
 }

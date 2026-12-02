@@ -71,7 +71,7 @@ Tick a step when its PR is merged. Each step is one PR.
 
 ### Phase 4: Message board and Schedule
 
-16. [ ] Message board: posts with Tiptap rich text; authors edit their own, Admins edit any
+16. [x] Message board: posts with Tiptap rich text; authors edit their own, Admins edit any
 17. [ ] Message comments, plus Activity rows
 18. [ ] Schedule events: create, edit, delete
 
@@ -260,3 +260,12 @@ Skipped:
 - Real-database test added (16 tests in `tests/integration/todos.test.ts`). Checked in Chrome: list, complete from the page. Not yet: phone width, break-ui (long titles, 50 tasks), overdue colour.
 - Left out (Later): "Stuff I've assigned" tab, "Emailing tasks every Monday", My Events / My Activity / My Notes. Dev server note: after a fix, Turbopack once kept serving the old build; restarting `npm run dev` cleared it.
 - The test to-do "Lắp đèn chùm phòng ngủ" is now completed in the test project (checked from My Tasks).
+
+## Step 16: Message board (2026-12-02)
+
+- New `messages` table (migration 0014, applied). Pages `/projects/[id]/messages` (list), `/new`, and `/[messageId]` (post; `?edit=1` edits). Body is Tiptap HTML, cleaned with `sanitize-html` on every save (`src/server/messages/validate.ts`); allowed: p, br, strong, em, s, h2, h3, lists, blockquote, links (https, http, mailto; rel and target forced). Authors edit their own, Admins any. Creating writes an `added` Activity row (editing writes none). The project-home Message board card is clickable and shows the latest 3 posts.
+- New dependencies: `@tiptap/react`, `@tiptap/pm`, `@tiptap/starter-kit`, `sanitize-html` (+ types). `npm audit` flags cross-spawn and esbuild: not from these.
+- Tests: `tests/unit/message-validate.test.ts`, `tests/integration/messages.test.ts` (author, other member, Admin, other project, tool off).
+- Checked in Chrome: turned the tool on, posted Vietnamese text with bold, list, card, activity row, edit shows "edited". Not yet: phone width, break-ui (200-character title, long post, 50 posts), the toolbar link button (uses `window.prompt`; swap for an inline field), headings and lists on screen.
+- Left out: comments (step 17), delete or trash, pinning, images in posts, mentions.
+- Steps since last review: 1 of 3 (Review 5 done 2026-12-01; next review after step 18). Next: step 17.

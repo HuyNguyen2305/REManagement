@@ -283,3 +283,26 @@ export const todoAssignees = pgTable(
   },
   (t) => [primaryKey({ columns: [t.todoId, t.userId] })],
 ).enableRLS();
+
+// A post on a project's Message board. body is sanitised HTML from the editor. Step 22 adds trash.
+export const messages = pgTable(
+  "messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.projectId, t.createdAt)],
+).enableRLS();
