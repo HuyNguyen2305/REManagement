@@ -18,6 +18,8 @@ import { RowMenu, RowMenuItem } from "@/components/files/row-menu";
 import { TrashButton } from "@/components/files/trash-button";
 import { UploadZone } from "@/components/files/upload-zone";
 import { Popover } from "@/components/popover";
+import { ToolPageMenu } from "@/components/tool-page-menu";
+import { TOOLBAR_SELECT } from "@/components/toolbar";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
 import { previewKey, previewKind } from "@/lib/preview";
@@ -91,7 +93,7 @@ export default async function FilesPage({
             </span>
           </>
         }
-        triggerClassName="h-9 rounded-lg border border-input bg-card px-3 hover:bg-muted max-sm:h-11"
+        triggerClassName={TOOLBAR_SELECT}
         panelClassName="left-0 w-44 p-1"
       >
         {(
@@ -148,6 +150,7 @@ export default async function FilesPage({
             href={here ? link({}, backTo) : backTo}
             label={here ? (parent?.name ?? filesName) : project.name}
           />
+          <ToolPageMenu projectId={project.id} tool={tool} />
         </PanelBar>
 
         {here && (

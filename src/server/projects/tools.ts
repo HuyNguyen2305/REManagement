@@ -2,6 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { messageCategories, projectTools } from "@/db/schema";
 import { DEFAULT_CATEGORIES } from "@/lib/messages";
@@ -83,6 +84,12 @@ export async function setToolOn(
     });
   });
   refresh(projectId);
+}
+
+// From inside the tool's own page: hide it, then go back to the project home (the tool's page is gone once it is off).
+export async function removeToolAndLeave(projectId: string, toolId: string) {
+  await setToolOn(projectId, toolId, false);
+  redirect(`/projects/${projectId}`);
 }
 
 type RenameToolState = { error?: string; ok?: boolean };

@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useActionState, useState } from "react";
 import { Popover } from "@/components/popover";
+import { TOOLBAR_NEW } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -39,7 +40,7 @@ export function NewListMenu({
           <span className="text-sm font-semibold">New list</span>
         </>
       }
-      triggerClassName="h-9 rounded-lg bg-primary px-3.5 text-primary-foreground shadow-md hover:bg-primary/90 max-sm:h-11"
+      triggerClassName={TOOLBAR_NEW}
       panelClassName="left-0 w-[min(20rem,calc(100vw-2rem))]"
     >
       <form action={action} className="flex flex-col gap-2">

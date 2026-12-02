@@ -356,3 +356,21 @@ Done with /ponytail-review and /ponytail-audit (dead code, dead files, unused ex
 7. `.ics` lines fold at 75 bytes without cutting a character (`foldLine`, unit tested with Vietnamese text).
 
 - Steps since last review: 0 of 3 (Review 7 done 2026-12-02; next review after three more steps).
+
+## Design pass 2: the tool menu lives inside the tool, like Basecamp (2026-12-02, branch `claude/tool-card-menu`, stacked on design-pass)
+
+- The project home is quiet again: each card is its name plus a live preview; clicking opens the tool. No icons or menus on cards (the first version of this step put a "…" on every card; the owner found the home too crowded and asked for it inside the tool, designed like Basecamp).
+- Every tool page (Files, To-dos, Message board, Calendar) has a "…" at the right of its top bar. Menu: Customize tools…, Remove from project (hides the tool, content kept, then back to the project home), a divider, Copy link with a link icon. Same rows as Basecamp's tool menu (tool-specific items, divider, Copy link); the trigger greys while open; items indented so an icon can sit in the left margin.
+- Rename is done on the tool's name itself: click the heading on the tool page (underlines on hover, Save / Never mind box), as the owner asked; also on Customize. Folder names inside Files are renamed from their heading too. "Edit categories…" stays in the Message board's Categories dropdown, as in Basecamp.
+- Menus (all `Popover`s) now open with a 150 ms fade and slight grow from their trigger (`pop-in`, motion-safe).
+- New: `components/tool-page-menu.tsx`, `removeToolAndLeave` in `server/projects/tools.ts`; `tool-menu.tsx` exports `MENU_ITEM`, `MenuDivider`, `MENU_TRIGGER`, `MENU_PANEL`, `MenuDots`; `RenameForm` split out of `RenameName`. Removed: `tool-card-menu.tsx`.
+- Checked in Chrome: clean home, Calendar menu (rows, divider, grey trigger), clicking the name opens the rename box. Not checked: Remove from project (would hide the test tool), phone width, the other three tools' menus (same component).
+- Steps since last review: 1 of 3.
+
+## Design pass 3: one "+ New" button, one toolbar size (2026-12-02, branch `claude/new-button`, stacked on tool-card-menu)
+
+- Audit (measured in Chrome): every tool page already had Basecamp's single blue "+ New ..." first in the row (New..., New list, New message, New event), but its height differed: 44 px on Files and To-dos (the Popover trigger's own 44 px minimum beat `h-9`), 36 px on Message board and Calendar; the Files sort was 44 px beside a 36 px Filter. The same classes were copied into four places.
+- New `src/components/toolbar.tsx`: `TOOLBAR_NEW` (primary button: 36 px, 44 px on phones, press scale .97, hover step) and `TOOLBAR_SELECT` (sort buttons). Used by `NewMenu` (Files), `NewListMenu` (To-dos), `MessageToolbar` (New message and its sort), the Calendar's New event, and the Files sort. After the change every control in all four toolbars measures 36 px on the same line.
+- Not changed: labels (they already follow Basecamp), the Filter box and view toggle (already 36 px), the order of controls.
+- Not checked: phone width (44 px classes are in place but not measured), break-ui.
+- Steps since last review: 2 of 3 (Review 8 after the next step).
