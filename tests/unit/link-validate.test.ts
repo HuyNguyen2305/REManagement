@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { parseLinkInput } from "@/server/links/validate";
+import { parseDriveLinkInput, parseLinkInput } from "@/server/links/validate";
 
 const form = (name: string, url: string) => {
   const f = new FormData();
@@ -43,4 +43,40 @@ test("empty and oversized input is refused", () => {
   expect(
     parseLinkInput("link", form("x", `https://a.com/${"a".repeat(2000)}`)),
   ).toHaveProperty("error");
+});
+
+const drive = (o: Record<string, string>) => {
+  const f = new FormData();
+  for (const [k, v] of Object.entries({
+    kind: "doc",
+    title: "Bảng giá",
+    url: "docs.google.com/document/d/1",
+    notes: "",
+    ...o,
+  }))
+    f.set(k, v);
+  return f;
+};
+
+test("a Google link in Docs & Files keeps kind, title, address and notes", () => {
+  expect(parseDriveLinkInput(drive({ kind: "sheet", notes: " hi " }))).toEqual({
+    kind: "sheet",
+    title: "Bảng giá",
+    url: "https://docs.google.com/document/d/1",
+    notes: "hi",
+  });
+  expect(
+    parseDriveLinkInput(drive({ url: "https://drive.google.com/file/d/2" })),
+  ).toHaveProperty("url", "https://drive.google.com/file/d/2");
+});
+
+test("a Google link in Docs & Files must be Google, a known kind, titled and not oversized", () => {
+  const bad = (o: Record<string, string>) =>
+    expect(parseDriveLinkInput(drive(o))).toHaveProperty("error");
+  bad({ url: "https://example.com/x" });
+  bad({ url: "https://docs.google.com@evil.com/x" });
+  bad({ url: "javascript:alert(1)" });
+  bad({ kind: "video" });
+  bad({ title: "  " });
+  bad({ notes: "x".repeat(5001) });
 });

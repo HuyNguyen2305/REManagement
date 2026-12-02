@@ -1,12 +1,14 @@
 import { CardEmpty } from "@/components/card-empty";
 import { PREVIEW_CARD } from "@/components/preview-card";
 import { Folder } from "lucide-react";
+import { DriveLinkIcon } from "@/components/files/drive-link-icon";
 import { FileThumb } from "@/components/files/file-thumb";
 import { cn } from "@/lib/utils";
 
 export type PreviewTile =
   | { kind: "folder"; id: string; name: string }
-  | { kind: "file"; id: string; name: string; mimeType: string; url?: string };
+  | { kind: "file"; id: string; name: string; mimeType: string; url?: string }
+  | { kind: "link"; id: string; name: string; linkKind: string };
 
 // The Files card on the project page, like Basecamp's: a flush 3x3 grid of the tool's top level (folders first, then files).
 // Images show as pictures; everything else is an icon tile with its name.
@@ -36,6 +38,11 @@ export function FilesPreview({ tiles }: { tiles: PreviewTile[] }) {
                   aria-hidden
                   className="size-1/3 min-h-5 min-w-5 text-muted-foreground"
                   strokeWidth={1.25}
+                />
+              ) : t.kind === "link" ? (
+                <DriveLinkIcon
+                  kind={t.linkKind}
+                  className="size-1/3 min-h-5 min-w-5"
                 />
               ) : (
                 <div className="size-1/3 min-h-5 min-w-5">

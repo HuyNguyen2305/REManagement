@@ -1,4 +1,4 @@
-import { File as FileIcon, Folder, Undo2 } from "lucide-react";
+import { File as FileIcon, Folder, Link2, Undo2 } from "lucide-react";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
@@ -36,7 +36,12 @@ export default async function TrashPage({
           ) : (
             <ul className="divide-y rounded-xl border bg-card">
               {items.map((i) => {
-                const Icon = i.kind === "folder" ? Folder : FileIcon;
+                const Icon =
+                  i.kind === "folder"
+                    ? Folder
+                    : i.kind === "link"
+                      ? Link2
+                      : FileIcon;
                 return (
                   <li key={i.id} className="flex items-center gap-3 px-4 py-2">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted">

@@ -451,3 +451,34 @@ export const externalLinks = pgTable(
   },
   (t) => [index().on(t.projectId, t.createdAt)],
 ).enableRLS();
+
+// A Google Drive / Docs / Sheets / Slides link shown among a Files tool's files (Basecamp's "link to files from Google Drive").
+// kind: doc | sheet | slide | other (picks the icon). Trashed and restored like a file; folderId null = the tool's root.
+export const driveLinks = pgTable(
+  "drive_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    folderId: uuid("folder_id").references(() => folders.id, {
+      onDelete: "cascade",
+    }),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    url: text("url").notNull(),
+    notes: text("notes").notNull().default(""),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    deletedById: uuid("deleted_by_id").references(() => users.id),
+  },
+  (t) => [index().on(t.toolId, t.folderId)],
+).enableRLS();

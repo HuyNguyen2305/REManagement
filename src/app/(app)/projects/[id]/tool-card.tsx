@@ -22,12 +22,15 @@ import { listTodoPreview } from "@/server/todos/queries";
 async function Preview({ tool }: { tool: ProjectTool }) {
   switch (tool.kind) {
     case "files": {
-      // The top level of this tool, 9 tiles: folders first, then files; images get their picture.
+      // The top level of this tool, 9 tiles: folders first, then files and Google links (newest first); images get their picture.
       const root = await getFolderView(tool.id, null, { fileLimit: 9 });
       const shown = root
         ? [
             ...root.subfolders.map((f) => ({ folder: f })),
-            ...root.files.map((f) => ({ file: f })),
+            ...[
+              ...root.files.map((f) => ({ file: f, at: f.createdAt })),
+              ...root.links.map((l) => ({ link: l, at: l.createdAt })),
+            ].sort((a, b) => b.at.getTime() - a.at.getTime()),
           ].slice(0, 9)
         : [];
       const thumbs = await signPreviews(
@@ -40,13 +43,20 @@ async function Preview({ tool }: { tool: ProjectTool }) {
       const tiles: PreviewTile[] = shown.map((s) =>
         "folder" in s
           ? { kind: "folder", id: s.folder.id, name: s.folder.name }
-          : {
-              kind: "file",
-              id: s.file.id,
-              name: s.file.name,
-              mimeType: s.file.mimeType,
-              url: thumbs.get(previewKey(s.file)),
-            },
+          : "link" in s
+            ? {
+                kind: "link",
+                id: s.link.id,
+                name: s.link.title,
+                linkKind: s.link.kind,
+              }
+            : {
+                kind: "file",
+                id: s.file.id,
+                name: s.file.name,
+                mimeType: s.file.mimeType,
+                url: thumbs.get(previewKey(s.file)),
+              },
       );
       return <FilesPreview tiles={tiles} />;
     }
