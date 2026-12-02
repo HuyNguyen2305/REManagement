@@ -429,3 +429,25 @@ export const eventComments = pgTable(
   },
   (t) => [index().on(t.eventId, t.createdAt)],
 ).enableRLS();
+
+// A link on the project home's "External links" row (Google Drive, Docs, Sheets, Slides or any site). service is a key of
+// src/lib/links.ts. Links are deleted for good until step 22 adds the trash.
+export const externalLinks = pgTable(
+  "external_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    service: text("service").notNull(),
+    name: text("name").notNull(),
+    url: text("url").notNull(),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.projectId, t.createdAt)],
+).enableRLS();
