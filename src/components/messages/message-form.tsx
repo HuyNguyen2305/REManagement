@@ -1,10 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { RichEditor } from "@/components/messages/rich-editor";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { submitKeeping } from "@/lib/submit-keeping";
 import type { MessageState } from "@/server/messages/actions";
 import { TITLE_MAX } from "@/server/messages/validate";
 
@@ -26,6 +27,7 @@ export function MessageForm({
 }) {
   const router = useRouter();
   const [body, setBody] = useState(initial?.body ?? "");
+  const [, start] = useTransition();
   const [state, formAction, pending] = useActionState<MessageState, FormData>(
     async (prev, formData) => {
       const result = await action(prev, formData);
@@ -37,7 +39,10 @@ export function MessageForm({
   );
 
   return (
-    <form action={formAction} className="mt-6 flex flex-col gap-4">
+    <form
+      onSubmit={submitKeeping(formAction, start)}
+      className="mt-6 flex flex-col gap-4"
+    >
       <select
         name="category"
         defaultValue={initial?.categoryId ?? ""}

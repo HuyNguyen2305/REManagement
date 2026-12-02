@@ -17,8 +17,8 @@ export const TOOLS = [
   },
   {
     id: "schedule",
-    name: "Schedule",
-    description: "Plan events and deadlines",
+    name: "Calendar",
+    description: "Add events, milestones and deadlines",
   },
 ] as const;
 

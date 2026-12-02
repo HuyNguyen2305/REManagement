@@ -87,8 +87,12 @@ export function RichEditor({
       () => {
         if (editor.isActive("link"))
           return editor.chain().focus().unsetLink().run();
-        const href = window.prompt("Link address (https://…)");
-        if (!href) return false;
+        const typed = window.prompt("Link address (https://…)")?.trim();
+        if (!typed) return false;
+        // "example.com" would become a path inside this app, so add https:// unless a scheme is there.
+        const href = /^[a-z][a-z0-9+.-]*:/i.test(typed)
+          ? typed
+          : `https://${typed}`;
         return editor.chain().focus().setLink({ href }).run();
       },
     ],

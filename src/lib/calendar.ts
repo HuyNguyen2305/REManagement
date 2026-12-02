@@ -1,0 +1,78 @@
+// Calendar maths on plain days ("2026-12-02"). A day has no time zone, so everything runs in UTC and never shifts.
+const MS = 86_400_000;
+const parse = (day: string) => Date.parse(`${day}T00:00:00Z`);
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+export const addDays = (day: string, n: number) => iso(parse(day) + n * MS);
+// 0 = Sunday, like Basecamp's calendar.
+export const weekday = (day: string) => new Date(parse(day)).getUTCDay();
+export const weekStart = (day: string) => addDays(day, -weekday(day));
+const daysBetween = (a: string, b: string) => (parse(b) - parse(a)) / MS;
+
+// The weeks shown from the week that holds `day`: rows of 7 days.
+export function weeksFrom(day: string, count = 6) {
+  const start = weekStart(day);
+  return Array.from({ length: count }, (_, w) =>
+    Array.from({ length: 7 }, (_, d) => addDays(start, w * 7 + d)),
+  );
+}
+
+type DayEvent = { startOn: string; endOn: string };
+// An event covers every day from startOn to endOn, both included.
+export const coversDay = (e: DayEvent, day: string) =>
+  e.startOn <= day && day <= e.endOn;
+
+// "09:00" -> "9:00am", "13:30" -> "1:30pm".
+export function formatClock(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return `${hour}:${String(m).padStart(2, "0")}${h < 12 ? "am" : "pm"}`;
+}
+
+const part = (options: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...options });
+const monthYear = part({ month: "long", year: "numeric" });
+const monthShort = part({ month: "short" });
+const weekdayShort = part({ weekday: "short" });
+const fullDay = part({
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const at = (day: string) => new Date(parse(day));
+
+export const monthTitle = (day: string) => monthYear.format(at(day));
+export const monthName = (day: string) => monthShort.format(at(day));
+export const weekdayName = (day: string) => weekdayShort.format(at(day));
+export const longDate = (day: string) => fullDay.format(at(day));
+export const dayOfMonth = (day: string) => Number(day.slice(8, 10));
+
+// "9:00am - 9:30am", "All day", or "Dec 3, 9:00am - Dec 5, 5:00pm" for a timed event over several days.
+export function eventWhen(e: {
+  startOn: string;
+  endOn: string;
+  startTime: string | null;
+  endTime: string | null;
+}) {
+  const range =
+    e.startOn === e.endOn
+      ? ""
+      : `${monthName(e.startOn)} ${dayOfMonth(e.startOn)} - ${monthName(e.endOn)} ${dayOfMonth(e.endOn)}`;
+  if (!e.startTime || !e.endTime)
+    return range ? `${range} (all day)` : "All day";
+  if (!range) return `${formatClock(e.startTime)} - ${formatClock(e.endTime)}`;
+  return `${monthName(e.startOn)} ${dayOfMonth(e.startOn)}, ${formatClock(e.startTime)} - ${monthName(e.endOn)} ${dayOfMonth(e.endOn)}, ${formatClock(e.endTime)}`;
+}
+
+// The days the Agenda lists: today, plus every day from today on that an event covers (a long event that began
+// before today counts from today; at most `limit` days of one event, the same year the page asks the database for).
+export function agendaDays(events: DayEvent[], today: string, limit = 366) {
+  const days = new Set([today]);
+  for (const e of events) {
+    const from = e.startOn > today ? e.startOn : today;
+    const n = Math.min(limit, daysBetween(from, e.endOn) + 1);
+    for (let i = 0; i < n; i++) days.add(addDays(from, i));
+  }
+  return [...days].sort();
+}

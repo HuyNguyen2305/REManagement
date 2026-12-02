@@ -345,3 +345,41 @@ export const messageComments = pgTable(
   },
   (t) => [index().on(t.messageId, t.createdAt)],
 ).enableRLS();
+
+// An event on a project's Calendar. Wall-clock in the team's zone: dates are days, times are "HH:MM", no time zone maths.
+// startTime null = an all-day event. Step 22 adds trash; until then events are deleted for good.
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    startOn: date("start_on", { mode: "string" }).notNull(),
+    endOn: date("end_on", { mode: "string" }).notNull(),
+    startTime: text("start_time"),
+    endTime: text("end_time"),
+    notes: text("notes").notNull().default(""),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.projectId, t.startOn)],
+).enableRLS();
+
+export const eventParticipants = pgTable(
+  "event_participants",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.eventId, t.userId] })],
+).enableRLS();

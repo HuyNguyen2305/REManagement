@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { submitKeeping } from "@/lib/submit-keeping";
 import {
   createCategory,
   deleteCategory,
@@ -19,19 +20,25 @@ export function CategoryRow({
   projectId: string;
   category?: { id: string; emoji: string; name: string };
 }) {
-  const [state, action, pending] = useActionState<CategoryState, FormData>(
-    category
-      ? updateCategory.bind(null, projectId, category.id)
-      : createCategory.bind(null, projectId),
+  const form = useRef<HTMLFormElement>(null);
+  const [deleting, start] = useTransition();
+  const [state, action, saving] = useActionState<CategoryState, FormData>(
+    async (prev, formData) => {
+      const result = await (category
+        ? updateCategory(projectId, category.id, prev, formData)
+        : createCategory(projectId, prev, formData));
+      if (result.ok && !category) form.current?.reset(); // the add row empties only once it worked
+      return result;
+    },
     {},
   );
+  const pending = saving || deleting;
 
   return (
     <li className="border-b py-3">
       <form
-        // A new key after adding clears the add row.
-        key={category ? category.id : String(state.ok)}
-        action={action}
+        ref={form}
+        onSubmit={submitKeeping(action, start)}
         className="flex flex-wrap items-center gap-2"
       >
         <Input
@@ -58,8 +65,9 @@ export function CategoryRow({
         </Button>
         {category && (
           <Button
-            type="submit"
-            formAction={deleteCategory.bind(null, projectId, category.id)}
+            type="button"
+            disabled={pending}
+            onClick={() => start(() => deleteCategory(projectId, category.id))}
             variant="secondary"
             className="max-sm:h-11"
           >

@@ -166,10 +166,24 @@ export async function createCategory(
   _prev: CategoryState,
   formData: FormData,
 ): Promise<CategoryState> {
-  if (!(await gate(projectId))) return { error: GONE };
+  const user = await gate(projectId);
+  if (!user) return { error: GONE };
   const parsed = parseCategoryInput(formData);
   if ("error" in parsed) return parsed;
-  await db.insert(messageCategories).values({ projectId, ...parsed });
+  await db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(messageCategories)
+      .values({ projectId, ...parsed })
+      .returning({ id: messageCategories.id });
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "added",
+      subjectType: "message_category",
+      subjectId: row.id,
+      summary: `added the message category ${parsed.name}`,
+    });
+  });
   refresh(projectId);
   return { ok: true };
 }
