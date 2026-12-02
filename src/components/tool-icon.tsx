@@ -2,6 +2,7 @@ import {
   CalendarDays,
   FolderOpen,
   ListTodo,
+  MessageCircle,
   MessagesSquare,
   type LucideIcon,
 } from "lucide-react";
@@ -12,6 +13,7 @@ const ICONS: Record<ToolKind, LucideIcon> = {
   todos: ListTodo,
   messages: MessagesSquare,
   schedule: CalendarDays,
+  chat: MessageCircle,
 };
 
 export function ToolIcon({

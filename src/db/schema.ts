@@ -482,3 +482,25 @@ export const driveLinks = pgTable(
   },
   (t) => [index().on(t.toolId, t.folderId)],
 ).enableRLS();
+
+// One message in a Chat tool's room. Plain text. Deleted for good (until step 22) by its author or an Admin.
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.toolId, t.createdAt)],
+).enableRLS();

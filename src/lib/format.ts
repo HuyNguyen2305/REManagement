@@ -34,6 +34,10 @@ const dueDay = new Intl.DateTimeFormat("en-GB", {
 export const todayDay = () =>
   new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
 
+// The day of a moment as "2026-12-01" in the team's zone, to tell whether two messages are on the same day.
+export const dayOf = (d: Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+
 export const formatDue = (day: string) =>
   dueDay.format(new Date(`${day}T00:00:00Z`));
 

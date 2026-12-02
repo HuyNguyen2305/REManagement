@@ -20,6 +20,11 @@ export const TOOLS = [
     name: "Calendar",
     description: "Add events, milestones and deadlines",
   },
+  {
+    id: "chat",
+    name: "Chat",
+    description: "Add a chat room to the project",
+  },
 ] as const;
 
 export type ToolKind = (typeof TOOLS)[number]["id"];

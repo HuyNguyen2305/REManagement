@@ -162,6 +162,13 @@
       "when": 1796200647770,
       "tag": "0022_regular_kat_farrell",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796202431684,
+      "tag": "0023_lethal_kid_colt",
+      "breakpoints": true
     }
   ]
 }

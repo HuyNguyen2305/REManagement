@@ -6,12 +6,14 @@ import {
 } from "@/components/files/files-preview";
 import { RemoveToolButton } from "@/components/remove-tool-button";
 import { MessagesPreview } from "@/components/messages/messages-preview";
+import { ChatPreview } from "@/components/chat/chat-preview";
 import { TodosPreview } from "@/components/todos/todos-preview";
 import { addDays, weekStart } from "@/lib/calendar";
 import { todayDay } from "@/lib/format";
 import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
 import { toolHref, type ProjectTool } from "@/lib/tools";
+import { listChat } from "@/server/chat/queries";
 import { listEvents } from "@/server/events/queries";
 import { getFolderView } from "@/server/files/queries";
 import { listLatestMessages } from "@/server/messages/queries";
@@ -86,17 +88,21 @@ async function Preview({ tool }: { tool: ProjectTool }) {
       );
       return <CalendarPreview today={today} events={events} />;
     }
+    case "chat":
+      return <ChatPreview lines={(await listChat(tool.id, 6)).lines} />;
   }
 }
 
 // The "Add …" button on a card's heading line: where it goes and what it says, per kind of tool.
-// Messages has its own page; the others open their tool page with the add form already open (?add=1).
-const ADD = {
+// Messages has its own page; the others open their tool page with the add form already open (?add=1). Chat has none (as in Basecamp).
+const ADD: Partial<
+  Record<ProjectTool["kind"], { label: string; path: string }>
+> = {
   files: { label: "Add a file", path: "?add=1" },
   todos: { label: "Add a list", path: "?add=1" },
   messages: { label: "Add a message", path: "/new" },
   schedule: { label: "Add an event", path: "?add=1" },
-} as const;
+};
 
 // Basecamp's small outlined button: 24px tall, 12px text, no icon (44px on a phone).
 const ADD_BUTTON =
@@ -117,6 +123,7 @@ export function ToolCard({
   tool: ProjectTool;
 }) {
   const href = toolHref(projectId, tool);
+  const add = ADD[tool.kind];
   return (
     <li className="group relative min-w-0 transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] motion-reduce:transition-none">
       <Link
@@ -127,14 +134,16 @@ export function ToolCard({
       <h2 className="display-title mb-2 flex min-h-9 items-center truncate pr-28 text-lg text-primary">
         {tool.name}
       </h2>
-      <div className="pointer-events-none absolute top-0 right-0 z-10 flex h-9 items-center">
-        <Link
-          href={`${href}${ADD[tool.kind].path}`}
-          className={`${ADD_BUTTON} ${SHOWN} pointer-events-auto`}
-        >
-          {ADD[tool.kind].label}
-        </Link>
-      </div>
+      {add && (
+        <div className="pointer-events-none absolute top-0 right-0 z-10 flex h-9 items-center">
+          <Link
+            href={`${href}${add.path}`}
+            className={`${ADD_BUTTON} ${SHOWN} pointer-events-auto`}
+          >
+            {add.label}
+          </Link>
+        </div>
+      )}
       <Preview tool={tool} />
       <div
         className={`absolute right-1 bottom-1 z-10 has-[details[open]]:opacity-100 ${SHOWN}`}
