@@ -23,13 +23,13 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims checks the signed token here (the project signs with a public key), so no round trip to Supabase on every click.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims;
 
   if (!user && !isPublicPath(request.nextUrl.pathname)) {
     const redirect = NextResponse.redirect(new URL("/sign-in", request.url));
-    // Keep cookie changes from getUser() (e.g. clearing a dead session).
+    // Keep cookie changes from getClaims() (e.g. clearing a dead session).
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
   }

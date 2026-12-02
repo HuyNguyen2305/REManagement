@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { db } from "@/db";
 import { memberships, projects } from "@/db/schema";
 import type { ToolKind } from "@/lib/tools";
@@ -10,26 +11,25 @@ import { isUuid } from "@/lib/uuid";
 
 // Gate for everything inside a project. Admins see all projects; others must be members.
 // Anything else is "Not found", so people can't tell which projects exist.
-export async function requireMember(projectId: string) {
+// One query for the project and this person's membership; cached per request, so a layout, a page and a gate asking again cost nothing.
+export const requireMember = cache(async (projectId: string) => {
   const user = await getCurrentUser();
   if (!isUuid(projectId)) notFound(); // a malformed id would make Postgres throw
 
-  const project = await db.query.projects.findFirst({
-    where: eq(projects.id, projectId),
-  });
-  if (!project) notFound();
-
-  if (user.role !== "admin") {
-    const membership = await db.query.memberships.findFirst({
-      where: and(
-        eq(memberships.projectId, projectId),
+  const [row] = await db
+    .select({ project: projects, member: memberships.userId })
+    .from(projects)
+    .leftJoin(
+      memberships,
+      and(
+        eq(memberships.projectId, projects.id),
         eq(memberships.userId, user.id),
       ),
-    });
-    if (!membership) notFound();
-  }
-  return { user, project };
-}
+    )
+    .where(eq(projects.id, projectId));
+  if (!row || (user.role !== "admin" && !row.member)) notFound();
+  return { user, project: row.project };
+});
 
 // Gate for Admin-only pages and actions; anyone else gets "Not found".
 export async function requireAdmin() {
@@ -43,8 +43,11 @@ export async function requireTool(
   toolId: string,
   kind: ToolKind,
 ) {
-  const { user, project } = await requireMember(projectId);
-  const tool = await findTool(project.id, toolId, kind);
+  // Both lookups at once: one round trip less on every tool page. Either failing is "Not found".
+  const [{ user, project }, tool] = await Promise.all([
+    requireMember(projectId),
+    findTool(projectId, toolId, kind),
+  ]);
   if (!tool) notFound();
   return { user, project, tool };
 }

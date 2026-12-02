@@ -89,7 +89,7 @@ export function ToolCard({
 }) {
   const href = toolHref(projectId, tool);
   return (
-    <li className="group relative min-w-0 transition-[translate] duration-150 ease-out hover:-translate-y-0.5 motion-reduce:transition-none">
+    <li className="group relative min-w-0 transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] motion-reduce:transition-none">
       <Link
         href={href}
         aria-label={`Open ${tool.name}`}
