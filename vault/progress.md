@@ -406,3 +406,11 @@ Steps since last review: 0 of 3.
 - Not added (no pages yet, outside the plan): project settings, Leave project, Delete project. The Trash page itself is step 22.
 - Checked in Chrome on a production build (menu rows and layout, before the label was shortened). Not checked: the shortened label in a browser, clicking through to Customize and Trash, phone width.
 - Steps since last review: 1 of 3.
+
+## Design pass 6: search row stays on screen (2026-12-02, branch `claude/sticky-search`, stacked on project-menu)
+
+- Basecamp keeps its logo, search box and Pings at the top while the page scrolls, and its panel's top bar sticks in the same row (search in the empty middle). Ours scrolled the search row away; only the panel bar stuck.
+- `AppNav` header is now `fixed` from 1024 px wide (`lg:fixed`), still `absolute` below that (on a phone the search would cover the Back link and the "..."). The header ignores clicks (`pointer-events-none`); the wordmark, search and Notification take them back (`pointer-events-auto`), so the panel bar's buttons under the empty parts still work.
+- Checked in Chrome on a production build at 1512 px: scrolled the project page, the search stays in the bar row, the "..." menu opens while scrolled. Not checked: 1024 px width, a tool page's Back link while scrolled, phone width.
+- "Back to top" button: noted in memory.md under Later, not built.
+- Steps since last review: 2 of 3.
