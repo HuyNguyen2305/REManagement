@@ -40,7 +40,6 @@ export default async function SchedulePage({
   const { id, toolId } = await params;
   const q = await searchParams;
   const { project, tool } = await requireTool(id, toolId, "schedule");
-  const members = await listMembers(project.id);
   const today = todayDay();
   const grid = q.view === "calendar";
   const from = q.from && isRealDay(q.from) ? q.from : today;
@@ -49,7 +48,10 @@ export default async function SchedulePage({
   const weeks = grid ? weeksFrom(from, 6) : [];
   const rangeStart = grid ? weeks[0][0] : today;
   const rangeEnd = grid ? weeks[5][6] : addDays(today, 365);
-  const list = await listEvents(tool.id, rangeStart, rangeEnd);
+  const [members, list] = await Promise.all([
+    listMembers(project.id),
+    listEvents(tool.id, rangeStart, rangeEnd),
+  ]);
 
   const dialog = (
     <EventDialog

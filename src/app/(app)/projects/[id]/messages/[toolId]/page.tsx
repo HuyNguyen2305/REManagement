@@ -25,11 +25,15 @@ export default async function MessagesPage({
   const q = await searchParams;
   const { project, tool } = await requireTool(id, toolId, "messages");
   const sort = parseSort(q.sort);
-  const categories = await listCategories(tool.id);
-  const categoryId = categories.find(
-    (c) => c.id === q.category && isUuid(q.category),
-  )?.id;
-  const { pinned, rest } = await listMessages(tool.id, { sort, categoryId });
+  // Categories and posts load together; a category id that is not this board's is ignored, as before.
+  const wanted = q.category && isUuid(q.category) ? q.category : undefined;
+  const [categories, filtered] = await Promise.all([
+    listCategories(tool.id),
+    listMessages(tool.id, { sort, categoryId: wanted }),
+  ]);
+  const categoryId = categories.find((c) => c.id === wanted)?.id;
+  const { pinned, rest } =
+    wanted && !categoryId ? await listMessages(tool.id, { sort }) : filtered;
   const base = `/projects/${project.id}/messages/${tool.id}`;
 
   return (

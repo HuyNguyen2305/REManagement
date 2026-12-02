@@ -325,3 +325,13 @@ Skipped:
 - Tests: `tests/integration/tools.test.ts` (new), and the messages, events, todos, file-comments and files-trash database tests now use tool ids and check two tools of one kind stay separate (87 unit, 26 database).
 - Checked in Chrome: home with 5 tools, Customize page, added a second Files tool, renamed it "Hợp đồng" (Vietnamese), opened it empty. Fixed a hydration error (a form inside a `<p>` on the Customize page). Not yet: uploading into the second Files tool, phone width, break-ui (40-character names, 10 tools).
 - Next: the design pass on a new branch with ui-ux-pro-max, emil-design-eng, design-taste-frontend, stageshow (gather buttons per tool into one menu, move Pin/Edit and category management, add missing functions), then break-ui.
+
+## Speed pass (2026-12-02, branch `claude/speed`, stacked on multi-tools)
+
+- Measured first: a tool page took 620-1080 ms warm even in a production build (two Supabase auth round trips of 170-530 ms each, plus sequential queries); in dev each first visit of a route also compiled for 2.6-10 s.
+- `proxy.ts` and `getCurrentUser` now use `auth.getClaims()` (the token is checked locally; this project signs with an ES256 key). Deactivation is still immediate (our `users.deactivated_at` is read every request); a session revoked at Supabase lapses when its token expires (up to 1 h).
+- `requireMember` is cached per request and is one join query (project + membership); `requireTool` runs the tool lookup beside it. Message board and Calendar pages load their independent queries together.
+- `projects/[id]/loading.tsx` shows the notebook panel with quiet blocks at once; tool cards press down (scale .985).
+- `npm run prod` = build + start on 2305 for real-speed use (dev compiles each route on first visit).
+- Result, warm production build: Files 630-1080 -> 340-470 ms, To-dos 700 -> 430, Message board 640 -> 270, Calendar 680 -> 330. The rest is about 3-4 sequential database round trips (about 80 ms each to Singapore); a later step can cut the user-row lookup.
+- Not run: `npm run test:db` (it writes to the production database, .env.local). The join in `requireMember` is covered by the unit test with a mocked DB and by the Chrome run above.

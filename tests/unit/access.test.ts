@@ -16,10 +16,21 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/auth", () => ({ getCurrentUser: async () => mocks.user }));
 vi.mock("@/db", () => ({
   db: {
-    query: {
-      projects: { findFirst: async () => mocks.project },
-      memberships: { findFirst: async () => mocks.membership },
-    },
+    select: () => ({
+      from: () => ({
+        leftJoin: () => ({
+          where: async () =>
+            mocks.project
+              ? [
+                  {
+                    project: mocks.project,
+                    member: mocks.membership ? "u1" : null,
+                  },
+                ]
+              : [],
+        }),
+      }),
+    }),
   },
 }));
 
