@@ -384,3 +384,17 @@ Done with /ponytail-review and /ponytail-audit (dead code, dead files, unused ex
 - Checked in Chrome on a production build: menu rows, confirm text, Never mind. Not checked: pressing "Yes, delete" in the browser (real data), phone width.
 - Found while testing: in dev mode (`npm run dev`) on the USB drive E:, a page can spend minutes in application code while Next compiles (the Node process stalls and stops reading database replies). A production build does not do this. Use `npm run prod` on E:, or move the repo to C:.
 - Steps since last review: 3 of 3. Review 8 is due before the next step.
+
+## Review 8 (2026-12-02, branch `claude/message-menu`, covers 9908ec8..98897b7)
+
+Dead-code and dead-file check: no unused files; no unused dependencies. Findings and fixes:
+
+1. Two exports left over (`RenameForm`, `longDate`): no longer exported. Fixed.
+2. Unused `children` slot in `ToolPageMenu`: removed. Fixed.
+3. Menus grew from top-centre: `Popover` now defaults to `origin-top-left`; the project menu and account menu (right-aligned) use `origin-top-right`. Fixed.
+4. `deleteMessage` blamed "only your own" for every failure: it now looks the message up first ("That message no longer exists." vs "You can only delete your own messages."). Test extended (second delete, other member, removed board, unknown id). Fixed.
+5. Stale delete confirm after closing the menu: `DeleteItem` resets itself when its menu closes. Fixed (not yet clicked through in a browser).
+6. No test for `removeToolAndLeave`: database test added (hides the tool, one "removed" Activity row, redirect to project home). Fixed.
+
+Not checked: pressing "Yes, delete" on a real message in the browser (the throwaway-message check was not run: creating data in the production database was not allowed in this session), phone width, the reset of finding 5 in a browser.
+Steps since last review: 0 of 3.

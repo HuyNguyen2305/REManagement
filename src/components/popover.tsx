@@ -70,7 +70,7 @@ export function Popover({
           (ref.current.open = false)
         }
         className={cn(
-          "absolute z-20 mt-2 origin-top rounded-xl border bg-card p-3 text-card-foreground shadow-md motion-safe:animate-[pop-in_150ms_cubic-bezier(0.23,1,0.32,1)]",
+          "absolute z-20 mt-2 origin-top-left rounded-xl border bg-card p-3 text-card-foreground shadow-md motion-safe:animate-[pop-in_150ms_cubic-bezier(0.23,1,0.32,1)]",
           panelClassName,
         )}
       >

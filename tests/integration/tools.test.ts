@@ -13,6 +13,11 @@ const live = !!process.env.DATABASE_URL;
 const ids = vi.hoisted(() => ({ me: crypto.randomUUID() }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+vi.mock("next/navigation", () => ({
+  redirect: (url: string) => {
+    throw new Error(`REDIRECT ${url}`); // what Next does: redirect ends the action by throwing
+  },
+}));
 vi.mock("@/server/access", () => ({
   requireMember: async () => ({ user: { id: ids.me }, project: {} }),
 }));
@@ -168,6 +173,31 @@ d(
       expect((await q.listTools(p2.id))[0].removedAt).toBeNull();
     } finally {
       await db.delete(s.projects).where(eq(s.projects.id, p2.id));
+    }
+  },
+);
+
+d(
+  "removing a tool from inside it hides it, writes one Activity row and sends you to the project home",
+  async () => {
+    const [p3] = await db
+      .insert(s.projects)
+      .values({ name: "Tools leave test", createdById: ids.me })
+      .returning({ id: s.projects.id });
+    try {
+      await tools.addTool(p3.id, "todos");
+      const [tool] = await q.listTools(p3.id);
+      await expect(tools.removeToolAndLeave(p3.id, tool.id)).rejects.toThrow(
+        `REDIRECT /projects/${p3.id}`,
+      );
+      expect((await q.listTools(p3.id))[0].removedAt).not.toBeNull();
+      const rows = await db
+        .select()
+        .from(s.activity)
+        .where(eq(s.activity.subjectId, tool.id));
+      expect(rows.filter((r) => r.verb === "removed")).toHaveLength(1);
+    } finally {
+      await db.delete(s.projects).where(eq(s.projects.id, p3.id));
     }
   },
 );

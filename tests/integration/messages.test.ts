@@ -344,17 +344,17 @@ d(
     await actions.addMessageComment(projectId, mine.id!, {}, c);
 
     ids.as = ids.other; // a member, but not the author
-    expect(await actions.deleteMessage(projectId, mine.id!)).toHaveProperty(
-      "error",
-    );
+    expect(await actions.deleteMessage(projectId, mine.id!)).toEqual({
+      error: "You can only delete your own messages.",
+    });
     expect(await q.getMessage(projectId, mine.id!)).not.toBeNull();
 
     await setRemoved(toolId, new Date());
     ids.as = ids.author;
     try {
-      expect(await actions.deleteMessage(projectId, mine.id!)).toHaveProperty(
-        "error",
-      );
+      expect(await actions.deleteMessage(projectId, mine.id!)).toEqual({
+        error: "That message no longer exists.", // its board is off
+      });
     } finally {
       await setRemoved(toolId, null);
     }
@@ -363,6 +363,10 @@ d(
       ok: true,
     });
     expect(await q.getMessage(projectId, mine.id!)).toBeNull();
+    // a second delete (a double click, another tab) says so, not "only your own"
+    expect(await actions.deleteMessage(projectId, mine.id!)).toEqual({
+      error: "That message no longer exists.",
+    });
     const left = await db
       .select()
       .from(s.messageComments)
@@ -386,8 +390,8 @@ d(
     expect(await actions.deleteMessage(projectId, theirs.id!)).toEqual({
       ok: true,
     });
-    expect(
-      await actions.deleteMessage(projectId, crypto.randomUUID()),
-    ).toHaveProperty("error");
+    expect(await actions.deleteMessage(projectId, crypto.randomUUID())).toEqual(
+      { error: "That message no longer exists." },
+    );
   },
 );

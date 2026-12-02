@@ -180,30 +180,32 @@ export async function deleteMessage(
 ): Promise<MessageState> {
   const { user } = await requireMember(projectId);
   if (!isUuid(messageId)) return { error: GONE };
-  const found = await db.transaction(async (tx) => {
-    const [row] = await tx
-      .delete(messages)
+  const result = await db.transaction(async (tx) => {
+    const [post] = await tx
+      .select({ title: messages.title, authorId: messages.authorId })
+      .from(messages)
       .where(
         and(
           eq(messages.id, messageId),
           eq(messages.projectId, projectId),
           inActiveTool(messages.toolId),
-          user.role === "admin" ? undefined : eq(messages.authorId, user.id),
         ),
-      )
-      .returning({ title: messages.title });
-    if (!row) return false;
+      );
+    if (!post) return GONE; // already deleted, or its board is off
+    if (user.role !== "admin" && post.authorId !== user.id)
+      return "You can only delete your own messages.";
+    await tx.delete(messages).where(eq(messages.id, messageId));
     await logActivity(tx, {
       projectId,
       actorId: user.id,
       verb: "deleted",
       subjectType: "message",
       subjectId: messageId,
-      summary: `deleted the message ${row.title}`,
+      summary: `deleted the message ${post.title}`,
     });
-    return true;
+    return null;
   });
-  if (!found) return { error: "You can only delete your own messages." };
+  if (result) return { error: result };
   refresh(projectId);
   return { ok: true };
 }
