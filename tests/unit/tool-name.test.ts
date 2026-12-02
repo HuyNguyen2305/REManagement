@@ -10,22 +10,27 @@ vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/server/access", () => ({
   requireMember: async () => {
     if (!mocks.member) throw new Error("NOT_FOUND");
+    return { user: { id: "u1" } };
   },
 }));
-vi.mock("@/db", () => ({
-  db: {
+vi.mock("@/server/activity", () => ({ logActivity: async () => {} }));
+vi.mock("@/db", () => {
+  const tx = {
+    select: () => ({
+      from: () => ({ where: async () => [{ name: "Files" }] }),
+    }),
     update: () => ({
       set: () => ({
-        where: () => ({
-          returning: async () => {
-            mocks.updates++;
-            return [{ id: T }];
-          },
-        }),
+        where: async () => {
+          mocks.updates++;
+        },
       }),
     }),
-  },
-}));
+  };
+  return {
+    db: { transaction: async (cb: (t: typeof tx) => unknown) => cb(tx) },
+  };
+});
 
 const { renameTool } = await import("@/server/projects/tools");
 const form = (name: string) => {

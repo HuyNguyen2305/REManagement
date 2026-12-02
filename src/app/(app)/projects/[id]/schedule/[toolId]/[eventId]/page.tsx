@@ -8,7 +8,7 @@ import { DateTile } from "@/components/events/event-bits";
 import { EventDialog } from "@/components/events/event-dialog";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { eventIcs, eventWhen, longDate } from "@/lib/calendar";
+import { eventIcs, whenLine } from "@/lib/calendar";
 import { requireTool } from "@/server/access";
 import { addEventComment } from "@/server/events/actions";
 import { getEvent } from "@/server/events/queries";
@@ -80,11 +80,7 @@ export default async function EventPage({
           <dl className="mt-8 grid grid-cols-[5rem_1fr] items-start gap-x-4 gap-y-4 max-sm:grid-cols-1 max-sm:gap-y-1">
             <dt className="font-semibold">When</dt>
             <dd className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:mb-3">
-              <span>
-                {longDate(event.startOn)}
-                {event.endOn !== event.startOn && ` - ${longDate(event.endOn)}`}
-                , {eventWhen(event)}
-              </span>
+              <span>{whenLine(event)}</span>
               <a
                 href={`data:text/calendar;charset=utf-8,${encodeURIComponent(eventIcs(event))}`}
                 download="event.ics"

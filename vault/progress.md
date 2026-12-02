@@ -342,3 +342,17 @@ Skipped:
 - Event comments: new table `event_comments` (migration 0020, additive, applied to the database in .env.local, which is production for now); `addEventComment` checks membership and an active Calendar and writes an Activity row. Tests: ICS helper (unit), comments on events (database).
 - Not copied yet: Bookmark, the notify list ("N people will be notified", Add/remove people, Notify me) and boosts (the rocket). Logged under Later in memory.md.
 - Review 7 is due now: three steps since Review 6 (multi-tools, speed, this one).
+
+### Review 7 (multi-tools, speed pass, Calendar event page with comments, one return link), 2026-12-02
+
+Done with /ponytail-review and /ponytail-audit (dead code, dead files, unused exports and dependencies: none found beyond four needless exports). No Must-fix findings. Fixed all seven:
+
+1. Tool actions now write Activity rows (added, renamed, removed, restored) in the same transaction; database test checks one row each and none for another project's tool.
+2. New real-database test `tests/integration/access.test.ts` for `requireMember` and `requireTool` (member, Admin, outsider, bad id, wrong kind, removed tool, another project's tool).
+3. "Add" on the Customize page is a `PendingButton` (disabled while sending), so a double click cannot add two tools. No component test (no DOM test setup); checked by reading and in the browser.
+4. Four unused exports are no longer exported (`userRole`, `RenameToolState`, `ProjectInput`, `TOOL_NAME_MAX`).
+5. `vault/memory.md` updated to the `project_tools` model and routes with `<toolId>`, plus the multi-tool decision.
+6. The event When row never repeats dates (`whenLine`, unit tested for one-day, timed multi-day, all-day multi-day).
+7. `.ics` lines fold at 75 bytes without cutting a character (`foldLine`, unit tested with Vietnamese text).
+
+- Steps since last review: 0 of 3 (Review 7 done 2026-12-02; next review after three more steps).

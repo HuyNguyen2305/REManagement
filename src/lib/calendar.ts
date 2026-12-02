@@ -65,6 +65,19 @@ export function eventWhen(e: {
   return `${monthName(e.startOn)} ${dayOfMonth(e.startOn)}, ${formatClock(e.startTime)} - ${monthName(e.endOn)} ${dayOfMonth(e.endOn)}, ${formatClock(e.endTime)}`;
 }
 
+// The When row of the event page: the full date for one-day events, the range for several days, never the dates twice.
+export function whenLine(e: {
+  startOn: string;
+  endOn: string;
+  startTime: string | null;
+  endTime: string | null;
+}) {
+  if (e.startOn === e.endOn) return `${longDate(e.startOn)}, ${eventWhen(e)}`;
+  if (!e.startTime || !e.endTime)
+    return `${longDate(e.startOn)} - ${longDate(e.endOn)} (all day)`;
+  return eventWhen(e); // already "Dec 2, 9:00am - Dec 3, 5:00pm"
+}
+
 // The days the Agenda lists: today, plus every day from today on that an event covers (a long event that began
 // before today counts from today; at most `limit` days of one event, the same year the page asks the database for).
 export function agendaDays(events: DayEvent[], today: string, limit = 366) {
@@ -80,6 +93,24 @@ export function agendaDays(events: DayEvent[], today: string, limit = 366) {
 // An .ics file for "Add to my calendar": the team's wall clock (Vietnam time), all-day events as dates.
 const icsText = (t: string) =>
   t.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, "\\n");
+// RFC 5545: a line is at most 75 bytes; the rest continues on the next line after one space. Never cut inside a character.
+export function foldLine(line: string) {
+  const out: string[] = [];
+  let cur = "";
+  let bytes = 0;
+  for (const ch of line) {
+    const n = new TextEncoder().encode(ch).length;
+    if (bytes + n > 75) {
+      out.push(cur);
+      cur = " ";
+      bytes = 1;
+    }
+    cur += ch;
+    bytes += n;
+  }
+  out.push(cur);
+  return out.join("\r\n");
+}
 const icsDay = (day: string) => day.replaceAll("-", "");
 export function eventIcs(
   e: {
@@ -115,5 +146,7 @@ export function eventIcs(
     "END:VEVENT",
     "END:VCALENDAR",
     "",
-  ].join("\r\n");
+  ]
+    .map(foldLine)
+    .join("\r\n");
 }
