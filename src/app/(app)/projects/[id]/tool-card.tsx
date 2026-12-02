@@ -53,14 +53,16 @@ async function Preview({ tool }: { tool: ProjectTool }) {
     case "todos":
       return <TodosPreview lists={await listTodoPreview(tool.id)} />;
     case "messages": {
-      const posts = await listLatestMessages(tool.id, 3);
+      const posts = await listLatestMessages(tool.id, 4);
       return (
         <MessagesPreview
           posts={posts.map((p) => ({
             id: p.id,
             title: p.title,
             authorName: p.authorName,
-            excerpt: plainText(p.body).slice(0, 160),
+            excerpt: plainText(p.body).slice(0, 240),
+            createdAt: p.createdAt,
+            pinned: !!p.pinnedAt,
           }))}
         />
       );
