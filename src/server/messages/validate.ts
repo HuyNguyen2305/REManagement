@@ -1,4 +1,5 @@
 import sanitizeHtml from "sanitize-html";
+import { plainText } from "./text";
 
 // Pure rules for message posts, kept apart so they can be tested without a database.
 export const TITLE_MAX = 200;
@@ -44,8 +45,7 @@ export function parseMessageInput(
   if (!title) return { error: "Give the message a title." };
   if (title.length > TITLE_MAX)
     return { error: `Keep the title under ${TITLE_MAX} characters.` };
-  if (!sanitizeHtml(body, { allowedTags: [], allowedAttributes: {} }).trim())
-    return { error: "Write something in the message." };
+  if (!plainText(body)) return { error: "Write something in the message." };
   if (body.length > BODY_MAX) return { error: "That message is too long." };
   return { title, body };
 }

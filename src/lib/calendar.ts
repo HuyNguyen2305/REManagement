@@ -66,8 +66,8 @@ export function eventWhen(e: {
 }
 
 // The days the Agenda lists: today, plus every day from today on that an event covers (a long event that began
-// before today counts from today; at most `limit` days of one event, so a year-long event stays cheap).
-export function agendaDays(events: DayEvent[], today: string, limit = 120) {
+// before today counts from today; at most `limit` days of one event, the same year the page asks the database for).
+export function agendaDays(events: DayEvent[], today: string, limit = 366) {
   const days = new Set([today]);
   for (const e of events) {
     const from = e.startOn > today ? e.startOn : today;

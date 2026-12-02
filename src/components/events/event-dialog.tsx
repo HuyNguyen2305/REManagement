@@ -2,10 +2,11 @@
 
 import { Plus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { submitKeeping } from "@/lib/submit-keeping";
 import {
   createEvent,
   updateEvent,
@@ -48,6 +49,7 @@ export function EventDialog({
   const [people, setPeople] = useState(values.participantIds);
   const [notesOpen, setNotesOpen] = useState(!!values.notes);
 
+  const [, start] = useTransition();
   const [state, action, pending] = useActionState<EventState, FormData>(
     async (prev, formData) => {
       const result = await (editing
@@ -89,7 +91,11 @@ export function EventDialog({
         aria-label={editing ? "Edit event" : "New event"}
         className="m-auto w-[min(34rem,calc(100vw-1.5rem))] rounded-2xl border bg-card p-5 text-card-foreground shadow-xl backdrop:bg-black/40"
       >
-        <form key={open} action={action} className="flex flex-col gap-4">
+        <form
+          key={open}
+          onSubmit={submitKeeping(action, start)}
+          className="flex flex-col gap-4"
+        >
           <div className="flex items-start gap-2">
             <Input
               name="title"

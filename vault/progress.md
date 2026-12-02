@@ -93,6 +93,26 @@ Tick a step when its PR is merged. Each step is one PR.
 
 ## Review log
 
+### Review 6 (steps 16-18 plus the Message Board and Calendar copies of Basecamp), 2026-12-02
+
+Ran `/ponytail-review` and `/code-review` (medium) on the diff since Review 5, plus an unused-export search.
+
+Fixed:
+
+- Agenda dropped events that began more than 60 days ago and were still running. Days now count from today (`agendaDays`, tested; cap is one year, same as the query).
+- Project-home Message board card loaded every post; it now cuts in SQL (`listLatestMessages`). Message lists load only the first 600 characters of each body.
+- A server error wiped everything typed in the event, message and category forms (React 19 resets uncontrolled forms after an action). They now submit by hand (`src/lib/submit-keeping.ts`); the add-category row clears only on success. Checked in Chrome.
+- The Calendar card on the project home was not clickable (an edit that did not apply). Fixed.
+- Previews turned `&amp;lt;` into `<`; entity decode order fixed. A body of only a non-breaking space was accepted; now refused. Editor links without a scheme get `https://`; `//host` links are dropped by the cleaner.
+- A closed dialog no longer shows its old error when it reopens. Copy-link code is shared (`CopyLink`). All-day events sort first. The Agenda filter hides whole days. Category Delete works with an empty field. Adding a category writes an Activity row. Dropped four unused `export` keywords.
+- Tests added: agenda days, entity decode, protocol-relative link, nbsp body (88 unit tests, 22 real-database tests).
+
+Skipped, with reasons:
+
+- Editing an event, pinning, and renaming or deleting a category write no Activity row: rule 6 covers create, complete, comment and upload only.
+- Category Delete has no confirm step, and categories have no cap or unique name: a team of five, and a deleted category only unlabels posts. Revisit with trash (step 22).
+- Not checked: phone width, the Sort and Filter menus and "Edit categories" on screen, break-ui (long names, many events a day).
+
 ### Review 5 (steps 13-15), 2026-12-01
 
 Ran `/ponytail-review` and `/code-review` by hand on the diff since Review 4, plus an unused-export search (no dead files).
@@ -292,4 +312,4 @@ Skipped:
 - Left out: Repeat, Link, "Circle event", multi-day bars, to-do due dates on the calendar (step 19), My Events panel (step 19).
 - Tests: `tests/unit/calendar.test.ts`, `tests/integration/events.test.ts` (22 database tests, 85 unit tests).
 - Checked in Chrome: Agenda, New event, Calendar view with the event on today, event page, project card. Not yet: Edit and Delete clicks, All day, people chips, phone width, break-ui (200-character title, 20 events in a day, multi-day events).
-- **Steps since last review: 3 of 3 (16, 17, 18). Review 6 is due before step 19.**
+- Steps since last review: 0 of 3 (Review 6 done 2026-12-02; next review after step 21).

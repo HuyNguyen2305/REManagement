@@ -29,13 +29,16 @@ const columns = {
   commentCount: sql<number>`(select count(*) from message_comments c where c.message_id = "messages"."id")::int`,
 };
 
+// Lists need only the start of a post for the 2-line preview, so the rest of a long body is never loaded.
+const excerpt = sql<string>`left(${messages.body}, 600)`;
+
 // Pinned posts first (newest pin first), then the rest in the chosen order. Call only after requireMember.
 export async function listMessages(
   projectId: string,
   opts: { sort?: MessageSort; categoryId?: string } = {},
 ) {
   const rows = await db
-    .select(columns)
+    .select({ ...columns, body: excerpt })
     .from(messages)
     .innerJoin(users, eq(users.id, messages.authorId))
     .leftJoin(messageCategories, eq(messageCategories.id, messages.categoryId))

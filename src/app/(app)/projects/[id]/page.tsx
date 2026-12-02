@@ -170,14 +170,15 @@ export default async function ProjectPage({
         <section aria-label="Tools" className="mt-10">
           <ul className="grid grid-cols-1 items-start gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {enabled.map((t) => (
-              // The whole card opens the tool (stretched link, Files only for now); the name above it renames.
+              // The whole card opens the tool (stretched link); the name above it renames.
               <li
                 key={t.id}
                 className="group relative min-w-0 transition-[translate] duration-150 ease-out hover:-translate-y-0.5 motion-reduce:transition-none"
               >
                 {(t.id === "files" ||
                   t.id === "todos" ||
-                  t.id === "messages") && (
+                  t.id === "messages" ||
+                  t.id === "schedule") && (
                   <Link
                     href={`/projects/${project.id}/${t.id}`}
                     aria-label={`Open ${toolName(project, t.id)}`}

@@ -11,5 +11,6 @@ export const plainText = (html: string) =>
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&amp;/g, "&") // last, so "&amp;lt;" stays "&lt;"
+    .replace(/&nbsp;|&#160;/g, " ")
     .replace(/\s+/g, " ")
     .trim();
