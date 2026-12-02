@@ -1,32 +1,46 @@
-import { MessageSquare, Plus } from "lucide-react";
-import Link from "next/link";
+import { MessageSquare, Pin } from "lucide-react";
 import { notFound } from "next/navigation";
-import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
 import { RenameName } from "@/components/files/rename-name";
+import { MessageRow } from "@/components/messages/message-row";
+import { MessageToolbar } from "@/components/messages/message-toolbar";
+import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { formatShortDate } from "@/lib/format";
+import { parseSort } from "@/lib/messages";
 import { toolName } from "@/lib/tools";
+import { isUuid } from "@/lib/uuid";
 import { requireMember } from "@/server/access";
-import { listMessages } from "@/server/messages/queries";
-import { plainText } from "@/server/messages/text";
+import { listCategories, listMessages } from "@/server/messages/queries";
 
+const ITEMS = "message-items"; // id the Filter box looks inside
+
+// Basecamp-style Message Board: a toolbar, a Pinned section, then every post.
 export default async function MessagesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ sort?: string; category?: string }>;
 }) {
   const { id } = await params;
+  const q = await searchParams;
   const { project } = await requireMember(id);
   if (!project.tools.includes("messages")) notFound();
-  const posts = await listMessages(project.id);
+  const sort = parseSort(q.sort);
+  const categories = await listCategories(project.id);
+  const categoryId = categories.find(
+    (c) => c.id === q.category && isUuid(q.category),
+  )?.id;
+  const { pinned, rest } = await listMessages(project.id, { sort, categoryId });
+  const base = `/projects/${project.id}/messages`;
 
   return (
     <PageFrame>
       <Workspace>
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
+          <ToolMenu />
         </PanelBar>
         <h1 className="display-title mt-8 min-w-0 text-2xl break-words sm:text-3xl">
           <RenameName
@@ -36,46 +50,41 @@ export default async function MessagesPage({
             name={toolName(project, "messages")}
           />
         </h1>
-        <div className="mt-6">
-          <Link
-            href={`/projects/${project.id}/messages/new`}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground shadow-md outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11"
-          >
-            <Plus aria-hidden className="size-4" />
-            New message
-          </Link>
-        </div>
-        <div className="mt-6">
-          {posts.length === 0 ? (
-            <EmptyState title="No messages yet. Press New message" />
+        <MessageToolbar
+          base={base}
+          categories={categories}
+          categoryId={categoryId}
+          sort={sort}
+          target={ITEMS}
+        />
+        <div id={ITEMS} className="mt-6">
+          {pinned.length + rest.length === 0 ? (
+            <EmptyState
+              icon={<MessageSquare aria-hidden className="size-6" />}
+              title="No messages just yet"
+              text="Post announcements, share updates and keep a record of every discussion."
+            />
           ) : (
-            <ul className="border-t">
-              {posts.map((m) => (
-                <li key={m.id} className="border-b">
-                  <Link
-                    href={`/projects/${project.id}/messages/${m.id}`}
-                    className="flex gap-3 py-4 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <Avatar name={m.authorName} className="size-9" />
-                    <div className="min-w-0 flex-1">
-                      <p className="font-semibold break-words">{m.title}</p>
-                      <p className="line-clamp-2 text-sm break-words text-muted-foreground">
-                        {plainText(m.body)}
-                      </p>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {m.authorName} · {formatShortDate(m.createdAt)}
-                        {m.commentCount > 0 && (
-                          <span className="ml-2 inline-flex items-center gap-1">
-                            <MessageSquare aria-hidden className="size-3" />
-                            {m.commentCount}
-                          </span>
-                        )}
-                      </p>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <>
+              {pinned.length > 0 && (
+                <section aria-label="Pinned" className="mb-6">
+                  <h2 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-muted-foreground">
+                    <Pin aria-hidden className="size-3.5" />
+                    Pinned
+                  </h2>
+                  <ul className="border-t [&>li[hidden]]:hidden">
+                    {pinned.map((m) => (
+                      <MessageRow key={m.id} projectId={project.id} m={m} />
+                    ))}
+                  </ul>
+                </section>
+              )}
+              <ul className="border-t [&>li[hidden]]:hidden">
+                {rest.map((m) => (
+                  <MessageRow key={m.id} projectId={project.id} m={m} />
+                ))}
+              </ul>
+            </>
           )}
         </div>
       </Workspace>

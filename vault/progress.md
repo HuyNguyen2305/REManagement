@@ -276,3 +276,11 @@ Skipped:
 - Tool-card trash icon on project home is now the bare icon (no circle), shown on hover or focus, always on touch.
 - Checked in Chrome: posted a Vietnamese comment, the box cleared. Not yet: comment count on the list, phone width, break-ui (5,000-character comment, 100 comments).
 - Steps since last review: 2 of 3. Next: step 18 (Schedule events), then Review 6.
+
+## Message Board like Basecamp (2026-12-02, branch `claude/message-board-like-basecamp`, stacked on step 17)
+
+- Copied from Basecamp's Message Board (seen in the owner's account): toolbar `+ New message | All messages | Categories | Sort by | Filter`; Sort by Newest post, Latest comment, Alphabetically (A-Z) (`?sort=`); Categories menu filters (`?category=`) and ends with "Edit categories…" (`/messages/categories`: emoji + name, add, save, delete); a "Pinned" section; rows "emoji Category by Author · date · excerpt" with a blue comment count; empty state with an icon and a grey line; "…" menu with Copy link. Post page: author, date, category, Pin/Unpin (any member), Edit (author or Admin).
+- New: `message_categories` table, `messages.category_id` (set null on delete) and `pinned_at` (migration 0016, applied; backfills the five default categories on every existing project; `createProject` seeds them). Defaults: Announcement, FYI, Heartbeat, Pitch, Question.
+- Left out: draft on opening "New message", scheduled posting, "Notified N people" lines (step 21), Bookmark, Move. Category picker is a native select.
+- Tests: `tests/unit/messages-sort.test.ts`, more cases in `tests/integration/messages.test.ts` (20 database tests, 82 unit tests).
+- Checked in Chrome: toolbar, Categories menu, category on a post, pin and the Pinned section. Not yet: Sort menu and Filter on screen, the Edit categories page, phone width, break-ui (long category names, 50 posts).

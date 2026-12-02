@@ -48,3 +48,22 @@ export function parseMessageInput(
   if (body.length > BODY_MAX) return { error: "That message is too long." };
   return { title, body };
 }
+
+export const CATEGORY_NAME_MAX = 40;
+
+// An emoji is 1 to 8 UTF-16 units and not a letter or digit, so "FYI" or "12" is refused as an emoji.
+export function parseCategoryInput(
+  formData: FormData,
+): { emoji: string; name: string } | { error: string } {
+  const emoji = String(formData.get("emoji") ?? "").trim();
+  const name = String(formData.get("name") ?? "")
+    .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!name) return { error: "Give the category a name." };
+  if (name.length > CATEGORY_NAME_MAX)
+    return { error: `Keep the name under ${CATEGORY_NAME_MAX} characters.` };
+  if (!emoji || emoji.length > 8 || /[\p{L}\p{N}]/u.test(emoji))
+    return { error: "Pick one emoji." };
+  return { emoji, name };
+}

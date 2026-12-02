@@ -158,7 +158,8 @@ d(
     const post = await q.getMessage(projectId, id);
     expect(post?.comments.map((c) => c.body)).toEqual(["Đồng ý"]);
     expect(
-      (await q.listMessages(projectId)).find((m) => m.id === id)?.commentCount,
+      (await q.listMessages(projectId)).all.find((m) => m.id === id)
+        ?.commentCount,
     ).toBe(1);
     const rows = await db
       .select()
@@ -182,5 +183,63 @@ d(
     } finally {
       ids.tools = ["messages"];
     }
+  },
+);
+
+d(
+  "categories: a post can be labelled, a foreign category is refused, delete keeps the post; pinning goes first",
+  async () => {
+    ids.as = ids.author;
+    const mk = async (name: string) => {
+      const r = await actions.createCategory(
+        projectId,
+        {},
+        (() => {
+          const f = new FormData();
+          f.set("emoji", "📌");
+          f.set("name", name);
+          return f;
+        })(),
+      );
+      expect(r).toEqual({ ok: true });
+    };
+    await mk("Mine");
+    const cats = await q.listCategories(projectId);
+    const mine = cats.find((c) => c.name === "Mine")!;
+
+    const withCat = (title: string, category: string) => {
+      const f = form(title, "<p>x</p>");
+      f.set("category", category);
+      return f;
+    };
+    const a = await actions.createMessage(
+      projectId,
+      {},
+      withCat("Có nhãn", mine.id),
+    );
+    const b = await actions.createMessage(
+      projectId,
+      {},
+      form("Không nhãn", "<p>y</p>"),
+    );
+    expect(
+      await actions.createMessage(
+        projectId,
+        {},
+        withCat("Sai", crypto.randomUUID()),
+      ),
+    ).toHaveProperty("error");
+
+    const byCat = await q.listMessages(projectId, { categoryId: mine.id });
+    expect(byCat.all.map((m) => m.id)).toEqual([a.id]);
+    expect(byCat.all[0].categoryName).toBe("Mine");
+
+    await actions.setPinned(projectId, b.id!, true);
+    const listed = await q.listMessages(projectId);
+    expect(listed.pinned.map((m) => m.id)).toEqual([b.id]);
+    expect(listed.all[0].id).toBe(b.id);
+
+    await actions.deleteCategory(projectId, mine.id);
+    expect((await q.getMessage(projectId, a.id!))?.categoryId).toBeNull();
   },
 );

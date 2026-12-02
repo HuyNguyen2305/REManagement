@@ -1,7 +1,13 @@
 import "server-only";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { messageComments, messages, users } from "@/db/schema";
+import {
+  messageCategories,
+  messageComments,
+  messages,
+  users,
+} from "@/db/schema";
+import { sortMessages, type MessageSort } from "@/lib/messages";
 import { isUuid } from "@/lib/uuid";
 
 const columns = {
@@ -12,18 +18,54 @@ const columns = {
   authorName: users.name,
   createdAt: messages.createdAt,
   updatedAt: messages.updatedAt,
+  pinnedAt: messages.pinnedAt,
+  categoryId: messages.categoryId,
+  categoryEmoji: messageCategories.emoji,
+  categoryName: messageCategories.name,
+  lastCommentAt:
+    sql<Date | null>`(select max(c.created_at) from message_comments c where c.message_id = "messages"."id")`.mapWith(
+      (v) => (v ? new Date(v) : null),
+    ),
   commentCount: sql<number>`(select count(*) from message_comments c where c.message_id = "messages"."id")::int`,
 };
 
-// Newest first. Call only after requireMember.
-export function listMessages(projectId: string, limit?: number) {
-  const q = db
+// Pinned posts first (newest pin first), then the rest in the chosen order. Call only after requireMember.
+export async function listMessages(
+  projectId: string,
+  opts: { sort?: MessageSort; categoryId?: string; limit?: number } = {},
+) {
+  const rows = await db
     .select(columns)
     .from(messages)
     .innerJoin(users, eq(users.id, messages.authorId))
-    .where(eq(messages.projectId, projectId))
+    .leftJoin(messageCategories, eq(messageCategories.id, messages.categoryId))
+    .where(
+      and(
+        eq(messages.projectId, projectId),
+        opts.categoryId ? eq(messages.categoryId, opts.categoryId) : undefined,
+      ),
+    )
     .orderBy(desc(messages.createdAt));
-  return limit ? q.limit(limit) : q;
+  const pinned = rows
+    .filter((m) => m.pinnedAt)
+    .sort((a, b) => b.pinnedAt!.getTime() - a.pinnedAt!.getTime());
+  const rest = sortMessages(
+    rows.filter((m) => !m.pinnedAt),
+    opts.sort ?? "newest",
+  );
+  return { pinned, rest, all: [...pinned, ...rest].slice(0, opts.limit) };
+}
+
+export function listCategories(projectId: string) {
+  return db
+    .select({
+      id: messageCategories.id,
+      emoji: messageCategories.emoji,
+      name: messageCategories.name,
+    })
+    .from(messageCategories)
+    .where(eq(messageCategories.projectId, projectId))
+    .orderBy(asc(messageCategories.createdAt), asc(messageCategories.name));
 }
 
 export async function getMessage(projectId: string, messageId: string) {
@@ -32,6 +74,7 @@ export async function getMessage(projectId: string, messageId: string) {
     .select(columns)
     .from(messages)
     .innerJoin(users, eq(users.id, messages.authorId))
+    .leftJoin(messageCategories, eq(messageCategories.id, messages.categoryId))
     .where(and(eq(messages.id, messageId), eq(messages.projectId, projectId)));
   if (!row) return null;
   const comments = await db

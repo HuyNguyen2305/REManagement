@@ -46,7 +46,9 @@ export default async function ProjectPage({
         ? getFolderView(project.id, null, { fileLimit: 9 })
         : null,
       project.tools.includes("todos") ? listTodoPreview(project.id) : [],
-      project.tools.includes("messages") ? listMessages(project.id, 3) : [],
+      project.tools.includes("messages")
+        ? listMessages(project.id, { limit: 3 }).then((r) => r.all)
+        : [],
     ]);
   // The Files card shows the tool's top level, 9 tiles: folders first, then files; images get their picture.
   const shown = root
