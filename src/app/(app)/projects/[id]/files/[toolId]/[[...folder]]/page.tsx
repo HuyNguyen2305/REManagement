@@ -26,6 +26,7 @@ import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
 import { driveKind } from "@/lib/links";
 import { previewKey, previewKind } from "@/lib/preview";
+import { orderEntries } from "@/lib/files-order";
 import { signPreviews } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { requireTool } from "@/server/access";
@@ -64,27 +65,8 @@ export default async function FilesPage({
     view.files.length === 0 &&
     view.links.length === 0;
 
-  // Files and Google links share one order: oldest first (the order they were added), newest first, or by name. Each entry is one or the other.
-  const entries = [
-    ...view.files.map((file) => ({
-      file,
-      link: null,
-      name: file.name,
-      at: file.createdAt.getTime(),
-    })),
-    ...view.links.map((link) => ({
-      file: null,
-      link,
-      name: link.title,
-      at: link.createdAt.getTime(),
-    })),
-  ].sort((a, b) =>
-    sort === "name"
-      ? a.name.localeCompare(b.name, "vi")
-      : sort === "newest"
-        ? b.at - a.at
-        : a.at - b.at,
-  );
+  // Files and Google links share one order (oldest first by default). Each entry is one or the other.
+  const entries = orderEntries(view.files, view.links, sort);
   // One batch of signed links for the pictures; a failure just leaves the icons.
   const thumbs = await signPreviews(
     view.files

@@ -691,3 +691,15 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 - Chat (page and home card), copied from Basecamp's chat seen live: the name and time sit inside the first bubble of a person's run; other people on the left with their avatar and a warm grey bubble; **the viewer on the right** with a pale blue bubble, "time You" in the header and their avatar on the right; a hairline day separator; no tails. The Chat page now uses `ToolPage` (new optional `footer` keeps the composer at the foot). Left (other people's) bubbles checked only on a copy of a bubble in the browser, because the test project has one person; reactions and quoted replies are not built (Later).
 - Files default order is **oldest first** (the order added), on the Files page (Sort menu: Oldest first, Newest first, Name A-Z; `?sort=` only when not the default) and on the home card (once more than 9 exist, the newest 9 are kept, shown oldest first). Checked in Chrome: images first, the newer Google Sheet link last, on both.
 - 129 unit tests, 58 database tests, lint, format, build pass. Steps since last review: 3 of 3: **Review 15 is due before step 3 (Roadmap)**.
+
+## Review 15 and its fixes (2026-12-03, branch `claude/review-15-fixes`, off `claude/redesign-step-2`)
+
+- Review 15 covered redesign steps 0 to 2 (database pipeline fix, `ToolPage` and rows, Chat bubbles, Files oldest first). No must-fix. Fixed all findings:
+  1. A database test (`tests/integration/db-pool.test.ts`) fires 30 queries at once; it passes with `max_pipeline: 1` and times out without it (checked both ways).
+  2. One helper, `orderEntries` in `src/lib/files-order.ts`, orders files and Google links for both the Files page and the home card; 6 unit tests (oldest, newest, name, keep-newest-N, keep 0, ties, file-or-link).
+  3. A Check-ins row tints on hover like the other lists (`ROW_HOVER` in `row.ts`).
+  4. `ToolPage`'s `wide` prop stays (Roadmap and Card Table need it); its comment says so.
+  5. The two chat bubble colours live in `src/components/chat/bubble.ts`.
+  6. `PRODUCT.md` stays in the repo; its stale "Open decisions" now says "Decisions".
+- Also: lighter lines between the tiles of the Files home card (owner's note).
+- 135 unit tests, 59 database tests, lint, format, build pass; knip lists only the old shadcn items. Steps since last review: 0.

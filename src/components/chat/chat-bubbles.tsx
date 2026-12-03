@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/avatar";
+import { BUBBLE_MINE, BUBBLE_THEIRS } from "@/components/chat/bubble";
 import { ChatDelete } from "@/components/chat/chat-delete";
 import type { ChatBlock } from "@/lib/chat";
 import { formatDay, formatTime } from "@/lib/format";
@@ -64,7 +65,7 @@ function GroupRow({
             <div
               className={cn(
                 "min-w-0 rounded-xl px-3 py-2 leading-snug break-words whitespace-pre-wrap",
-                mine ? "bg-[oklch(0.91_0.05_245)]" : "bg-foreground/[0.055]",
+                mine ? BUBBLE_MINE : BUBBLE_THEIRS,
               )}
             >
               {i === 0 && (

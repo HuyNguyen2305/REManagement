@@ -16,7 +16,7 @@ export function ToolPage({
 }: {
   project: { id: string; name: string };
   tool: { id: string; name: string };
-  wide?: boolean;
+  wide?: boolean; // for the Roadmap timeline and the Card Table (steps 3 and 5 of the redesign)
   toolbar?: React.ReactNode;
   footer?: React.ReactNode; // stays at the foot of the panel (Chat's composer); the content above it fills the height
   children: React.ReactNode;

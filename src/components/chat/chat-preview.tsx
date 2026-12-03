@@ -1,4 +1,5 @@
 import { Avatar } from "@/components/avatar";
+import { BUBBLE_MINE, BUBBLE_THEIRS } from "@/components/chat/bubble";
 import { CardEmpty } from "@/components/card-empty";
 import { PREVIEW_CARD } from "@/components/preview-card";
 import { groupChat, type ChatLine } from "@/lib/chat";
@@ -44,9 +45,7 @@ export function ChatPreview({
                   key={l.id}
                   className={cn(
                     "rounded-lg px-2 py-1 text-xs leading-snug break-words",
-                    mine
-                      ? "bg-[oklch(0.91_0.05_245)]"
-                      : "bg-foreground/[0.055]",
+                    mine ? BUBBLE_MINE : BUBBLE_THEIRS,
                   )}
                 >
                   {i === 0 && (

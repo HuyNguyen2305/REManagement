@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
 import { EmptyState } from "@/components/empty-state";
-import { ROW, ROW_LIST } from "@/components/row";
+import { ROW, ROW_HOVER, ROW_LIST } from "@/components/row";
 import { DeleteItem } from "@/components/delete-item";
 import { Popover } from "@/components/popover";
 import { QuestionDialog } from "@/components/checkins/question-dialog";
@@ -126,7 +126,7 @@ export function QuestionList({
       ) : (
         <ul className={ROW_LIST}>
           {questions.map((q) => (
-            <li key={q.id} className={`${ROW} relative`}>
+            <li key={q.id} className={`${ROW} ${ROW_HOVER} relative`}>
               <div className="flex items-center gap-4 py-4 max-sm:flex-wrap max-sm:gap-y-2">
                 <div className="min-w-0 flex-1 max-sm:basis-full">
                   <h2 className="font-semibold break-words">

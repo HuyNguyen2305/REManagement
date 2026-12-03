@@ -14,6 +14,7 @@ import { TodosPreview } from "@/components/todos/todos-preview";
 import { addDays, weekStart } from "@/lib/calendar";
 import { getCurrentUser } from "@/lib/auth";
 import { todayDay } from "@/lib/format";
+import { orderEntries } from "@/lib/files-order";
 import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
 import { toolHref, type ProjectTool } from "@/lib/tools";
@@ -40,43 +41,40 @@ async function Preview({
       // The top level of this tool, 9 tiles: folders first, then files and Google links in the order they were added (oldest first,
       // like the Files page); once there are more than fit, the newest ones are kept. Images get their picture.
       const root = await getFolderView(tool.id, null, { fileLimit: 9 });
-      const shown = root
-        ? [
-            ...root.subfolders.map((f) => ({ folder: f })),
-            ...[
-              ...root.files.map((f) => ({ file: f, at: f.createdAt })),
-              ...root.links.map((l) => ({ link: l, at: l.createdAt })),
-            ]
-              .sort((a, b) => b.at.getTime() - a.at.getTime())
-              .slice(0, Math.max(0, 9 - root.subfolders.length))
-              .reverse(),
-          ].slice(0, 9)
+      const folders = root?.subfolders.slice(0, 9) ?? [];
+      const entries = root
+        ? orderEntries(root.files, root.links, "oldest", 9 - folders.length)
         : [];
       const thumbs = await signPreviews(
-        shown.flatMap((s) =>
-          "file" in s && previewKind(s.file.mimeType) === "image"
-            ? [previewKey(s.file)]
+        entries.flatMap((e) =>
+          e.file && previewKind(e.file.mimeType) === "image"
+            ? [previewKey(e.file)]
             : [],
         ),
       ).catch(() => new Map<string, string>());
-      const tiles: PreviewTile[] = shown.map((s) =>
-        "folder" in s
-          ? { kind: "folder", id: s.folder.id, name: s.folder.name }
-          : "link" in s
+      const tiles: PreviewTile[] = [
+        ...folders.map((f): PreviewTile => ({
+          kind: "folder",
+          id: f.id,
+          name: f.name,
+        })),
+        ...entries.map((e): PreviewTile =>
+          e.link
             ? {
                 kind: "link",
-                id: s.link.id,
-                name: s.link.title,
-                linkKind: s.link.kind,
+                id: e.link.id,
+                name: e.link.title,
+                linkKind: e.link.kind,
               }
             : {
                 kind: "file",
-                id: s.file.id,
-                name: s.file.name,
-                mimeType: s.file.mimeType,
-                url: thumbs.get(previewKey(s.file)),
+                id: e.file.id,
+                name: e.file.name,
+                mimeType: e.file.mimeType,
+                url: thumbs.get(previewKey(e.file)),
               },
-      );
+        ),
+      ];
       return <FilesPreview tiles={tiles} />;
     }
     case "todos":

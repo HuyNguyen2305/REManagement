@@ -27,7 +27,7 @@ export function FilesPreview({ tiles }: { tiles: PreviewTile[] }) {
         <li
           key={t.id}
           title={t.name}
-          className="relative min-h-0 min-w-0 overflow-hidden border-r border-b [&:nth-child(3n)]:border-r-0 [&:nth-child(n+7)]:border-b-0"
+          className="relative min-h-0 min-w-0 overflow-hidden border-r border-b border-foreground/[0.07] [&:nth-child(3n)]:border-r-0 [&:nth-child(n+7)]:border-b-0"
         >
           {t.kind === "file" && t.url ? (
             <FileThumb url={t.url} name={t.name} mimeType={t.mimeType} />
