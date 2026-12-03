@@ -45,7 +45,9 @@ export default async function FilesPage({
 }) {
   const { id, toolId, folder } = await params;
   const query = await searchParams;
-  const sort = query.sort === "name" ? "name" : "newest";
+  // Oldest first is the default: the order things were added.
+  const sort =
+    query.sort === "name" || query.sort === "newest" ? query.sort : "oldest";
   const list = query.view === "list";
   const { project, tool } = await requireTool(id, toolId, "files");
   if ((folder?.length ?? 0) > 1) notFound();
@@ -62,7 +64,7 @@ export default async function FilesPage({
     view.files.length === 0 &&
     view.links.length === 0;
 
-  // Files and Google links share one order: newest first, or by name. Each entry is one or the other.
+  // Files and Google links share one order: oldest first (the order they were added), newest first, or by name. Each entry is one or the other.
   const entries = [
     ...view.files.map((file) => ({
       file,
@@ -77,7 +79,11 @@ export default async function FilesPage({
       at: link.createdAt.getTime(),
     })),
   ].sort((a, b) =>
-    sort === "name" ? a.name.localeCompare(b.name, "vi") : b.at - a.at,
+    sort === "name"
+      ? a.name.localeCompare(b.name, "vi")
+      : sort === "newest"
+        ? b.at - a.at
+        : a.at - b.at,
   );
   // One batch of signed links for the pictures; a failure just leaves the icons.
   const thumbs = await signPreviews(
@@ -92,7 +98,7 @@ export default async function FilesPage({
     const q = new URLSearchParams();
     const s = next.sort ?? sort;
     const v = next.view ?? (list ? "list" : "grid");
-    if (s === "name") q.set("sort", s);
+    if (s !== "oldest") q.set("sort", s);
     if (v === "list") q.set("view", v);
     return q.size ? `${to}?${q}` : to;
   };
@@ -110,7 +116,11 @@ export default async function FilesPage({
           <>
             <ArrowDownUp aria-hidden className="size-4" />
             <span className="text-sm font-medium">
-              {sort === "name" ? "Name" : "Newest"}
+              {sort === "name"
+                ? "Name"
+                : sort === "newest"
+                  ? "Newest"
+                  : "Oldest"}
             </span>
           </>
         }
@@ -119,6 +129,7 @@ export default async function FilesPage({
       >
         {(
           [
+            ["oldest", "Oldest first"],
             ["newest", "Newest first"],
             ["name", "Name A–Z"],
           ] as const

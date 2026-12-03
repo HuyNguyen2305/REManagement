@@ -2,9 +2,10 @@ import { Avatar } from "@/components/avatar";
 import { ChatDelete } from "@/components/chat/chat-delete";
 import type { ChatBlock } from "@/lib/chat";
 import { formatDay, formatTime } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-// A room's messages as Basecamp shows them: a small grey day separator, then per person a header (avatar, name, time)
-// and one beige bubble per message. The author (and an Admin) get a trash icon on hover.
+// A room's messages: a small grey day separator, then per person a header and one bubble per message. Other people's messages sit on
+// the left (avatar, name, time, grey bubbles); the viewer's own on the right (time only, blue bubbles). The author (and an Admin) get a trash icon on hover.
 export function ChatBubbles({
   projectId,
   blocks,
@@ -26,31 +27,75 @@ export function ChatBubbles({
             <hr className="flex-1" />
           </li>
         ) : (
-          <li key={b.key} className="flex items-start gap-3">
-            <Avatar name={b.authorName} className="mt-0.5" />
-            <div className="flex min-w-0 flex-col gap-1">
-              <p className="text-sm">
-                <span className="font-semibold">{b.authorName}</span>{" "}
-                <span className="text-muted-foreground">
-                  {formatTime(b.at)}
-                </span>
-              </p>
-              {b.lines.map((l) => (
-                <div key={l.id} className="group flex items-start gap-1">
-                  <p className="max-w-[min(40rem,100%)] rounded-xl bg-muted px-3 py-2 break-words whitespace-pre-wrap">
-                    {l.body}
-                  </p>
-                  {(viewer.role === "admin" || l.authorId === viewer.id) && (
-                    <span className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
-                      <ChatDelete projectId={projectId} messageId={l.id} />
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          </li>
+          <GroupRow key={b.key} b={b} projectId={projectId} viewer={viewer} />
         ),
       )}
     </ol>
+  );
+}
+
+function GroupRow({
+  b,
+  projectId,
+  viewer,
+}: {
+  b: Extract<ChatBlock, { type: "group" }>;
+  projectId: string;
+  viewer: { id: string; role: string };
+}) {
+  const mine = b.authorId === viewer.id;
+  return (
+    <li className={cn("flex items-start gap-2.5", mine && "flex-row-reverse")}>
+      <Avatar name={b.authorName} className="mt-1 size-8 text-[0.65rem]" />
+      <div
+        className={cn(
+          "flex min-w-0 max-w-[min(38rem,82%)] flex-col gap-1.5",
+          mine && "items-end",
+        )}
+      >
+        {b.lines.map((l, i) => (
+          <div
+            key={l.id}
+            className={cn(
+              "group flex items-start gap-1",
+              mine && "flex-row-reverse",
+            )}
+          >
+            <div
+              className={cn(
+                "min-w-0 rounded-xl px-3 py-2 leading-snug break-words whitespace-pre-wrap",
+                mine ? "bg-[oklch(0.91_0.05_245)]" : "bg-foreground/[0.055]",
+              )}
+            >
+              {i === 0 && (
+                <p className="mb-0.5 text-xs leading-none">
+                  {mine ? (
+                    <>
+                      <span className="text-muted-foreground tabular-nums">
+                        {formatTime(b.at)}
+                      </span>{" "}
+                      <span className="font-semibold">You</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-semibold">{b.authorName}</span>{" "}
+                      <span className="text-muted-foreground tabular-nums">
+                        {formatTime(b.at)}
+                      </span>
+                    </>
+                  )}
+                </p>
+              )}
+              {l.body}
+            </div>
+            {(viewer.role === "admin" || l.authorId === viewer.id) && (
+              <span className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
+                <ChatDelete projectId={projectId} messageId={l.id} />
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+    </li>
   );
 }
