@@ -3,8 +3,10 @@
 import { Pause, Pencil, Play, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { createContext, useContext, useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
+import { EmptyState } from "@/components/empty-state";
+import { ROW, ROW_LIST } from "@/components/row";
 import { DeleteItem } from "@/components/delete-item";
 import { Popover } from "@/components/popover";
 import { QuestionDialog } from "@/components/checkins/question-dialog";
@@ -26,158 +28,28 @@ import type { QuestionRow } from "@/server/checkins/queries";
 
 type Person = { id: string; name: string };
 
-// The questions of a Check-ins tool, each with how often it is asked and of whom, and a "…" menu (Edit, Pause or Resume, Delete).
-export function QuestionList({
+type Dialog = "new" | QuestionRow | null;
+const DialogContext = createContext<(d: Dialog) => void>(() => {});
+
+// Holds the New and Edit dialog, so the toolbar's button and a row's menu can both open it.
+export function QuestionsProvider({
   projectId,
   toolId,
   members,
-  questions,
   addOpen = false,
+  children,
 }: {
   projectId: string;
   toolId: string;
   members: Person[];
-  questions: QuestionRow[];
   addOpen?: boolean; // a project card's "Add a question" link opens the page with the dialog open
+  children: React.ReactNode;
 }) {
-  const router = useRouter();
-  const [dialog, setDialog] = useState<"new" | QuestionRow | null>(
-    addOpen ? "new" : null,
-  );
-  const [error, setError] = useState("");
-  const [, start] = useTransition();
-  const here = `/projects/${projectId}/checkins/${toolId}`;
+  const [dialog, setDialog] = useState<Dialog>(addOpen ? "new" : null);
   const editing = dialog && dialog !== "new" ? dialog : null;
-
   return (
-    <div className="mt-6 flex flex-col gap-4">
-      <div>
-        <button
-          type="button"
-          onClick={() => setDialog("new")}
-          className={TOOLBAR_NEW}
-        >
-          <Plus aria-hidden className="size-4" />
-          New question
-        </button>
-      </div>
-      {error && (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      {questions.some((q) => q.open) && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          You have {questions.filter((q) => q.open).length} check-in
-          {questions.filter((q) => q.open).length === 1 ? "" : "s"} to answer.
-        </p>
-      )}
-      {questions.length === 0 ? (
-        <div className="rounded-xl border border-dashed p-6 text-center">
-          <p className="font-medium">No questions yet</p>
-          <p className="mt-1 text-muted-foreground">
-            Ask your team a question on a schedule to stay in touch. For
-            example: &ldquo;What did you work on today?&rdquo; or &ldquo;What is
-            blocking you this week?&rdquo;
-          </p>
-        </div>
-      ) : (
-        <ul className="flex flex-col gap-3">
-          {questions.map((q) => (
-            <li
-              key={q.id}
-              className="flex items-start gap-3 rounded-xl border bg-card p-4"
-            >
-              <div className="min-w-0 flex-1">
-                <h2 className="text-lg font-semibold break-words">
-                  <Link
-                    href={`${here}/q/${q.id}`}
-                    className="rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    {q.text}
-                  </Link>
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {scheduleText(q)}
-                  {q.latest && !q.paused && (
-                    <span className="ml-2">
-                      {q.answered} of {q.asked.length} answered
-                    </span>
-                  )}
-                  {q.open && (
-                    <Link
-                      href={`${here}/q/${q.id}`}
-                      className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900"
-                    >
-                      Waiting for your answer
-                    </Link>
-                  )}
-                  {q.paused && (
-                    <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
-                      Paused
-                    </span>
-                  )}
-                </p>
-                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span className="text-muted-foreground">Asking</span>
-                  {q.asked.map((p) => (
-                    <span
-                      key={p.id}
-                      className="inline-flex items-center gap-1.5"
-                    >
-                      <Avatar name={p.name} className="size-5 text-[0.55rem]" />
-                      {p.name}
-                    </span>
-                  ))}
-                </p>
-              </div>
-              <Popover
-                label={`Menu for ${q.text}`}
-                trigger={<MenuDots />}
-                triggerClassName={MENU_TRIGGER}
-                panelClassName={MENU_PANEL}
-              >
-                <button
-                  type="button"
-                  data-close
-                  onClick={() => setDialog(q)}
-                  className={MENU_ITEM}
-                >
-                  <Pencil aria-hidden className="absolute left-3 size-4" />
-                  Edit…
-                </button>
-                <button
-                  type="button"
-                  data-close
-                  onClick={() =>
-                    start(async () => {
-                      setError(
-                        (await setQuestionPaused(projectId, q.id, !q.paused))
-                          .error ?? "",
-                      );
-                      router.refresh();
-                    })
-                  }
-                  className={MENU_ITEM}
-                >
-                  {q.paused ? (
-                    <Play aria-hidden className="absolute left-3 size-4" />
-                  ) : (
-                    <Pause aria-hidden className="absolute left-3 size-4" />
-                  )}
-                  {q.paused ? "Resume asking" : "Pause asking"}
-                </button>
-                <DeleteItem
-                  label="Delete question"
-                  question="Delete this question for good?"
-                  onDelete={deleteQuestion.bind(null, projectId, q.id)}
-                  goTo={here}
-                />
-              </Popover>
-            </li>
-          ))}
-        </ul>
-      )}
+    <DialogContext.Provider value={setDialog}>
+      {children}
       <QuestionDialog
         heading={editing ? "Edit question" : "New question"}
         action={
@@ -200,6 +72,166 @@ export function QuestionList({
         open={dialog !== null}
         onClose={() => setDialog(null)}
       />
-    </div>
+    </DialogContext.Provider>
+  );
+}
+
+export function NewQuestionButton() {
+  const open = useContext(DialogContext);
+  return (
+    <button type="button" onClick={() => open("new")} className={TOOLBAR_NEW}>
+      <Plus aria-hidden className="size-4" />
+      New question
+    </button>
+  );
+}
+
+const TAG = "rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap";
+
+// The questions of a Check-ins tool, one row each: the question and how often it is asked on the left; who is asked and how many answered
+// on the right; a "…" menu (Edit, Pause or Resume, Delete). The whole row opens the question's page.
+export function QuestionList({
+  projectId,
+  toolId,
+  questions,
+}: {
+  projectId: string;
+  toolId: string;
+  questions: QuestionRow[];
+}) {
+  const router = useRouter();
+  const open = useContext(DialogContext);
+  const [error, setError] = useState("");
+  const [, start] = useTransition();
+  const here = `/projects/${projectId}/checkins/${toolId}`;
+  const waiting = questions.filter((q) => q.open).length;
+
+  return (
+    <>
+      {error && (
+        <p role="alert" className="mb-3 text-sm text-destructive">
+          {error}
+        </p>
+      )}
+      {waiting > 0 && (
+        <p className="mb-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          You have {waiting} check-in{waiting === 1 ? "" : "s"} to answer.
+        </p>
+      )}
+      {questions.length === 0 ? (
+        <EmptyState
+          title="No questions yet"
+          text="Ask your team a question on a schedule to stay in touch. For example: “What did you work on today?” or “What is blocking you this week?”"
+        />
+      ) : (
+        <ul className={ROW_LIST}>
+          {questions.map((q) => (
+            <li key={q.id} className={`${ROW} relative`}>
+              <div className="flex items-center gap-4 py-4 max-sm:flex-wrap max-sm:gap-y-2">
+                <div className="min-w-0 flex-1 max-sm:basis-full">
+                  <h2 className="font-semibold break-words">
+                    <Link
+                      href={`${here}/q/${q.id}`}
+                      className="rounded-sm outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {q.text}
+                    </Link>
+                  </h2>
+                  <p className="mt-0.5 text-sm text-muted-foreground">
+                    {scheduleText(q)}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3 text-sm">
+                  {q.open && (
+                    <span className={`${TAG} bg-amber-100 text-amber-900`}>
+                      Waiting for your answer
+                    </span>
+                  )}
+                  {q.paused ? (
+                    <span className={`${TAG} bg-muted text-foreground`}>
+                      Paused
+                    </span>
+                  ) : (
+                    q.latest && (
+                      <span className="whitespace-nowrap text-muted-foreground">
+                        {q.answered} of {q.asked.length} answered
+                      </span>
+                    )
+                  )}
+                  <span
+                    role="img"
+                    aria-label={`Asking ${q.asked.map((p) => p.name).join(", ")}`}
+                    className="flex items-center"
+                  >
+                    {q.asked.slice(0, 4).map((p, i) => (
+                      <Avatar
+                        key={p.id}
+                        name={p.name}
+                        className={`size-7 text-[0.6rem] ring-2 ring-paper ${i > 0 ? "-ml-2" : ""}`}
+                      />
+                    ))}
+                    {q.asked.length > 4 && (
+                      <span className="ml-1.5 text-xs text-muted-foreground">
+                        +{q.asked.length - 4}
+                      </span>
+                    )}
+                  </span>
+                </div>
+                <div className="relative z-10">
+                  <Popover
+                    label={`Menu for ${q.text}`}
+                    trigger={<MenuDots />}
+                    triggerClassName={MENU_TRIGGER}
+                    panelClassName={MENU_PANEL}
+                  >
+                    <button
+                      type="button"
+                      data-close
+                      onClick={() => open(q)}
+                      className={MENU_ITEM}
+                    >
+                      <Pencil aria-hidden className="absolute left-3 size-4" />
+                      Edit…
+                    </button>
+                    <button
+                      type="button"
+                      data-close
+                      onClick={() =>
+                        start(async () => {
+                          setError(
+                            (
+                              await setQuestionPaused(
+                                projectId,
+                                q.id,
+                                !q.paused,
+                              )
+                            ).error ?? "",
+                          );
+                          router.refresh();
+                        })
+                      }
+                      className={MENU_ITEM}
+                    >
+                      {q.paused ? (
+                        <Play aria-hidden className="absolute left-3 size-4" />
+                      ) : (
+                        <Pause aria-hidden className="absolute left-3 size-4" />
+                      )}
+                      {q.paused ? "Resume asking" : "Pause asking"}
+                    </button>
+                    <DeleteItem
+                      label="Delete question"
+                      question="Delete this question for good?"
+                      onDelete={deleteQuestion.bind(null, projectId, q.id)}
+                      goTo={here}
+                    />
+                  </Popover>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
