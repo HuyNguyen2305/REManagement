@@ -7,7 +7,7 @@ export const addDays = (day: string, n: number) => iso(parse(day) + n * MS);
 // 0 = Sunday, like Basecamp's calendar.
 export const weekday = (day: string) => new Date(parse(day)).getUTCDay();
 export const weekStart = (day: string) => addDays(day, -weekday(day));
-const daysBetween = (a: string, b: string) => (parse(b) - parse(a)) / MS;
+export const daysBetween = (a: string, b: string) => (parse(b) - parse(a)) / MS;
 
 // The weeks shown from the week that holds `day`: rows of 7 days.
 export function weeksFrom(day: string, count = 6) {

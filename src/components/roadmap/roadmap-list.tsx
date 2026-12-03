@@ -17,7 +17,7 @@ import {
 } from "@/components/tool-menu";
 import { TOOLBAR_NEW } from "@/components/toolbar";
 import { EFFORTS, progress, STATUSES } from "@/lib/roadmap";
-import { formatDue } from "@/lib/format";
+import { formatDueYear } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
   createKeyResult,
@@ -43,11 +43,11 @@ type Dialog =
 
 const dates = (a: string | null, b: string | null) =>
   a && b
-    ? `${formatDue(a)} – ${formatDue(b)}`
+    ? `${formatDueYear(a)} – ${formatDueYear(b)}`
     : a
-      ? `From ${formatDue(a)}`
+      ? `From ${formatDueYear(a)}`
       : b
-        ? `Until ${formatDue(b)}`
+        ? `Until ${formatDueYear(b)}`
         : null;
 
 // The Objectives tab: each objective with its progress and key results; every row has a "…" menu and the status is a dropdown.
@@ -178,6 +178,7 @@ export function RoadmapList({
             return (
               <li
                 key={o.id}
+                id={`o-${o.id}`}
                 data-name={`${o.title} ${o.keyResults.map((k) => k.title).join(" ")}`}
                 className="rounded-xl border bg-card p-4"
               >
@@ -247,6 +248,7 @@ export function RoadmapList({
                   {o.keyResults.map((k) => (
                     <li
                       key={k.id}
+                      id={`k-${k.id}`}
                       className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
                     >
                       <span
