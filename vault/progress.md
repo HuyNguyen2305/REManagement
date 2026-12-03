@@ -814,3 +814,7 @@ Owner's list (2026-12-03): drag home cards (1), same smooth menus everywhere (2)
 - Gantt (item 6): the unusable scrollbar was my step 6 change: the chart was sized from the border box, 2px too wide. It is now sized from the room inside the borders (`offsetWidth - 2 * clientLeft`); Month and Quarter zoom show no scrollbar, Week keeps the real one.
 - External links (item 8): Google Meet, YouTube and GameVui.vn added (after Slides, before External Service). Hosts are exact: `meet.google.com`; `youtube.com`, `www.`, `m.` and `youtu.be`; `gamevui.vn` and `www.`. The GameVui logo is `public/logos/gamevui.jpg` (from `assets/logo/`); Meet and YouTube are drawn small. Test added. No migration (the service is plain text).
 - Checked in Chrome: Objectives view, Timeline hover card, home Roadmap legend, the link picker, scrollbar at the three zooms. Not checked: phone width of the new badges, adding a real link of each new kind. Steps since last review: 3 of 3, so Review 18 (steps 6, A and B) is next.
+
+## Review 18 fixes (2026-12-03, branch `claude/work`)
+
+Review of steps 6, A and B (business logic and features included). Fixed: `Collapse` stayed clipped after the first fold with reduced motion (no transition end to unclip it), which cut off the status picker and "..." menu in key results; the unused `chip` class on every status; a stale comment in the Timeline. Link hosts, Popover close paths, status picker save and the to-dos fold were checked and fine. Review counter back to 0 of 3.
