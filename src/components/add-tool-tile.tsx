@@ -48,7 +48,7 @@ export function AddToolTile({
         aria-label="Add a tool"
         aria-expanded={false}
         onClick={() => setOpen(true)}
-        className="flex size-12 items-center justify-center rounded-lg border border-dashed border-foreground/50 text-foreground/70 outline-none transition-[background-color,scale] duration-150 ease-out hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95 motion-reduce:transition-none"
+        className="flex size-12 items-center justify-center rounded-lg border border-dashed border-foreground/50 text-foreground/70 outline-none transition-[background-color,scale] duration-150 ease-out hover:border-foreground hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-95 motion-reduce:transition-none"
       >
         <Plus aria-hidden className="size-6" />
       </button>

@@ -4,7 +4,10 @@ import { columnColor } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 import type { BoardColumn } from "@/server/cards/queries";
 
-// The Card Table card on the project home: each column as a row with its colour, name and card count (a square card is too narrow for columns side by side).
+const MAX_COLUMNS = 6;
+const MAX_MINI = 3;
+
+// The Card Table card on the project home: each column as a tall strip (colour on top, count, name written downward, a few mini cards), like Basecamp's.
 export function CardsPreview({ columns }: { columns: BoardColumn[] }) {
   if (columns.every((c) => c.cards.length === 0))
     return (
@@ -15,21 +18,36 @@ export function CardsPreview({ columns }: { columns: BoardColumn[] }) {
       />
     );
   return (
-    <ul className={cn(PREVIEW_CARD, "flex flex-col gap-1.5 p-2.5")}>
-      {columns.map((c) => {
+    <ul className={cn(PREVIEW_CARD, "flex gap-1.5 p-2.5")}>
+      {columns.slice(0, MAX_COLUMNS).map((c) => {
         const look = columnColor(c.color);
         return (
           <li
             key={c.id}
+            title={`${c.name}: ${c.cards.length}`}
             className={cn(
-              "flex min-h-0 flex-1 items-center justify-between gap-2 rounded-md border border-l-4 px-2 text-xs",
-              look.left,
+              "flex min-w-0 flex-1 flex-col items-center overflow-hidden rounded-md",
               look.tint,
             )}
           >
-            <span className="min-w-0 truncate font-medium">{c.name}</span>
-            <span className="shrink-0 text-muted-foreground">
+            <span
+              aria-hidden
+              className={cn("h-1 w-full shrink-0", look.swatch)}
+            />
+            <span className="mt-2 text-xs text-muted-foreground tabular-nums">
               {c.cards.length}
+            </span>
+            <span className="mt-2 min-h-0 flex-1 overflow-hidden text-xs font-medium [writing-mode:vertical-rl]">
+              {c.name}
+            </span>
+            <span className="mt-2 flex w-full flex-col gap-1 px-1 pb-1.5">
+              {c.cards.slice(0, MAX_MINI).map((card) => (
+                <span
+                  key={card.id}
+                  aria-hidden
+                  className="h-3.5 rounded-[3px] border border-foreground/10 bg-card"
+                />
+              ))}
             </span>
           </li>
         );
