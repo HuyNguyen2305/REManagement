@@ -739,3 +739,11 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 - Gaps 16px sideways, 20px down; title rows 30px, 6px under; + tile cell `pt-9`; + tile border darkens on hover.
 - Card Table card: vertical strips (colour bar on top, count, name written downward, up to 3 mini cards), up to 6 columns.
 - Checked in Chrome at desktop width. Not checked: phone width, the + tile opened, an empty Card Table. Steps since last review: 1 of 3.
+
+## Tool-card redesign, step 5a: Card Table (2026-12-03, branch `claude/redesign-step-5a`, off step-4)
+
+- Checked against Basecamp's Card Table: Triage is a full-width band on top with "Not now" as a strip at its right; the columns share the row equally; "Done" is a full-height strip at the far right; + after the last column.
+- Board: grid (`1fr` + 3rem rail), columns `flex-1`, wide panel via `ToolPage wide`. Column and rail tops are a colour bar (`bar` in `COLUMN_COLORS`) instead of an accent border (hook findings in `board.tsx` gone). Rails read flat on a phone.
+- Home card: Triage band (name, count, up to 3 mini cards) over the column strips.
+- Skipped: "Watching" avatars (no such data). The card and column pages still use `look.top` (step 5b).
+- Checked in Chrome at desktop width. Not checked: phone width, a board with many columns. Steps since last review: 2 of 3.

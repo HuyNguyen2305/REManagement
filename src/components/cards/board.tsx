@@ -52,9 +52,8 @@ export function Board({
   const [, start] = useTransition();
 
   const triage = columns.filter((c) => c.kind === "triage");
-  const rails = columns.filter(
-    (c) => c.kind === "not_now" || c.kind === "done",
-  );
+  const notNow = columns.find((c) => c.kind === "not_now");
+  const done = columns.find((c) => c.kind === "done");
   const added = columns.filter((c) => c.kind === "column");
   const pick = columns.map((c) => ({ id: c.id, name: c.name }));
   const boardHref = `/projects/${projectId}/cards/${toolId}`;
@@ -102,21 +101,21 @@ export function Board({
           dropCard(c.id, c.cards.length);
         }}
         className={cn(
-          "w-12 shrink-0 self-stretch rounded-lg border border-t-4",
-          look.top,
+          "overflow-hidden rounded-lg border",
           look.tint,
           over === `end:${c.id}` && "ring-2 ring-primary/40",
         )}
       >
+        <span aria-hidden className={cn("block h-1", look.bar)} />
         <Link
           href={`${boardHref}/col/${c.id}`}
           aria-label={`${c.name}, ${c.cards.length} cards`}
-          className="flex h-full min-h-48 flex-col items-center gap-3 rounded-lg px-1 py-3 text-sm font-semibold outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex h-full min-h-24 flex-col items-center gap-3 px-1 py-3 text-sm font-semibold outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-0 max-sm:flex-row max-sm:justify-center"
         >
           <span className="font-normal text-muted-foreground">
             {c.cards.length}
           </span>
-          <span className="[writing-mode:vertical-rl]">{c.name}</span>
+          <span className="sm:[writing-mode:vertical-rl]">{c.name}</span>
         </Link>
       </section>
     );
@@ -153,19 +152,19 @@ export function Board({
           else if (drag?.type === "card") dropCard(c.id, c.cards.length);
         }}
         className={cn(
-          "group/col flex flex-col gap-2 rounded-lg border border-t-4 p-2",
-          look.top,
+          "group/col flex flex-col gap-2 overflow-hidden rounded-lg border pb-2",
           look.tint,
-          row ? "w-full" : "w-72 shrink-0 max-sm:w-[85vw]",
+          row ? "w-full" : "min-w-64 flex-1 basis-0 max-sm:min-w-[85vw]",
           drag?.id === c.id && "opacity-50",
           over?.startsWith(`${key}:before`) &&
             "outline-2 outline-primary -outline-offset-2",
           over === `end:${c.id}` && "ring-2 ring-primary/40",
         )}
       >
+        <span aria-hidden className={cn("block h-1 shrink-0", look.bar)} />
         <header
           className={cn(
-            "flex items-center justify-between gap-2 px-1",
+            "flex items-center justify-between gap-2 px-3",
             draggable && "cursor-grab active:cursor-grabbing",
           )}
         >
@@ -184,7 +183,7 @@ export function Board({
         </header>
         <ul
           className={cn(
-            "flex gap-2",
+            "flex gap-2 px-2",
             row ? "flex-row flex-wrap" : "min-h-16 flex-col",
           )}
         >
@@ -313,7 +312,7 @@ export function Board({
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -329,13 +328,17 @@ export function Board({
         </Button>
         <FilterBox target="board-cards" label="Filter cards" />
       </div>
-      <div id="board-cards" className="flex flex-col gap-4">
+      <div
+        id="board-cards"
+        className="grid grid-cols-[minmax(0,1fr)_3rem] gap-x-3 gap-y-4 max-sm:grid-cols-1"
+      >
         {triage.map((c) => renderColumn(c, true))}
+        {notNow && renderRail(notNow)}
         <div className="-mx-1 flex min-h-[26rem] items-start gap-3 overflow-x-auto px-1 pb-3">
           {added.map((c) => renderColumn(c, false))}
           <AddColumnDialog projectId={projectId} toolId={toolId} />
-          {rails.map((c) => renderRail(c))}
         </div>
+        {done && renderRail(done)}
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">
