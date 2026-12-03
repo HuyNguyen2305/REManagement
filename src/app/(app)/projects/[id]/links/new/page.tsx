@@ -25,7 +25,7 @@ export default async function NewLinkPage({
         <h1 className="display-title mt-8 text-2xl sm:text-3xl">
           Add an external link to another service
         </h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
+        <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
           If you use other products besides REManagement to work together, you
           can link to them from this project. The links show below the tools.
         </p>

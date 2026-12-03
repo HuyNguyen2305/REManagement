@@ -31,7 +31,7 @@ export default async function CustomizeToolsPage({
         <h1 className="display-title mt-8 text-2xl sm:text-3xl">
           Customize this project
         </h1>
-        <p className="mt-2 text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Rename a tool, switch it off to hide it (its content is kept), or add
           another one. Admins can also delete a tool for good. Two Files tools
           can be called Drawings and Contracts.

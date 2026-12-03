@@ -56,7 +56,7 @@ export default async function FilePage({
           </h1>
           <TrashButton action={trash} name={file.name} />
         </div>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Posted by {file.uploaderName} on {formatDay(file.createdAt)} ·{" "}
           {formatSize(file.size)}
         </p>

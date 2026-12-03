@@ -134,7 +134,7 @@ export default async function SchedulePage({
             </Link>
           </div>
           <div className="overflow-x-auto">
-            <div className="grid min-w-[44rem] grid-cols-7 border-t border-l">
+            <div className="grid grid-cols-7 sm:min-w-[44rem] border-t border-l">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
                 <div
                   key={d}
@@ -150,24 +150,34 @@ export default async function SchedulePage({
                   <div
                     key={day}
                     className={cn(
-                      "min-h-28 border-r border-b",
+                      "min-h-16 border-r border-b sm:min-h-28",
                       dim && "bg-muted/40",
                       day === today && "bg-amber-100/70",
                     )}
                   >
                     <p
                       className={cn(
-                        "px-1.5 py-0.5 text-right text-xs",
+                        "px-1 py-0.5 text-right text-xs sm:px-1.5",
                         first && "bg-[#b79a7a] font-semibold text-white",
                       )}
                     >
-                      {day === today
-                        ? `Today, ${monthName(day)} ${dayOfMonth(day)}`
-                        : first
-                          ? `${monthName(day)} 1, ${day.slice(0, 4)}`
-                          : dayOfMonth(day)}
+                      {day === today ? (
+                        <>
+                          <span className="max-sm:hidden">Today, </span>
+                          {monthName(day)} {dayOfMonth(day)}
+                        </>
+                      ) : first ? (
+                        <>
+                          {monthName(day)} 1
+                          <span className="max-sm:hidden">
+                            , {day.slice(0, 4)}
+                          </span>
+                        </>
+                      ) : (
+                        dayOfMonth(day)
+                      )}
                     </p>
-                    <ul className="flex flex-col gap-0.5 p-1">
+                    <ul className="flex flex-col gap-0.5 p-1 max-sm:flex-row max-sm:flex-wrap">
                       {list
                         .filter((e) => coversDay(e, day))
                         .map((e) => (
@@ -175,7 +185,7 @@ export default async function SchedulePage({
                             <Link
                               href={`${base}/${e.id}`}
                               title={e.title}
-                              className="flex flex-col rounded bg-primary/10 px-1.5 py-1 text-xs outline-none hover:bg-primary/20 focus-visible:ring-3 focus-visible:ring-ring/50"
+                              className="flex flex-col rounded bg-primary/10 px-1.5 py-1 text-xs outline-none hover:bg-primary/20 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:size-2.5 max-sm:rounded-full max-sm:bg-primary max-sm:p-0 max-sm:[&>*]:hidden"
                             >
                               {e.startTime && e.startOn === day && (
                                 <span className="text-muted-foreground">

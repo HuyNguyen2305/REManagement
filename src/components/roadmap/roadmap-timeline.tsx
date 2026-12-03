@@ -28,6 +28,7 @@ import { cn } from "@/lib/utils";
 import type { KeyResultRow, ObjectiveRow } from "@/server/roadmap/queries";
 
 const LABEL_PX = 300; // the pinned name column
+const LABEL_PX_PHONE = 136; // narrower under 600px, so the chart keeps room
 const CHAR_PX = 7.4; // a character of the 12px mono face, for deciding where a bar's name goes
 
 type Row = {
@@ -54,6 +55,7 @@ export function RoadmapTimeline({
   const r = useRoadmap();
   const scroller = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(0); // the room the chart column has in the panel
+  const [labelPx, setLabelPx] = useState(LABEL_PX);
   const [guide, setGuide] = useState<{ x: number; day: string } | null>(null);
   const [hover, setHover] = useState<{ row: Row; x: number; y: number } | null>(
     null,
@@ -97,7 +99,12 @@ export function RoadmapTimeline({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    const measure = () => setAvail(Math.max(0, el.clientWidth - LABEL_PX));
+    // offsetWidth, not clientWidth: a scrollbar appearing must not change the answer, or the chart resizes forever.
+    const measure = () => {
+      const names = el.offsetWidth < 600 ? LABEL_PX_PHONE : LABEL_PX;
+      setLabelPx(names);
+      setAvail(Math.max(0, el.offsetWidth - names));
+    };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -137,12 +144,12 @@ export function RoadmapTimeline({
       >
         <div
           className="relative"
-          style={{ width: LABEL_PX + width, minWidth: "100%" }}
+          style={{ width: labelPx + width, minWidth: "100%" }}
           onPointerMove={(e) => {
             const x =
               e.clientX -
               e.currentTarget.getBoundingClientRect().left -
-              LABEL_PX;
+              labelPx;
             setGuide(
               e.pointerType === "mouse" && x >= 0 && x < width
                 ? { x, day: addDays(range.from, Math.floor(x / px)) }
@@ -155,7 +162,7 @@ export function RoadmapTimeline({
           <div
             aria-hidden
             className="pointer-events-none absolute inset-y-0 right-0 z-[1]"
-            style={{ left: LABEL_PX }}
+            style={{ left: labelPx }}
           >
             {weekDays.map((d) => (
               <span
@@ -193,7 +200,7 @@ export function RoadmapTimeline({
           <div className="flex h-[52px] border-b">
             <div
               className="sticky left-0 z-10 flex shrink-0 items-center border-r bg-card px-3.5 text-xs text-muted-foreground"
-              style={{ width: LABEL_PX }}
+              style={{ width: labelPx }}
             >
               {objectives.length} objective{objectives.length === 1 ? "" : "s"}{" "}
               · {objectives.reduce((n, o) => n + o.keyResults.length, 0)} key
@@ -254,7 +261,7 @@ export function RoadmapTimeline({
                         ? "bg-card pl-9 group-hover/r:bg-[color-mix(in_oklch,var(--card),var(--foreground)_6%)]"
                         : "bg-[color-mix(in_oklch,var(--card),var(--foreground)_3.5%)] font-semibold group-hover/r:bg-[color-mix(in_oklch,var(--card),var(--foreground)_8%)]",
                     )}
-                    style={{ width: LABEL_PX }}
+                    style={{ width: labelPx }}
                   >
                     <StatusIcon status={x.status} />
                     <span className="truncate">{x.title}</span>
@@ -345,7 +352,7 @@ export function RoadmapTimeline({
             <>
               <div
                 className="sticky left-0 z-10 flex h-8 items-center border-y bg-muted px-3.5 text-xs font-semibold text-muted-foreground"
-                style={{ width: "min(100%, " + (LABEL_PX + width) + "px)" }}
+                style={{ width: "min(100%, " + (labelPx + width) + "px)" }}
               >
                 Not scheduled · {unscheduled.length}
               </div>
@@ -363,7 +370,7 @@ export function RoadmapTimeline({
                         "sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r bg-card px-3.5 text-left text-[0.8rem] outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
                         x.child ? "pl-9" : "font-semibold",
                       )}
-                      style={{ width: LABEL_PX }}
+                      style={{ width: labelPx }}
                     >
                       <StatusIcon status={x.status} />
                       <span className="truncate">{x.title}</span>

@@ -788,3 +788,11 @@ Review 17 covered steps 4, 5a and 5b (cards drag, Card Table page and home card,
 
 Checks: lint, format, typecheck, unit tests, knip, build. Not checked: `test:db` (no server change), phone width, touch. Steps since last review: 0 of 3.
 Branches: only `main` and `backup/main-before-rewrite`, plus `claude/work` while a PR is open; the owner merges it.
+
+## Tool-card redesign, step 6: phone width and consistency (2026-12-03, branch `claude/work`, off main)
+
+- Looked at every tool page at 390px. Fine as they were: project home, Files, To-dos, Message board, Chat, Check-ins, Roadmap Objectives, Card Table (columns scroll sideways, Done below).
+- Roadmap Timeline: the pinned names column is 136px under 600px wide (300px above), so the chart has room. The width is read with `offsetWidth`: with `clientWidth` a scrollbar appearing and disappearing made the chart resize forever.
+- Calendar grid: no 44rem minimum on phones; seven columns fit, events are small dots, "Today" and the month-start label are short. Desktop unchanged.
+- Consistency: the line under a page title is the same everywhere (`mt-2 text-sm text-muted-foreground`) on Trash, Tools, New link, Categories, File and Link pages. Titles and back links were already the same.
+- Checked in Chrome (390px frames): Calendar, Timeline, Trash. Not checked: a real phone or touch, the other changed pages at 390px. Steps since last review: 1 of 3.

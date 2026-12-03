@@ -25,7 +25,7 @@ export default async function CategoriesPage({
         <h1 className="display-title mt-8 text-2xl sm:text-3xl">
           Edit categories
         </h1>
-        <p className="mt-2 text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Deleting a category keeps its messages; they just lose the label.
         </p>
         <ul className="mt-6 border-t">
