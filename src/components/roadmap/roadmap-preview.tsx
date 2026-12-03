@@ -15,7 +15,7 @@ import type { ObjectiveRow } from "@/server/roadmap/queries";
 
 const ROWS = 5;
 // Two cards wide on a screen with room (the project page gives this card two columns); square-ish stacked on a phone.
-export const ROADMAP_CARD =
+const ROADMAP_CARD =
   "sm:aspect-[2.075/1] max-sm:aspect-auto max-sm:min-h-[22rem]";
 
 // The Roadmap card on the project home: a small read-only timeline of the first rows (objectives, then their key
