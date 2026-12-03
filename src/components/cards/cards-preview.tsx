@@ -5,9 +5,8 @@ import { cn } from "@/lib/utils";
 import type { BoardColumn } from "@/server/cards/queries";
 
 const MAX_COLUMNS = 6;
-const MAX_MINI = 3;
 
-// The Card Table card on the project home, like Basecamp's: the Triage band across the top, each column a tall strip under it.
+// The Card Table card on the project home, like Basecamp's: the Triage band across the top, each column a tall strip with its count under it.
 export function CardsPreview({ columns }: { columns: BoardColumn[] }) {
   if (columns.every((c) => c.cards.length === 0))
     return (
@@ -31,16 +30,6 @@ export function CardsPreview({ columns }: { columns: BoardColumn[] }) {
               ({triage.cards.length})
             </span>
           </p>
-          {triage.cards.length > 0 && (
-            <div aria-hidden className="mt-1.5 flex gap-1">
-              {triage.cards.slice(0, MAX_MINI).map((card) => (
-                <span
-                  key={card.id}
-                  className="h-5 max-w-1/3 flex-1 rounded-[3px] border border-foreground/10 bg-card"
-                />
-              ))}
-            </div>
-          )}
         </div>
       )}
       <ul className="flex min-h-0 flex-1 gap-1.5">
@@ -62,17 +51,8 @@ export function CardsPreview({ columns }: { columns: BoardColumn[] }) {
               <span className="mt-2 text-xs text-muted-foreground tabular-nums">
                 {c.cards.length}
               </span>
-              <span className="mt-2 min-h-0 flex-1 overflow-hidden text-xs font-medium [writing-mode:vertical-rl]">
+              <span className="mt-2 min-h-0 flex-1 overflow-hidden pb-2 text-xs font-medium [writing-mode:vertical-rl]">
                 {c.name}
-              </span>
-              <span className="mt-2 flex w-full flex-col gap-1 px-1 pb-1.5">
-                {c.cards.slice(0, MAX_MINI).map((card) => (
-                  <span
-                    key={card.id}
-                    aria-hidden
-                    className="h-3.5 rounded-[3px] border border-foreground/10 bg-card"
-                  />
-                ))}
               </span>
             </li>
           );
