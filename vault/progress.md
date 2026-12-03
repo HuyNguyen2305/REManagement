@@ -661,3 +661,12 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 - Checked in Chrome on a production build, by reading the page: the question list links to the question page; a question that is not due shows no answer form and "No answers yet". **Not checked in the browser: posting an answer, the banner and tag, the card line.** To see them a question must already be due, and a brand-new question only becomes due after its next scheduled time; the database test covers the whole flow. (A direct SQL row for a due test question was refused by the auto-mode safety check and not worked around; the owner can add one by hand or wait for the Friday 4:30pm question.)
 - Left out (Later): emails and notifications (step 21), rich-text answers, replies, editing or deleting an answer, a feed of answers on the front page.
 - Steps since last review: 4 of 3 (owner's decision). Review 14 next.
+
+## Review 14 and its fixes (2026-12-03, branch `claude/review-14-fixes`, off `claude/check-ins-answers`)
+
+- Review 14 covered the Roadmap front-page card, Roadmap Links, Check-ins steps 1 and 2. No must-fix. Fixed all findings:
+  1. Deactivated people are no longer counted or waited on in "n of m answered" and "Still waiting on" (their old answers stay).
+  2. Resuming a paused question no longer reopens missed askings: migration 0030 adds `checkin_questions.resumed_at` (applied with the owner's OK); `latestAsking` starts from `resumedAt ?? createdAt`.
+  3. Tests for the every-other-week anchor reset on a frequency change, replacing the people asked, deactivated askees, pause then resume.
+  4. `ROADMAP_CARD` no longer exported (knip).
+- 129 unit tests, 58 database tests. Steps since last review: 0.

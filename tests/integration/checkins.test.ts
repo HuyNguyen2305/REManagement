@@ -168,6 +168,22 @@ d(
     });
     expect(edited.asked).toHaveLength(2);
 
+    // a new "how often" restarts the every-other-week anchor at today; the people asked are replaced
+    expect(
+      await c.updateQuestion(
+        projectId,
+        first.id,
+        {},
+        ask({ frequency: "biweekly", weekday: "5" }, [ids.an]),
+      ),
+    ).toEqual({ ok: true });
+    const [row] = await db
+      .select()
+      .from(s.checkinQuestions)
+      .where(eq(s.checkinQuestions.id, first.id));
+    expect(row.startOn).toBe((await import("@/lib/format")).todayDay());
+    expect((await q.listQuestions(toolId, ids.an))[0].asked).toHaveLength(1);
+
     expect(
       await c.setQuestionPaused(otherProjectId, first.id, true),
     ).toHaveProperty("error");
@@ -305,6 +321,30 @@ d(
       answered: 2,
       open: false,
     });
+    // a deactivated person is no longer counted or waited on
+    await db
+      .update(s.users)
+      .set({ deactivatedAt: new Date() })
+      .where(eq(s.users.id, ids.binh));
+    list = await q.listQuestions(tool.id, ids.an);
+    expect(list.find((x) => x.id === both)).toMatchObject({ answered: 1 });
+    expect(list.find((x) => x.id === both)?.asked).toHaveLength(1);
+    await db
+      .update(s.users)
+      .set({ deactivatedAt: null })
+      .where(eq(s.users.id, ids.binh));
+
+    // pause then resume: the missed askings do not come back, only the next one counts
+    const gap = await make("Nghỉ rồi tiếp", {}, [ids.an]);
+    await c.setQuestionPaused(projectId, gap, true);
+    await c.setQuestionPaused(projectId, gap, false);
+    expect(
+      (await q.listQuestions(tool.id, ids.an)).find((x) => x.id === gap),
+    ).toMatchObject({ latest: null, open: false });
+    expect(await c.answerQuestion(projectId, gap, {}, say("x"))).toEqual({
+      error: "There is nothing to answer right now.",
+    });
+
     const page = await q.getQuestion(projectId, both, ids.binh);
     expect(page?.days).toHaveLength(1);
     expect(page?.days[0].day).toBe(today);

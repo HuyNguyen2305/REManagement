@@ -734,6 +734,7 @@ export const checkinQuestions = pgTable(
     atTime: text("at_time").notNull(),
     startOn: date("start_on", { mode: "string" }).notNull(),
     pausedAt: timestamp("paused_at", { withTimezone: true }),
+    resumedAt: timestamp("resumed_at", { withTimezone: true }), // asking restarts from here, not from before the pause
     createdById: uuid("created_by_id")
       .notNull()
       .references(() => users.id),

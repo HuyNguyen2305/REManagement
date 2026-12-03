@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
   checkinAnswers,
@@ -28,7 +28,7 @@ export type QuestionRow = {
 
 type Row = typeof checkinQuestions.$inferSelect;
 const askingOf = (q: Row) =>
-  latestAsking(q, zoneParts(new Date()), zoneParts(q.createdAt));
+  latestAsking(q, zoneParts(new Date()), zoneParts(q.resumedAt ?? q.createdAt));
 
 // A Check-ins tool's questions, oldest first, with who is asked, the latest asking and who answered it.
 // Call only after requireMember.
@@ -52,7 +52,12 @@ export async function listQuestions(
       })
       .from(checkinAskees)
       .innerJoin(users, eq(users.id, checkinAskees.userId))
-      .where(inArray(checkinAskees.questionId, ids))
+      .where(
+        and(
+          inArray(checkinAskees.questionId, ids),
+          isNull(users.deactivatedAt),
+        ),
+      )
       .orderBy(asc(users.name)),
     // Only the recent askings matter here (the latest one is at most a month and a half back).
     db
@@ -129,7 +134,9 @@ export async function getQuestion(
       .select({ id: users.id, name: users.name })
       .from(checkinAskees)
       .innerJoin(users, eq(users.id, checkinAskees.userId))
-      .where(eq(checkinAskees.questionId, q.id))
+      .where(
+        and(eq(checkinAskees.questionId, q.id), isNull(users.deactivatedAt)),
+      )
       .orderBy(asc(users.name)),
     db
       .select({

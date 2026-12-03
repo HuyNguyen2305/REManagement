@@ -126,7 +126,11 @@ export async function setQuestionPaused(
   if (!isUuid(questionId)) return { error: GONE };
   const rows = await db
     .update(checkinQuestions)
-    .set({ pausedAt: paused ? new Date() : null })
+    .set(
+      paused
+        ? { pausedAt: new Date() }
+        : { pausedAt: null, resumedAt: new Date() },
+    )
     .where(
       and(
         eq(checkinQuestions.id, questionId),
@@ -209,7 +213,11 @@ export async function answerQuestion(
     if (!asked) return "This question wasn't asked of you.";
     const day = q.pausedAt
       ? null
-      : latestAsking(q, zoneParts(new Date()), zoneParts(q.createdAt));
+      : latestAsking(
+          q,
+          zoneParts(new Date()),
+          zoneParts(q.resumedAt ?? q.createdAt),
+        );
     if (!day) return "There is nothing to answer right now.";
     const [row] = await tx
       .insert(checkinAnswers)

@@ -158,3 +158,17 @@ test("the latest asking is the last scheduled time that has already passed and c
     "2026-12-04",
   ); // a missed asking stays the latest until the next
 });
+
+test("a resumed question asks again only from the resume time", () => {
+  const q = sched({});
+  // resumed on Friday 2026-12-04 at 10:00, after Friday's 9:00
+  expect(
+    latestAsking(q, at("2026-12-04", "12:00"), at("2026-12-04", "10:00")),
+  ).toBeNull();
+  expect(
+    latestAsking(q, at("2026-12-07", "09:00"), at("2026-12-04", "10:00")),
+  ).toBe("2026-12-07");
+  expect(
+    latestAsking(q, at("2026-12-05", "12:00"), at("2026-12-04", "10:00")),
+  ).toBeNull(); // Saturday: not an asking day
+});
