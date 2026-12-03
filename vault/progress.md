@@ -719,3 +719,11 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 - Code: `chartPx`, `placeLabel`, `mondays`, `ZOOMS` in `lib/roadmap-timeline.ts` (`PX_PER_DAY` removed), `TimelineControls` in `roadmap-context.tsx`. Page toolbar carries the switch, New objective and the zoom.
 - Checked in Chrome (production build): fit-to-width, Week and Quarter zoom, hover card, Edit dialog. Not checked: phone width; bars cannot be dragged (a `shortcut:` comment says so).
 - 140 unit tests, lint, build pass. Steps since last review: 2 of 3.
+
+## Tool-card redesign, step 3c: Roadmap home card (2026-12-03, branch `claude/redesign-step-3c`, off 3b)
+
+- The card (still two columns wide) has the same soft status bars as the Timeline with a darker progress part, a status icon on each row name, a wider name column (8rem), short month labels (tiny months hidden), a today line with a dot, and "+N more" past five rows.
+- The donut is bigger and thinner with the overall percent complete in the middle (`overallShare`: average of the objectives' progress), a legend of only the statuses in use (icon, name, count), and "N objectives · M key results" under it. The legend's zero rows are gone.
+- Removed the now-unused `dot` and `stroke` class fields of `STATUSES`.
+- Checked in Chrome on the project home (data present). Not checked: empty card, phone width.
+- 141 unit tests, 59 database tests, lint, format, build pass. Steps since last review: 3 of 3, so Review 16 (3a to 3c) is next.
