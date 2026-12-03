@@ -39,7 +39,7 @@ export function MessageToolbar({
   const current = categories.find((c) => c.id === categoryId);
 
   return (
-    <div className="mt-6 flex flex-wrap items-center gap-2">
+    <>
       <Link href={`${base}/new`} className={TOOLBAR_NEW}>
         <Plus aria-hidden className="size-4" />
         New message
@@ -108,6 +108,6 @@ export function MessageToolbar({
         ))}
       </Popover>
       <FilterBox target={target} label="Filter messages" />
-    </div>
+    </>
   );
 }

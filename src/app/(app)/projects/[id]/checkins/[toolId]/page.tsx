@@ -1,9 +1,10 @@
-import { BackLink } from "@/components/back-link";
 import { ClearAddParam } from "@/components/clear-add-param";
-import { QuestionList } from "@/components/checkins/question-list";
-import { RenameName } from "@/components/files/rename-name";
-import { ToolPageMenu } from "@/components/tool-page-menu";
-import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
+import {
+  NewQuestionButton,
+  QuestionList,
+  QuestionsProvider,
+} from "@/components/checkins/question-list";
+import { ToolPage } from "@/components/tool-page";
 import { requireTool } from "@/server/access";
 import { listQuestions } from "@/server/checkins/queries";
 import { listMembers } from "@/server/projects/queries";
@@ -25,29 +26,20 @@ export default async function CheckinsPage({
   ]);
 
   return (
-    <PageFrame>
-      <Workspace>
-        <PanelBar>
-          <BackLink href={`/projects/${project.id}`} label={project.name} />
-          <ToolPageMenu projectId={project.id} tool={tool} />
-        </PanelBar>
-        <h1 className="display-title mt-8 min-w-0 text-2xl break-words sm:text-3xl">
-          <RenameName
-            kind="tool"
-            projectId={project.id}
-            id={tool.id}
-            name={tool.name}
-          />
-        </h1>
+    <QuestionsProvider
+      projectId={project.id}
+      toolId={tool.id}
+      members={members}
+      addOpen={add === "1"}
+    >
+      <ToolPage project={project} tool={tool} toolbar={<NewQuestionButton />}>
         {add === "1" && <ClearAddParam />}
         <QuestionList
           projectId={project.id}
           toolId={tool.id}
-          members={members}
           questions={questions}
-          addOpen={add === "1"}
         />
-      </Workspace>
-    </PageFrame>
+      </ToolPage>
+    </QuestionsProvider>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
+import { ROW, ROW_LINK } from "@/components/row";
 import { formatShortDate } from "@/lib/format";
 import { plainText } from "@/server/messages/text";
 
@@ -23,11 +24,8 @@ export function MessageRow({
   m: RowMessage;
 }) {
   return (
-    <li data-name={m.title} className="border-b">
-      <Link
-        href={`${base}/${m.id}`}
-        className="flex items-center gap-3 py-4 outline-none hover:bg-muted/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
+    <li data-name={m.title} className={ROW}>
+      <Link href={`${base}/${m.id}`} className={ROW_LINK}>
         <Avatar name={m.authorName} className="size-9 shrink-0" />
         <div className="min-w-0 flex-1">
           <p className="font-semibold break-words">{m.title}</p>
