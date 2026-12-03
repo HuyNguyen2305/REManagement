@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { dropTarget, moveCardIn, moveColumnIn, slotIndex } from "@/lib/cards";
+import {
+  dropTarget,
+  moveCardIn,
+  moveColumnIn,
+  slotAt,
+  slotIndex,
+} from "@/lib/cards";
 
 const box = (left: number, top: number) => ({
   left,
@@ -107,15 +113,27 @@ describe("dropTarget", () => {
   });
 });
 
-describe("slotIndex on the home grid (a double-width card among single ones)", () => {
-  // Row 1: A (single), B (double). Row 2: C, D. Three columns of 100 wide.
-  const wide = { left: 100, top: 0, width: 200, height: 40 };
-  const grid = [box(0, 0), wide, box(0, 60), box(100, 60)];
-  it("drops before or after the double-width card by which half the pointer is in", () => {
-    expect(slotIndex(grid, { x: 140, y: 20 }, true)).toBe(1); // left half of B
-    expect(slotIndex(grid, { x: 260, y: 20 }, true)).toBe(2); // right half of B
+describe("slotAt (the home grid: a frozen layout with a double-width card)", () => {
+  // Row 1: A (single), B (double). Row 2: C, D.
+  const slots = [
+    box(0, 0),
+    { left: 100, top: 0, width: 200, height: 40 },
+    box(0, 60),
+    box(100, 60),
+  ];
+  it("the slot holding the pointer wins, even for the double-width card", () => {
+    expect(slotAt(slots, { x: 50, y: 20 })).toBe(0);
+    expect(slotAt(slots, { x: 140, y: 20 })).toBe(1);
+    expect(slotAt(slots, { x: 280, y: 20 })).toBe(1);
+    expect(slotAt(slots, { x: 150, y: 80 })).toBe(3);
   });
-  it("a drop just past the last card goes last", () => {
-    expect(slotIndex(grid, { x: 170, y: 100 }, true)).toBe(4);
+  it("in a gap or outside, the nearest slot wins (below the last row: the last one in that column)", () => {
+    expect(slotAt(slots, { x: 50, y: 50 })).toBe(0); // the gap between A and C: a tie keeps the first
+    expect(slotAt(slots, { x: 170, y: 200 })).toBe(3);
+    expect(slotAt(slots, { x: -40, y: -40 })).toBe(0);
+  });
+  it("a still pointer always gets the same slot (no feedback from reordering)", () => {
+    const at = { x: 130, y: 55 };
+    expect(slotAt(slots, at)).toBe(slotAt(slots, at));
   });
 });

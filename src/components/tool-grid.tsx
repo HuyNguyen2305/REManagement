@@ -7,7 +7,7 @@ import {
   useState,
   useTransition,
 } from "react";
-import { placeAt, slotIndex } from "@/lib/cards";
+import { placeAt, slotAt } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 import { moveTool } from "@/server/projects/tools";
 
@@ -51,29 +51,37 @@ export function ToolGrid({
 
   useEffect(() => () => off.current?.(), []);
 
-  // Slide whatever changed place to its new spot, only while dragging. Positions come from the grid's own layout
-  // (offsetLeft/Top), so neither scrolling nor a slide in progress looks like a move.
-  useLayoutEffect(() => {
+  // Where every card sits in the grid's own layout (offsetLeft/Top): scrolling, or a slide in progress, does not change it.
+  const measure = () => {
     const next = new Map<string, { left: number; top: number }>();
-    const animate = dragging.current && !still();
     grid.current?.querySelectorAll<HTMLElement>("[data-tool]").forEach((el) => {
-      const id = el.dataset.tool!;
-      const r = { left: el.offsetLeft, top: el.offsetTop };
-      next.set(id, r);
-      const was = spots.current.get(id);
-      if (animate && was && (was.left !== r.left || was.top !== r.top))
-        el.animate(
-          [
-            {
-              transform: `translate(${was.left - r.left}px, ${was.top - r.top}px)`,
-            },
-            { transform: "none" },
-          ],
-          { duration: 180, easing: EASE },
-        );
+      next.set(el.dataset.tool!, { left: el.offsetLeft, top: el.offsetTop });
     });
+    return next;
+  };
+
+  // Slide whatever changed place to its new spot (FLIP): only after a reorder, and only while dragging.
+  useLayoutEffect(() => {
+    const next = measure();
+    if (dragging.current && !still())
+      grid.current
+        ?.querySelectorAll<HTMLElement>("[data-tool]")
+        .forEach((el) => {
+          const was = spots.current.get(el.dataset.tool!);
+          const r = next.get(el.dataset.tool!)!;
+          if (was && (was.left !== r.left || was.top !== r.top))
+            el.animate(
+              [
+                {
+                  transform: `translate(${was.left - r.left}px, ${was.top - r.top}px)`,
+                },
+                { transform: "none" },
+              ],
+              { duration: 180, easing: EASE },
+            );
+        });
     spots.current = next;
-  });
+  }, [order]);
 
   function begin(e: React.PointerEvent<HTMLElement>, id: string) {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button, input"))
@@ -92,33 +100,40 @@ export function ToolGrid({
     let frame = 0;
     touching.current = touch;
 
+    // The layout is frozen now (before anything moves); slots are matched against it, never against the live, reflowing grid.
+    const g = grid.current!;
+    const o = g.getBoundingClientRect();
+    const gridLeft = o.left;
+    const gridTop = o.top + window.scrollY;
+    const slots = Array.from(
+      g.querySelectorAll<HTMLElement>("[data-tool]"),
+    ).map((c) => ({
+      left: c.offsetLeft,
+      top: c.offsetTop,
+      width: c.offsetWidth,
+      height: c.offsetHeight,
+    }));
     const over = () => {
-      const g = grid.current;
-      if (!g) return;
-      const o = g.getBoundingClientRect();
-      const others = Array.from(g.querySelectorAll<HTMLElement>("[data-tool]"))
-        .filter((c) => c.dataset.tool !== id)
-        .map((c) => ({
-          left: o.left + c.offsetLeft,
-          top: o.top + c.offsetTop,
-          width: c.offsetWidth,
-          height: c.offsetHeight,
-        }));
-      const row = getComputedStyle(g).gridTemplateColumns.split(" ").length > 1;
-      const index = slotIndex(others, at, row);
+      const index = slotAt(slots, {
+        x: at.x - gridLeft,
+        y: at.y + window.scrollY - gridTop,
+      });
       if (index === target) return;
       target = index;
       setOrder((cur) => placeAt(cur, id, index));
     };
 
-    // Near the top or bottom edge the page scrolls by itself, so a card can be carried a long way.
-    const scroll = () => {
-      const by = at.y < 70 ? -14 : at.y > window.innerHeight - 70 ? 14 : 0;
-      if (by) {
-        window.scrollBy(0, by);
-        over();
-      }
-      frame = requestAnimationFrame(scroll);
+    // Once a frame: the copy follows the pointer, and near the top or bottom edge the page scrolls by itself (faster the
+    // closer to the edge; the bottom bar is not part of the page), so a card can be carried a long way.
+    const EDGE = 40;
+    const tick = () => {
+      if (ghost) ghost.style.transform = lastMove;
+      const top = EDGE - at.y;
+      const bottom = at.y - (window.innerHeight - 56 - EDGE);
+      const by = top > 0 ? -top : bottom > 0 ? bottom : 0;
+      if (by) window.scrollBy(0, Math.round((Math.min(by, EDGE) / EDGE) * 10));
+      over();
+      frame = requestAnimationFrame(tick);
     };
 
     const lift = () => {
@@ -136,18 +151,19 @@ export function ToolGrid({
         pointerEvents: "none",
         boxShadow: "0 12px 28px rgb(0 0 0 / 0.18)",
         cursor: "grabbing",
+        willChange: "transform",
       });
       document.body.append(ghost);
       document.body.style.userSelect = "none";
       dragging.current = true;
       setDragId(id);
       if (touch) navigator.vibrate?.(12);
-      frame = requestAnimationFrame(scroll);
+      spots.current = measure();
+      frame = requestAnimationFrame(tick);
     };
 
     const drawGhost = () => {
       lastMove = `translate(${at.x - from.x}px, ${at.y - from.y}px) rotate(1.5deg)`;
-      if (ghost) ghost.style.transform = lastMove;
     };
 
     const move = (ev: PointerEvent) => {
@@ -162,8 +178,7 @@ export function ToolGrid({
         if (far < 5) return;
         lift();
       }
-      drawGhost();
-      over();
+      drawGhost(); // the frame loop paints it and re-checks the slot
     };
 
     // While a finger holds a lifted card the page must not scroll under it.
