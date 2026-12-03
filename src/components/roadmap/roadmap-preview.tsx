@@ -6,6 +6,7 @@ import { daysBetween } from "@/lib/calendar";
 import { keyResultShare, progress, statusOf } from "@/lib/roadmap";
 import {
   barBox,
+  mondays,
   monthBands,
   objectiveSpan,
   spanOf,
@@ -14,7 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { ObjectiveRow } from "@/server/roadmap/queries";
 
-const ROWS = 5;
+const ROWS = 6;
 // Two cards wide on a screen with room (the project page gives this card two columns); square-ish stacked on a phone.
 const ROADMAP_CARD =
   "sm:aspect-[2.075/1] max-sm:aspect-auto max-sm:min-h-[22rem]";
@@ -71,7 +72,7 @@ export function RoadmapPreview({
       className={cn(
         PREVIEW_CARD,
         ROADMAP_CARD,
-        "grid gap-4 p-4 sm:grid-cols-[2fr_1fr]",
+        "grid gap-4 p-4 sm:grid-cols-[2fr_1fr] sm:items-center",
       )}
     >
       {rows.length === 0 ? (
@@ -81,17 +82,13 @@ export function RoadmapPreview({
       ) : (
         <div className="relative flex min-w-0 flex-col overflow-hidden">
           <div className="relative ml-32 h-5 shrink-0 text-[10px] text-muted-foreground">
-            {monthBands(range.from, range.to).map((m, i) => (
+            {monthBands(range.from, range.to).map((m) => (
               <span
                 key={m.left}
-                className="absolute flex h-full items-center overflow-hidden border-l pl-1 whitespace-nowrap"
+                className="absolute flex h-full items-center overflow-hidden pl-1 whitespace-nowrap"
                 style={{ left: pct(m.left), width: pct(m.days) }}
               >
-                {m.days < 10
-                  ? ""
-                  : i === 0 || m.label.startsWith("Jan")
-                    ? m.label
-                    : m.label.slice(0, 3)}
+                {m.days >= 8 && m.label.slice(0, 3)}
               </span>
             ))}
           </div>
@@ -99,7 +96,10 @@ export function RoadmapPreview({
             const box = r.span ? barBox(r.span, range.from) : null;
             const look = statusOf(r.status);
             return (
-              <div key={r.key} className="flex h-8 shrink-0 items-center">
+              <div
+                key={r.key}
+                className="flex h-9 shrink-0 items-center border-b border-border/40"
+              >
                 <span
                   className={cn(
                     "flex w-32 shrink-0 items-center gap-1.5 pr-2 text-xs",
@@ -117,10 +117,10 @@ export function RoadmapPreview({
                       className={cn(
                         "absolute overflow-hidden",
                         r.span.marker
-                          ? "top-2.5 size-3 rotate-45 rounded-[2px]"
+                          ? "top-3 size-3 rotate-45 rounded-[2px]"
                           : r.child
-                            ? "top-[11px] h-2.5 rounded"
-                            : "top-1.5 h-5 rounded-md",
+                            ? "top-[13px] h-2.5 rounded"
+                            : "top-2 h-5 rounded-md",
                         r.span.derived
                           ? "border border-dashed border-foreground/50"
                           : look.soft,
@@ -155,6 +155,20 @@ export function RoadmapPreview({
             aria-hidden
             className="pointer-events-none absolute inset-y-0 right-0 left-32"
           >
+            {mondays(range.from, range.to).map((d) => (
+              <div
+                key={d}
+                className="absolute top-5 bottom-0 w-px bg-border/50"
+                style={{ left: pct(d) }}
+              />
+            ))}
+            {monthBands(range.from, range.to).map((m) => (
+              <div
+                key={m.left}
+                className="absolute top-0 bottom-0 w-px bg-border"
+                style={{ left: pct(m.left) }}
+              />
+            ))}
             <div
               className="absolute top-4 bottom-0 w-px bg-[oklch(0.55_0.2_27)]"
               style={{ left: pct(daysBetween(range.from, today) + 0.5) }}

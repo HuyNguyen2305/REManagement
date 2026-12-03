@@ -5,8 +5,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { useRoadmap } from "@/components/roadmap/roadmap-context";
 import { StatusIcon } from "@/components/roadmap/status-icon";
-import { daysBetween } from "@/lib/calendar";
-import { datesText, keyResultShare, progress, statusOf } from "@/lib/roadmap";
+import { addDays, daysBetween } from "@/lib/calendar";
+import {
+  datesText,
+  dayLabel,
+  keyResultShare,
+  progress,
+  statusOf,
+} from "@/lib/roadmap";
 import {
   barBox,
   chartPx,
@@ -36,9 +42,8 @@ type Row = {
   keyResult?: KeyResultRow;
 };
 
-// The Timeline view: a Gantt chart of the same dates as the Objectives view. Names are pinned on the left; bars sit on a day scale that
-// stretches to fill the panel (zoom in to scroll); the darker part of a bar is its progress; a red line marks today. Click a bar or a name to edit it.
-// shortcut: bars cannot be dragged to new dates yet; dates change in the Edit dialog.
+// The Timeline view: a Gantt of the same dates, fit to the panel; click a bar or a name to edit.
+// shortcut: bars cannot be dragged to new dates; dates change in the Edit dialog.
 export function RoadmapTimeline({
   objectives,
   today,
@@ -49,6 +54,7 @@ export function RoadmapTimeline({
   const r = useRoadmap();
   const scroller = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(0); // the room the chart column has in the panel
+  const [guide, setGuide] = useState<{ x: number; day: string } | null>(null);
   const [hover, setHover] = useState<{ row: Row; x: number; y: number } | null>(
     null,
   );
@@ -109,13 +115,7 @@ export function RoadmapTimeline({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the zoom, the chart width or the Today button changes, not on every scroll
   }, [r.zoom, width > 0, r.todayTick]);
 
-  if (rows.length === 0)
-    return (
-      <EmptyState
-        title="Nothing to chart yet"
-        text="Add objectives with dates and they appear here."
-      />
-    );
+  if (rows.length === 0) return <EmptyState title="No dates yet" />;
 
   const label = (x: Row) =>
     x.span
@@ -138,6 +138,18 @@ export function RoadmapTimeline({
         <div
           className="relative"
           style={{ width: LABEL_PX + width, minWidth: "100%" }}
+          onPointerMove={(e) => {
+            const x =
+              e.clientX -
+              e.currentTarget.getBoundingClientRect().left -
+              LABEL_PX;
+            setGuide(
+              e.pointerType === "mouse" && x >= 0 && x < width
+                ? { x, day: addDays(range.from, Math.floor(x / px)) }
+                : null,
+            );
+          }}
+          onPointerLeave={() => setGuide(null)}
         >
           {/* Faint weekly lines and the today line, one layer behind every row, over the chart column only. */}
           <div
@@ -160,8 +172,22 @@ export function RoadmapTimeline({
               className="absolute top-[33px] -translate-x-1/2 rounded-full bg-[oklch(0.55_0.2_27)] px-2 py-0.5 text-[0.65rem] font-semibold whitespace-nowrap text-white"
               style={{ left: todayLeft }}
             >
-              Today · {datesText(null, today, today)?.replace("Due ", "")}
+              Today · {dayLabel(today, today)}
             </span>
+            {guide && (
+              <>
+                <span
+                  className="absolute inset-y-0 w-px bg-foreground/25"
+                  style={{ left: guide.x, top: 52 }}
+                />
+                <span
+                  className="absolute top-[4px] -translate-x-1/2 rounded bg-foreground px-1.5 py-0.5 text-[0.65rem] whitespace-nowrap text-background"
+                  style={{ left: guide.x }}
+                >
+                  {dayLabel(guide.day, today)}
+                </span>
+              </>
+            )}
           </div>
 
           <div className="flex h-[52px] border-b">
@@ -214,7 +240,7 @@ export function RoadmapTimeline({
                 <li
                   key={x.key}
                   className={cn(
-                    "flex h-[46px] border-b border-border/50 last:border-b-0",
+                    "group/r flex h-[46px] border-b border-border/50 transition-colors last:border-b-0 hover:bg-foreground/[0.05]",
                     !x.child && "bg-foreground/[0.035]",
                   )}
                 >
@@ -225,8 +251,8 @@ export function RoadmapTimeline({
                     className={cn(
                       "sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r px-3.5 text-left text-[0.8rem] outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
                       x.child
-                        ? "bg-card pl-9"
-                        : "bg-[color-mix(in_oklch,var(--card),var(--foreground)_3.5%)] font-semibold",
+                        ? "bg-card pl-9 group-hover/r:bg-[color-mix(in_oklch,var(--card),var(--foreground)_6%)]"
+                        : "bg-[color-mix(in_oklch,var(--card),var(--foreground)_3.5%)] font-semibold group-hover/r:bg-[color-mix(in_oklch,var(--card),var(--foreground)_8%)]",
                     )}
                     style={{ width: LABEL_PX }}
                   >
@@ -251,7 +277,7 @@ export function RoadmapTimeline({
                           }}
                           onBlur={() => setHover(null)}
                           className={cn(
-                            "absolute flex items-center overflow-hidden text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/60",
+                            "absolute flex cursor-pointer items-center overflow-hidden text-xs font-semibold outline-none transition-[filter,box-shadow] duration-150 hover:shadow-[0_0_0_1.5px_var(--foreground)] hover:brightness-95 focus-visible:ring-3 focus-visible:ring-ring/60",
                             x.span.marker
                               ? "top-[15px] size-4 -translate-x-1/2 rotate-45 rounded-[3px]"
                               : x.child
@@ -359,12 +385,6 @@ export function RoadmapTimeline({
           )}
         </div>
       </div>
-
-      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs text-muted-foreground">
-        <span>Darker part of a bar: progress</span>
-        <span>Dashed outline: dates come from the key results</span>
-        <span>Click a bar or a name to edit it</span>
-      </p>
 
       {hover?.row.span && (
         <div

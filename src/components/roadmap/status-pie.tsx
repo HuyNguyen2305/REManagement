@@ -48,7 +48,7 @@ export function StatusPie({
               fill="none"
               strokeWidth="4"
               stroke="currentColor"
-              strokeDasharray={`${(s.len / 100) * 103.67 - 0.8} ${103.67 - (s.len / 100) * 103.67 + 0.8}`}
+              strokeDasharray={`${Math.max(0, (s.len / 100) * 103.67 - 0.8)} 103.67`}
               strokeDashoffset={-(s.at / 100) * 103.67}
               className={s.ink}
             />
