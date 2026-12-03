@@ -12,6 +12,7 @@ import { CheckinsPreview } from "@/components/checkins/checkins-preview";
 import { RoadmapPreview } from "@/components/roadmap/roadmap-preview";
 import { TodosPreview } from "@/components/todos/todos-preview";
 import { addDays, weekStart } from "@/lib/calendar";
+import { getCurrentUser } from "@/lib/auth";
 import { todayDay } from "@/lib/format";
 import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
@@ -105,7 +106,11 @@ async function Preview({
     case "cards":
       return <CardsPreview columns={await getBoard(tool.id)} />;
     case "checkins":
-      return <CheckinsPreview questions={await listQuestions(tool.id)} />;
+      return (
+        <CheckinsPreview
+          questions={await listQuestions(tool.id, (await getCurrentUser()).id)}
+        />
+      );
     case "roadmap":
       return (
         <RoadmapPreview
