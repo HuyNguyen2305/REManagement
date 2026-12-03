@@ -2,7 +2,9 @@ import { expect, test } from "vitest";
 import { chunk } from "@/lib/chunk";
 import {
   isEffort,
+  isEventDone,
   isStatus,
+  keyResultShare,
   progress,
   shift,
   statusShares,
@@ -31,7 +33,7 @@ test("five statuses, and efforts are S, M or L", () => {
 });
 
 test("progress counts done key results", () => {
-  expect(progress([])).toEqual({ done: 0, total: 0, share: 0 });
+  expect(progress([])).toEqual({ done: 0, total: 0, share: 0, percent: 0 });
   expect(
     progress([
       { status: "done" },
@@ -39,7 +41,7 @@ test("progress counts done key results", () => {
       { status: "done" },
       { status: "blocked" },
     ]),
-  ).toEqual({ done: 2, total: 4, share: 0.5 });
+  ).toEqual({ done: 2, total: 4, share: 0.5, percent: 50 });
 });
 
 test("an objective needs a title, a known status, real dates in order", () => {
@@ -140,4 +142,36 @@ test("status shares list all five statuses and add up to 100", () => {
     percent: 0,
   });
   expect(mixed.reduce((n, s) => n + s.percent, 0)).toBe(100);
+});
+
+test("a key result's progress is its done links, or its status when it has none", () => {
+  expect(keyResultShare({ status: "not_started" })).toBe(0);
+  expect(keyResultShare({ status: "done" })).toBe(1);
+  expect(keyResultShare({ status: "done", links: [] })).toBe(1);
+  const links = [
+    { done: true },
+    { done: false },
+    { done: false },
+    { done: true },
+  ];
+  expect(keyResultShare({ status: "at_risk", links })).toBe(0.5);
+  // links win over the status: a Done key result with an open linked item is not finished
+  expect(keyResultShare({ status: "done", links: [{ done: false }] })).toBe(0);
+});
+
+test("an objective averages its key results; the x of y count still follows status", () => {
+  const p = progress([
+    { status: "done" },
+    { status: "on_track", links: [{ done: true }, { done: false }] },
+    { status: "not_started" },
+    { status: "blocked", links: [{ done: false }] },
+  ]);
+  expect(p).toMatchObject({ done: 1, total: 4, share: 0.375, percent: 38 });
+  expect(progress([])).toMatchObject({ share: 0, percent: 0 });
+});
+
+test("an event is done once its last day is before today", () => {
+  expect(isEventDone("2026-12-02", "2026-12-03")).toBe(true);
+  expect(isEventDone("2026-12-03", "2026-12-03")).toBe(false);
+  expect(isEventDone("2027-01-01", "2026-12-03")).toBe(false);
 });

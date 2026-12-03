@@ -2,6 +2,7 @@ import {
   type AnyPgColumn,
   bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -10,8 +11,10 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 const userRole = pgEnum("user_role", ["admin", "member"]);
 
@@ -671,4 +674,43 @@ export const keyResults = pgTable(
       .defaultNow(),
   },
   (t) => [index().on(t.objectiveId, t.position)],
+).enableRLS();
+
+// A key result linked to one to-do, card or event of the same project: exactly one of the three is set. The targets cascade,
+// so deleting a to-do, card or event removes its link. A key result's progress is how many of its links are done.
+export const roadmapLinks = pgTable(
+  "roadmap_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    keyResultId: uuid("key_result_id")
+      .notNull()
+      .references(() => keyResults.id, { onDelete: "cascade" }),
+    todoId: uuid("todo_id").references(() => todos.id, { onDelete: "cascade" }),
+    cardId: uuid("card_id").references(() => cards.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id").references(() => events.id, {
+      onDelete: "cascade",
+    }),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index().on(t.keyResultId),
+    unique().on(t.keyResultId, t.todoId),
+    unique().on(t.keyResultId, t.cardId),
+    unique().on(t.keyResultId, t.eventId),
+    check(
+      "roadmap_links_one_target",
+      sql`num_nonnulls(${t.todoId}, ${t.cardId}, ${t.eventId}) = 1`,
+    ),
+  ],
 ).enableRLS();

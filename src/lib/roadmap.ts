@@ -51,11 +51,37 @@ export const EFFORTS = ["S", "M", "L"] as const;
 export const isEffort = (v: unknown): v is (typeof EFFORTS)[number] =>
   EFFORTS.some((e) => e === v);
 
-// "2 of 5 done" and the share for the bar. Until links come in step 3, an objective's progress is its done key results.
-export function progress(keyResults: { status: string }[]) {
+// What a key result's links say: kind, and whether the item is done (to-do completed, card in Done, event over).
+export const LINK_KINDS = ["todo", "card", "event"] as const;
+export type LinkKind = (typeof LINK_KINDS)[number];
+export const isLinkKind = (v: unknown): v is LinkKind =>
+  LINK_KINDS.some((k) => k === v);
+export const LINK_LABEL: Record<LinkKind, string> = {
+  todo: "To-do",
+  card: "Card",
+  event: "Event",
+};
+
+// An event is done once its last day is before today (both plain days, so a string compare is a date compare).
+export const isEventDone = (endOn: string, today: string) => endOn < today;
+
+type Linked = { status: string; links?: { done: boolean }[] };
+
+// A key result's progress from 0 to 1: how many of its links are done; with no links, 1 when its status is Done, else 0.
+export function keyResultShare(k: Linked) {
+  const links = k.links ?? [];
+  if (links.length) return links.filter((l) => l.done).length / links.length;
+  return k.status === "done" ? 1 : 0;
+}
+
+// An objective's progress is the average of its key results'. "done of total" still counts key results by status.
+export function progress(keyResults: Linked[]) {
   const total = keyResults.length;
   const done = keyResults.filter((k) => k.status === "done").length;
-  return { done, total, share: total ? done / total : 0 };
+  const share = total
+    ? keyResults.reduce((n, k) => n + keyResultShare(k), 0) / total
+    : 0;
+  return { done, total, share, percent: Math.round(share * 100) };
 }
 
 // Roadmap dates stay in these years: a typo like "0202" would stretch the Timeline over 1,800 years.

@@ -24,7 +24,7 @@ export default async function RoadmapPage({
   const timeline = view === "timeline";
   const { project, tool } = await requireTool(id, toolId, "roadmap");
   const [objectives, members] = await Promise.all([
-    listObjectives(tool.id),
+    listObjectives(project.id, tool.id),
     listMembers(project.id),
   ]);
 
