@@ -41,7 +41,7 @@ export function PageFrame({
 }) {
   return (
     <main
-      className={cn("mx-auto w-full", wide ? "max-w-[90rem]" : "max-w-[68rem]")}
+      className={cn("mx-auto w-full", wide ? "max-w-[90rem]" : "max-w-[76rem]")}
     >
       {children}
     </main>

@@ -62,7 +62,7 @@ export function RoadmapTimeline({
 
   if (rows.length === 0)
     return (
-      <p className="mt-6 rounded-xl border border-dashed p-6 text-center text-muted-foreground">
+      <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
         Add objectives with dates and they appear here.
       </p>
     );
@@ -77,7 +77,7 @@ export function RoadmapTimeline({
       : r.title;
 
   return (
-    <div className="mt-6">
+    <div>
       <div className="overflow-x-auto rounded-xl border bg-card">
         <div
           className="relative"
