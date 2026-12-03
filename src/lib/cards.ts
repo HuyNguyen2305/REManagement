@@ -143,6 +143,24 @@ export function slotIndex(
   return best + (after ? 1 : 0);
 }
 
+// Which slot a pointer is over, for a grid whose layout is frozen at the start of a drag (`slots`: each item's box in its
+// original order, the dragged one included). The slot holding the pointer wins; in a gap or outside, the nearest one. Because
+// the boxes never move while dragging, a reorder cannot change the answer for a still pointer (no flip-flopping).
+export function slotAt(slots: Box[], at: { x: number; y: number }) {
+  let best = 0;
+  let bestDist = Infinity;
+  slots.forEach((r, i) => {
+    const dx = Math.max(r.left - at.x, 0, at.x - (r.left + r.width));
+    const dy = Math.max(r.top - at.y, 0, at.y - (r.top + r.height));
+    const d = dx * dx + dy * dy;
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
 // The columns with one card moved to `index` of another (or the same) column. Returns the same array when nothing changes.
 export function moveCardIn<C extends Col>(
   cols: C[],

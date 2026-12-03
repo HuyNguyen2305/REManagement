@@ -818,3 +818,25 @@ Owner's list (2026-12-03): drag home cards (1), same smooth menus everywhere (2)
 ## Review 18 fixes (2026-12-03, branch `claude/work`)
 
 Review of steps 6, A and B (business logic and features included). Fixed: `Collapse` stayed clipped after the first fold with reduced motion (no transition end to unclip it), which cut off the status picker and "..." menu in key results; the unused `chip` class on every status; a stale comment in the Timeline. Link hosts, Popover close paths, status picker save and the to-dos fold were checked and fine. Review counter back to 0 of 3.
+
+## Redesign list, step C: drag the project home tool cards (2026-12-03, branch `claude/work`)
+
+- New `ToolGrid` (client) wraps the server-drawn cards: keeps the order, slides the others aside (FLIP, offsetLeft/Top so scrolling does not look like a move), lifts a copy under the pointer, saves on drop. `ToolCard` is now a plain div inside the grid's `li` (Roadmap keeps its double width; the "+" tile stays last, not draggable).
+- Mouse and pen lift after 5px. A finger must hold 350ms (a quicker swipe scrolls the page); after the hold the page stops scrolling, the phone buzzes once, and near the top or bottom edge the page scrolls by itself. Escape cancels. The click that ends a drag does not open the tool.
+- `moveTool(projectId, toolId, index)` in `server/projects/tools.ts`: any member or Admin (owner's choice), one transaction, renumbers the shown tools 0..n (older rows were all 0), tools that are off keep their number, Activity row "moved the tool X", nothing written when dropped where it was. No migration.
+- Tests: grid drop cases for `slotIndex` (unit); `moveTool` order, no-op and bad ids (integration, written, NOT run: needs the production database, ask first).
+- Checked in Chrome with synthetic mouse and touch events: lift, slide, Escape restore, swipe does not lift, hold does. Not checked: a real saved drop (it writes to production), a real phone, the board (untouched). The Card Table board still has its own drag code (kept apart on purpose).
+- Steps since last review: 1 of 3.
+
+### Step C fix: wrong order, jumping, lag (2026-12-03)
+
+Owner reported wrong orders, cards jumping to another line and extreme lag when dragging home cards. Reproduced the jumping (three reorders in three frames for a few px of movement): the drop slot was worked out from the live grid, and every reorder reflowed the rows (400px tall cards, a double-width Roadmap), so the card under the pointer changed and the order flipped again. Fixes: slots are matched against a layout frozen at pointer down (`slotAt` in `lib/cards.ts`, pure, tested), so a still pointer can never change the answer; one frame loop paints the copy and checks the slot (no work per pointer event); the slide-aside measure runs only after a reorder; auto-scroll starts 40px from the edge, speeds up with depth, and ignores the bottom bar (was 70px and a fixed 840px a second, scrolling and reordering fed each other); the lifted copy gets `will-change: transform`. Re-measured in Chrome: 1 reorder (was 3) for the same path, 0 flips with a still pointer, dragging back restores the order, Escape restores, 91 fps during a drag. Extreme lag could not be reproduced here (synthetic events); the auto-scroll loop is the likely cause. Owner to retry on their own screen.
+
+## Redesign list, step D: drag the Timeline rows (2026-12-03, branch `claude/work`)
+
+- Drag a row by its name in the Timeline (scheduled and "Not scheduled" lists). An objective moves with its key results among the objectives; a key result moves inside its own objective (moving between objectives is not built, owner's call). The dragged row's names cell is lifted as a copy, the row (and its group) dims, the rows slide aside. Escape cancels; a click on the name still opens Edit. Mouse and pen lift after 5px, a finger after a 350ms hold. Nothing to reorder (one objective, one key result) means no drag.
+- New `lib/drag-sort.ts`: `startDrag` (the gesture, frozen-layout slots, frame loop, auto-scroll, settle, click swallow) and `measureSpots`/`slide` (FLIP). Both `ToolGrid` and the Timeline use it, so the two drags cannot drift apart. The Card Table board keeps its own code.
+- Server: `moveObjective` and `moveKeyResult` now also take an index (`"up" | "down" | number`, via `placeAt`); the "..." menu calls are unchanged. Like the up/down moves they write no Activity row (only creates, completes, comments and uploads do; the home tool move does, as a customise action).
+- Tests: integration cases for moving to an index and back (written, NOT run: needs the production database).
+- Checked in Chrome (synthetic mouse): objective group lifts and dims (2 rows), 3 steady reorders along a path, 0 flips when still, drag back and Escape restore; home cards unchanged after the refactor. Not checked: key result drag (the test project has one per objective), touch hold on the Timeline, a saved drop.
+- Steps since last review: 2 of 3 (C, D).

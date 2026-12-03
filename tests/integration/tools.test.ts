@@ -292,3 +292,24 @@ d(
     );
   },
 );
+
+d(
+  "dragging a tool saves the order, ignores a tool that is off, and logs it",
+  async () => {
+    const shown = (await q.listTools(projectId)).filter((t) => !t.removedAt);
+    expect(shown.length).toBeGreaterThan(2);
+    const last = shown[shown.length - 1];
+    expect(await tools.moveTool(projectId, last.id, 0)).toEqual({});
+    const after = (await q.listTools(projectId)).filter((t) => !t.removedAt);
+    expect(after.map((t) => t.id)).toEqual([
+      last.id,
+      ...shown.slice(0, -1).map((t) => t.id),
+    ]);
+    // dropped where it was: nothing changes
+    expect(await tools.moveTool(projectId, last.id, 0)).toEqual({});
+    expect(
+      await tools.moveTool(projectId, crypto.randomUUID(), 0),
+    ).toHaveProperty("error");
+    expect(await tools.moveTool(projectId, "nope", 0)).toHaveProperty("error");
+  },
+);

@@ -19,6 +19,7 @@ import {
 } from "@/server/projects/queries";
 import { ExternalLinks } from "./external-links";
 import { InviteForm } from "./invite-form";
+import { ToolGrid } from "@/components/tool-grid";
 import { ToolCard } from "./tool-card";
 
 // Basecamp-style project home on the notebook panel: a blank page you build up. Tools you turn on appear as cards, the "+" sits beside the last one.
@@ -120,15 +121,20 @@ export default async function ProjectPage({
         </header>
 
         <section aria-label="Tools" className="mt-10">
-          <ul className="grid grid-cols-1 items-start gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-            {enabled.map((t) => (
-              <ToolCard
-                key={t.id}
-                projectId={project.id}
-                tool={t}
-                isAdmin={user.role === "admin"}
-              />
-            ))}
+          <ToolGrid
+            projectId={project.id}
+            items={enabled.map((t) => ({
+              id: t.id,
+              wide: t.kind === "roadmap",
+              node: (
+                <ToolCard
+                  projectId={project.id}
+                  tool={t}
+                  isAdmin={user.role === "admin"}
+                />
+              ),
+            }))}
+          >
             {/* pt-9 = the heading row above the cards (h-[30px] + mb-1.5 in tool-card.tsx), so the tile and its square start level with them. */}
             <li className="pt-9">
               <AddToolTile
@@ -140,7 +146,7 @@ export default async function ProjectPage({
                 }))}
               />
             </li>
-          </ul>
+          </ToolGrid>
         </section>
 
         {links.length > 0 && (
