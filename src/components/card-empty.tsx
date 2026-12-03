@@ -8,16 +8,19 @@ export function CardEmpty({
   kind,
   title,
   hint,
+  className,
 }: {
   kind: ToolKind;
   title: string;
   hint: string;
+  className?: string;
 }) {
   return (
     <div
       className={cn(
         PREVIEW_CARD,
         "flex flex-col items-center justify-center gap-1 border-dashed p-6 text-center",
+        className,
       )}
     >
       <ToolIcon id={kind} className="mb-1 size-8 text-muted-foreground" />

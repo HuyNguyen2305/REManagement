@@ -2,6 +2,7 @@ import {
   type AnyPgColumn,
   bigint,
   boolean,
+  check,
   date,
   index,
   integer,
@@ -10,8 +11,10 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
 const userRole = pgEnum("user_role", ["admin", "member"]);
 
@@ -614,4 +617,174 @@ export const cardSteps = pgTable(
       .defaultNow(),
   },
   (t) => [index().on(t.cardId, t.position)],
+).enableRLS();
+
+// A goal on a Roadmap tool. status is a key of src/lib/roadmap.ts; start and end are plain days (no quarters). position orders
+// the objectives inside the tool. Deleted for good (until step 22); its key results go with it.
+export const objectives = pgTable(
+  "objectives",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    status: text("status").notNull().default("not_started"),
+    ownerId: uuid("owner_id").references(() => users.id),
+    startOn: date("start_on", { mode: "string" }),
+    endOn: date("end_on", { mode: "string" }),
+    position: integer("position").notNull().default(0),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.toolId, t.position)],
+).enableRLS();
+
+// A measurable part of an objective. effort is S, M or L (or null). Step 3 links these to to-dos, cards and events.
+export const keyResults = pgTable(
+  "key_results",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    objectiveId: uuid("objective_id")
+      .notNull()
+      .references(() => objectives.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    status: text("status").notNull().default("not_started"),
+    ownerId: uuid("owner_id").references(() => users.id),
+    startOn: date("start_on", { mode: "string" }),
+    endOn: date("end_on", { mode: "string" }),
+    effort: text("effort"),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.objectiveId, t.position)],
+).enableRLS();
+
+// A key result linked to one to-do, card or event of the same project: exactly one of the three is set. The targets cascade,
+// so deleting a to-do, card or event removes its link. A key result's progress is how many of its links are done.
+export const roadmapLinks = pgTable(
+  "roadmap_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    keyResultId: uuid("key_result_id")
+      .notNull()
+      .references(() => keyResults.id, { onDelete: "cascade" }),
+    todoId: uuid("todo_id").references(() => todos.id, { onDelete: "cascade" }),
+    cardId: uuid("card_id").references(() => cards.id, { onDelete: "cascade" }),
+    eventId: uuid("event_id").references(() => events.id, {
+      onDelete: "cascade",
+    }),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index().on(t.keyResultId),
+    unique().on(t.keyResultId, t.todoId),
+    unique().on(t.keyResultId, t.cardId),
+    unique().on(t.keyResultId, t.eventId),
+    check(
+      "roadmap_links_one_target",
+      sql`num_nonnulls(${t.todoId}, ${t.cardId}, ${t.eventId}) = 1`,
+    ),
+  ],
+).enableRLS();
+
+// A recurring question of a Check-ins tool. frequency: daily | weekly | biweekly | monthly. weekdays: 0 = Sunday to 6 = Saturday
+// (several for daily; one for the others; monthly means the first such weekday of the month). at_time is "HH:MM" in the team's
+// time. start_on anchors "every other week". pausedAt: stops asking, keeps the question.
+export const checkinQuestions = pgTable(
+  "checkin_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    frequency: text("frequency").notNull(),
+    weekdays: integer("weekdays").array().notNull(),
+    atTime: text("at_time").notNull(),
+    startOn: date("start_on", { mode: "string" }).notNull(),
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    resumedAt: timestamp("resumed_at", { withTimezone: true }), // asking restarts from here, not from before the pause
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.toolId, t.createdAt)],
+).enableRLS();
+
+// The people a question is asked of.
+export const checkinAskees = pgTable(
+  "checkin_askees",
+  {
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => checkinQuestions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.questionId, t.userId] })],
+).enableRLS();
+
+// One person's answer to one asking of a question. for_date is the scheduled day it answers (the question's latest asking
+// when they answered), so each person answers each asking once.
+export const checkinAnswers = pgTable(
+  "checkin_answers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => checkinQuestions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    forDate: date("for_date", { mode: "string" }).notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique().on(t.questionId, t.userId, t.forDate),
+    index().on(t.questionId, t.forDate),
+  ],
 ).enableRLS();

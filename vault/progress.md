@@ -587,3 +587,156 @@ Skipped, with reason: chat polling refreshes the layout every 10 seconds per ope
 Not checked: phone width, a real mouse drag onto the Not now and Done strips, the ON HOLD line, two people editing at once.
 Checks: lint, format, typecheck, 105 unit tests, 52 database tests.
 Not a new step: the count stays as set by the tool delete entry above (1 of 3).
+
+## Tool delete cleanup (2026-12-03, branch `claude/tool-delete-cleanup`, off main)
+
+- Found when re-checking the merged tool delete: thumbnail copies (`thumb_key` of files and of older versions) were not removed from Storage, and a tool switched off could not be deleted because Delete was only on the card and the tool page. Both fixed: the thumbnail keys are sent to Storage too, and every row of Customize tools has an Admin-only "Delete…" that opens the same type-the-name dialog (`delete-tool-link.tsx`).
+- Test: the tool delete database test now has thumbnails on a file and an older version and expects all four keys to reach Storage. 107 unit tests, 53 database tests.
+- Left as it was: Storage failures are still ignored (stray files only) and the deletes still go one request each; fine for five people. Browser check on a throwaway tool still waits for the owner's OK (production data).
+- Steps since last review: 1 of 3 (a fix to the last step, not a new step).
+
+## Roadmap step 1: Objectives (2026-12-03, branch `claude/roadmap-objectives`, off main)
+
+- New tool kind "Roadmap" (after Card Table in Add a tool; icon Target). Migration 0026 (applied to production with the owner's OK): `objectives` and `key_results`, both cascade from `project_tools`, so the permanent tool delete covers them. Page `/projects/[id]/roadmap/[toolId]`: an Objectives tab (Timeline tab shown greyed, comes in step 2), "+ New objective", Filter box, objective cards (status chip, owner, dates, description, progress bar "n of m done") with their key results (status dropdown on the row, owner, dates, effort S/M/L, "..." menu: Edit, Move up, Move down, Delete asked twice), "Add a key result" under each. One dialog serves both; a refused save keeps what was typed.
+- Five shared statuses (Not started, On track, At risk, Blocked, Done) in `src/lib/roadmap.ts`; progress is done key results over all (automatic from linked items comes in step 3). Any member can create and edit; owners must be members. Activity rows: objective and key result added and deleted, and a key result reaching Done (once). Editing and moving write none. Deleting is for good until step 22.
+- Project card: top 3 objectives with a status dot and a bar; empty "No objectives yet / Set goals and track them here"; hover "Add an objective" opens the page with the dialog open (`?add=1`).
+- `src/server/members.ts` (shared `allMembers`) is the same file as on `claude/card-full`; identical content, so the two merge cleanly.
+- Tests: `tests/unit/roadmap.test.ts` (statuses, progress, validation), `tests/integration/roadmap.test.ts` (members only, other project and other tool refused, owner must be a member, Done logged once, ordering, cascade, removed tool). 111 unit tests, 54 database tests.
+- Checked in Chrome on a production build (screenshots time out in this tab, so by page text and element tree): the `?add=1` link opens the dialog, a Vietnamese objective with status, owner and dates saves, a key result with end before start is refused with the message and keeps the fields, a valid one saves, setting it to Done shows "1 of 1 done" and writes the feed rows, the project card shows the objective. Not checked: phone width, Move up and down and the delete clicks in the browser, Edit dialogs, break-ui (long titles, 20 key results).
+- Test data left in Test Project: a Roadmap tool with one objective and one key result. Delete it from the tool's "..." menu (Admin, type the name).
+- Left out (Later): comments, quarters, owner or effort roll-ups, exports, notifications, drag ordering, the year on date labels ("Wed 20 Jan").
+- Steps since last review: 2 of 3. Next: Roadmap step 2 (Timeline), then Review 13.
+
+## Roadmap step 2: Timeline (2026-12-03, branch `claude/roadmap-timeline`, stacked on `claude/roadmap-objectives`)
+
+- The Roadmap page now has two real tabs, Objectives and Timeline (`?view=timeline`, `roadmap-tabs.tsx`). The Timeline is a read-only Gantt of the same dates, no migration, no new query, no Activity rows: objectives and their key results down a pinned left column, bars on a fixed 10 px a day scale (month headings, week lines, a red today line), horizontal scroll, bars coloured by status, Done dimmed with a check, dashed bar for an objective with no dates that borrows the span of its key results, a diamond for an item with one date, a "No dates yet" list with "Add dates" links, every bar a link to its row on the Objectives tab (`#o-id`, `#k-id`). Each bar has a text label with status and dates.
+- Date maths in `src/lib/roadmap-timeline.ts` (range with a week of air and at least four weeks, bar place and width, month bands across a year boundary); `daysBetween` is now exported from `src/lib/calendar.ts`. Date labels on the Objectives tab now carry the year (`formatDueYear`).
+- Tests: `tests/unit/roadmap-timeline.test.ts`. 116 unit tests, 54 database tests (unchanged).
+- Checked in Chrome on a production build, by reading the page (screenshots time out in this tab): 4 objectives added (a 120-character Vietnamese title across the year end, one with no dates whose key result has dates, one with nothing, one with a one-date key result); every bar's left and width matched the maths (for example 10 Dec at 140 px, 42 days at 420 px, the 10 Jan marker centred), month bands Nov to Feb, the undated item in its list, the tabs. Not checked: how it looks (no screenshot), phone width and the pinned label column while scrolling, keyboard focus on a bar, a roadmap longer than two years.
+- Test data left in Test Project's Roadmap: 4 objectives and 3 key results (delete the tool from its "..." menu as Admin, or each item from its menu).
+- Left out (Later): drag to reschedule, dependencies, zoom, a "jump to today" button, export, quarters.
+- Steps since last review: 3 of 3. Review 13 is due before step 3 (Links).
+
+## Review 13 (2026-12-03, branch `claude/roadmap-timeline`, covers 65e97ed..HEAD: tool delete and its cleanup, Roadmap step 1 Objectives, Roadmap step 2 Timeline)
+
+Ran `/ponytail-review` and a dead-code check (knip: only the old shadcn `CardAction` and `CardContent`; no dead files). Fixed:
+
+1. A mistyped year (`0202-12-10`) would stretch the Timeline over 1,800 years (about 22,000 month boxes, a chart 6.6 million pixels wide). Roadmap dates now accept only 2000 to 2100 (`yearOk` in `src/lib/roadmap.ts`, used by the validator). To-do and Calendar dates keep their old rule.
+2. New database test: every foreign key that points at `project_tools` must be ON DELETE CASCADE, so a future tool kind cannot be undeletable.
+3. Tool delete now removes Storage files in groups of 1,000 per request (`deleteObjects`, `chunk` in `src/lib/chunk.ts`) instead of one request per file.
+4. Roadmap actions: one `shift` for moving objectives and key results, one `logDone` for "reached Done", one `ownerError` for the owner check (about 30 lines fewer).
+
+Skipped: nothing. Not checked: how the Timeline looks (screenshots time out), phone width, the pinned label column while scrolling.
+Checks: lint, format, typecheck, 119 unit tests, 55 database tests.
+Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Timeline. Next: Roadmap step 3 (Links), after the two ideas the owner raised (see below).
+
+## Roadmap on the project front page: wide card with timeline and status pie (2026-12-03, branch `claude/roadmap-front-page`, stacked on `claude/roadmap-timeline`)
+
+- The Roadmap card on the project home is now two cards wide (`sm:col-span-2`, one column full width and taller on a phone). Left: a small read-only timeline of the first 5 dated rows (objectives, each followed by its key results; undated ones skipped; dashed bar for an objective that borrows its key results' span; a diamond for a one-date item; month headings; red today line), positions as percentages of the shown range so it never scrolls. Right: a donut of the objectives by status with a legend (count and whole-number percent, all five statuses, adding up to 100). Empty states: "No objectives yet", and "Add dates to see the timeline" when nothing has dates. The whole card is still one link to the Roadmap; hover "Add an objective" and the Admin trash icon are unchanged. Owner's choice: the wide Roadmap card itself, not a separate Timeline tool.
+- New: `statusShares` in `src/lib/roadmap.ts` (largest-remainder rounding), `status-pie.tsx` (plain SVG, no chart library), `ROADMAP_CARD` sizing in `roadmap-preview.tsx`; `CardEmpty` takes a `className`. `listObjectives` lost its unused `limit` argument (the card now needs all objectives for the pie). No migration.
+- Test: `statusShares` (all five statuses, adds up to 100, empty). 120 unit tests, 55 database tests.
+- Checked in Chrome on a production build, by measuring the page (no screenshots): the Roadmap card is 663 px wide beside 320 px cards (exactly two cards plus the gap), pie label and arcs 50 / 25 / 25 for 2 not started, 1 on track, 1 at risk, legend text, mini-timeline bars at the expected percentages (for example 10 Dec at 15.9%, 42 days at 47.7%), month bands, today line at 8.52%. Not checked: how it looks, phone width and stacking, a project with two Roadmap tools, a long list of rows being cut at five.
+- Left out: clicking a pie slice to filter, the pie on the Objectives tab (owner did not ask), a separate Timeline tool.
+- Steps since last review: 1 of 3.
+
+## Roadmap step 3: Links (2026-12-03, branch `claude/roadmap-links`, stacked on `claude/roadmap-front-page`)
+
+- A key result can be linked to to-dos, Card Table cards and Calendar events of the same project. Migration 0027 (applied to production with the owner's OK): `roadmap_links` (exactly one of `todo_id`, `card_id`, `event_id`, enforced by a check; each target has a real foreign key with ON DELETE CASCADE, so deleting a to-do, card or event removes its link; one link per key result and item; cascades from the key result and from `project_tools`, so the tool delete covers it).
+- Progress is automatic: a to-do is done when completed, a card when it sits in the Done column, an event once its last day has passed. A key result's progress is done links over all links; with no links it is 100% when its status is Done, else 0%. An objective's bar is the average of its key results, and its text reads "58% · 2 of 5 key results done" (the x of y part still counts key results by status). The status is never changed automatically.
+- UI: link chips under a key result's title (kind or a check when done, title, opens the item's own page); "Links…" in the key result "..." menu opens a dialog with the current links (remove button each) and a picker (To-do, Card or Event, search by name ignoring accents, up to 20 results, Add).
+- Server (`src/server/roadmap/actions.ts`): `searchLinkTargets`, `addLink`, `removeLink`; members only; the item and the key result must be in this project and in tools that are on; a duplicate is refused; adding writes one "linked" Activity row, removing writes none. `listObjectives(projectId, toolId)` now returns each key result's links (three extra queries).
+- Tests: unit (`keyResultShare`, `progress` with links, `isEventDone`), database (links to each kind, foreign and unknown items refused, once each, done flags, search, cascade on delete, remove, stranger and removed tool refused, one Activity row each). 123 unit tests, 56 database tests.
+- Checked in Chrome on a production build, by reading the page: linked a to-do, a card and an event from Test Project; chips and their addresses are right; the objective shows 33% (1 of 3 done, the past event); "lap den chum" finds "Lắp đèn chùm". Not checked: finishing a to-do or moving a card to Done in the browser (the database test covers it), how it looks, phone width, a key result with many links.
+- Test data left in Test Project: 3 links on "Buổi huấn luyện 1" (a to-do, a card and an event).
+- Left out (Later): linking files and messages, automatic status changes or a hint when all links are done, linking an objective directly, links shown on the to-do, card and event pages.
+- Steps since last review: 2 of 3.
+
+## Check-ins step 1: questions (2026-12-03, branch `claude/check-ins`, off main)
+
+- Walked through Basecamp's Automatic Check-ins first (notes in memory `basecamp-check-ins.md`; Basecamp was read-only, so answers and replies were not seen). New tool kind "Check-ins" (after Roadmap in Add a tool; icon MessageCircleQuestion). Migration 0028 (applied to production with the owner's OK): `checkin_questions` (text, frequency daily / weekly / biweekly / monthly, weekdays 0 = Sunday to 6, `at_time` "HH:MM" in Vietnam time, `start_on` anchor for every other week, `paused_at`) and `checkin_askees`; both cascade from `project_tools`, so the tool delete and its cascade test cover them. The answers table is not created yet: it comes with step 2 (a small change from the plan, which had all three tables in one migration).
+- Page `/projects/[id]/checkins/[toolId]`: "+ New question" opens a dialog laid out like Basecamp's (question, how often with day chips for daily or a weekday for the others, 9:00am / 4:30pm / your own time, who to ask) and a list of questions with the schedule in words ("Every weekday at 9:00am", "Every other Friday at 9:00am", "On the first Wednesday of each month at 9:00am"), who is asked, a Paused tag, and a "..." menu (Edit, Pause or Resume asking, Delete asked twice, for good until step 22). The project card lists the first questions with their schedule; empty says "No questions yet / Ask your team a recurring question"; hover "Add a question" opens the dialog (`?add=1`).
+- Rules: any member can ask or edit; the people asked must be members and at least one; a daily question needs a day, the others one weekday; a bad time is refused. Adding writes one "asked the check-in question" Activity row, deleting one more; editing and pausing write none. Changing how often resets the every-other-week anchor to today.
+- Found by the unit test: a missing weekday was read as 0 (Sunday); the validator now treats an empty value as missing.
+- Tests: `tests/unit/checkins.test.ts` (schedule wording, question validation), `tests/integration/checkins.test.ts` (members only, another project's tool, people not on the project, edit, pause, delete, Activity, stranger, removed tool). 126 unit tests, 57 database tests.
+- Checked in Chrome on a production build, by reading the page: added the tool, the card and its empty state, "Add a question" opened the dialog and cleared `?add=1`, day chips hide for a weekly question, a Vietnamese weekly question on Friday at 4:30pm saved and reads "Every Friday at 4:30pm", Edit reopens with the same values, card and feed show it. Not checked: pause and delete clicks, the daily day chips and custom time in the browser, how it looks, phone width.
+- Test data left in Test Project: a Check-ins tool with one question.
+- Left out (Later): answering and the question page with answers (step 2), emails and notifications (step 21), rich-text answers, replies, a Bookmark button.
+- Steps since last review: 3 of 3. Review 14 is due before step 2 (answers).
+
+## Check-ins step 2: answers (2026-12-03, branch `claude/check-ins-answers`, stacked on `claude/check-ins`)
+
+- Done before Review 14 at the owner's request ("do step 2 before the review"). This overrides the "review after every 3 steps" rule once: Review 14 now covers four steps (Roadmap on the front page, Roadmap Links, Check-ins step 1, Check-ins step 2) and must run before anything new starts.
+- Migration 0029 (applied to production with the owner's OK): `checkin_answers` (question, user, `for_date`, body; one answer per person per asking; cascades from the question and the tool). Plain-text answers, 5,000 characters (`parseComment`), like comments.
+- When is a question open? No background job: `latestAsking` in `src/lib/checkins.ts` finds the last scheduled time that has passed in Vietnam time and came after the question was set up (daily on its days, weekly, every other week counted 14 days from the first matching weekday, monthly on the first such weekday of the month). Only that latest asking can be answered; a missed one stays the latest until the next. The viewer has it open when they are asked, the question is not paused, and they have not answered it. `isAskingDay`, `latestAsking`, `zoneParts` (in `format.ts`).
+- Tool page: each question links to its page, shows "n of m answered" for the latest asking, an amber "Waiting for your answer" tag, and a banner "You have N check-ins to answer". Question page `/checkins/[toolId]/q/[questionId]`: the answer form when open (reuses `CommentForm`, now with `label` and `button` props), "Still waiting on" the people who have not answered, and every answer by day, newest first (avatar, name, time, text). Project card: an amber "N waiting for your answer" line.
+- `answerQuestion` (`src/server/checkins/actions.ts`): members only, the question in this project and its tool on, the person must be asked, not paused, something due, once per asking ("You already answered this one."); writes one "answered" Activity row.
+- Tests: unit (`isAskingDay` for daily, every other week and monthly; `latestAsking` for before and after the time, a Saturday, set up after the time, weekly with nothing due yet, a missed asking), database (open flag, answer once, refused for another project / not asked / paused / not yet due / removed tool / stranger, answers grouped by day, who is still waiting, one Activity row per answer, deleting the question deletes its answers). 128 unit tests, 58 database tests.
+- Checked in Chrome on a production build, by reading the page: the question list links to the question page; a question that is not due shows no answer form and "No answers yet". **Not checked in the browser: posting an answer, the banner and tag, the card line.** To see them a question must already be due, and a brand-new question only becomes due after its next scheduled time; the database test covers the whole flow. (A direct SQL row for a due test question was refused by the auto-mode safety check and not worked around; the owner can add one by hand or wait for the Friday 4:30pm question.)
+- Left out (Later): emails and notifications (step 21), rich-text answers, replies, editing or deleting an answer, a feed of answers on the front page.
+- Steps since last review: 4 of 3 (owner's decision). Review 14 next.
+
+## Review 14 and its fixes (2026-12-03, branch `claude/review-14-fixes`, off `claude/check-ins-answers`)
+
+- Review 14 covered the Roadmap front-page card, Roadmap Links, Check-ins steps 1 and 2. No must-fix. Fixed all findings:
+  1. Deactivated people are no longer counted or waited on in "n of m answered" and "Still waiting on" (their old answers stay).
+  2. Resuming a paused question no longer reopens missed askings: migration 0030 adds `checkin_questions.resumed_at` (applied with the owner's OK); `latestAsking` starts from `resumedAt ?? createdAt`.
+  3. Tests for the every-other-week anchor reset on a frequency change, replacing the people asked, deactivated askees, pause then resume.
+  4. `ROADMAP_CARD` no longer exported (knip).
+- 129 unit tests, 58 database tests. Steps since last review: 0.
+
+## Tool-card redesign, step 0: project home hang (2026-12-03, branch `claude/redesign-step-0`, off `claude/review-14-fixes`)
+
+- The redesign of every tool card and page starts (owner: "do the redesign", Basecamp walkthrough plus the design skills). Plan agreed: one page frame, chat bubbles right for the viewer, a new Roadmap Objectives and Timeline, new cards on the home, then Files, Calendar and Cards. Files default order: **oldest first** (owner, 2026-12-03), on the home card and on the Files page.
+- Found while looking at the pages: the project home loaded once and then hung on every later request (and one database test had hit "statement timeout" earlier). Cause: `postgres.js` pipelines a second query onto a busy connection by default, and Supabase's pooler never answers it, so any page with more queries than connections never finishes. The home runs 25+ queries. Fix: `max_pipeline: 1` in `src/db/index.ts`. Measured: 30 queries on 10 connections hang with the default, 260 ms with the fix; the home now loads 5 times in a row in 0.5-0.9 s.
+- `PRODUCT.md` added at the project root for the Impeccable design skill (product truth only, from this vault; the owner can correct it). Not committed: the design tool's files are git-ignored.
+- 129 unit tests, 58 database tests, lint, format and build pass. Steps since last review: 1 of 3.
+
+## Tool-card redesign, step 1: shared page shell and rows (2026-12-03, branch `claude/redesign-step-1`, off `claude/redesign-step-0`)
+
+- New `ToolPage` (`src/components/tool-page.tsx`): panel, back link, "..." menu, the tool's name, one toolbar row, then the content; the spacing lives only there (title 32px under the bar, toolbar 20px under the title, content 24px under the toolbar). New `row.ts`: `ROW_LIST`, `ROW`, `ROW_LINK` (hairline rows with a soft hover tint, no boxes).
+- Moved onto them: Messages, To-dos and Check-ins. Check-ins rows are no longer boxed cards: question and schedule on the left; "Waiting for your answer" tag, "n of m answered" and the asked people's avatars on the right; the whole row opens the question. The New question button now lives in the toolbar (a `QuestionsProvider` holds the dialog so the button and the row menu both open it; `?add=1` still opens it). Chat, Roadmap, Files, Calendar and Card Table adopt `ToolPage` in their own steps.
+- Checked in Chrome on a production build, by reading the page and screenshots: all three pages put title, toolbar and content at the same heights; New question, Edit and `?add=1` open the dialog. 129 unit tests, 58 database tests, lint, format, build pass; knip lists only the old shadcn items.
+- **Owner's notes for later steps (2026-12-03):** (a) the vertical gap between the tool cards on the project home is too big, and so is the gap from each card's title to its card (step 4); (b) the Card Table tool card on the home and the Card Table page are far from Basecamp and look silly (steps 4 and 5: Basecamp's card is vertical coloured column strips with counts and the name written vertically; its page has a Triage row, tinted columns with a coloured top, "Not now" and "Done" rails; see the 2 Dec walkthrough).
+- Steps since last review: 2 of 3.
+
+## Tool-card redesign, step 2: Chat bubbles and Files order (2026-12-03, branch `claude/redesign-step-2`, off `claude/redesign-step-1`)
+
+- Chat (page and home card), copied from Basecamp's chat seen live: the name and time sit inside the first bubble of a person's run; other people on the left with their avatar and a warm grey bubble; **the viewer on the right** with a pale blue bubble, "time You" in the header and their avatar on the right; a hairline day separator; no tails. The Chat page now uses `ToolPage` (new optional `footer` keeps the composer at the foot). Left (other people's) bubbles checked only on a copy of a bubble in the browser, because the test project has one person; reactions and quoted replies are not built (Later).
+- Files default order is **oldest first** (the order added), on the Files page (Sort menu: Oldest first, Newest first, Name A-Z; `?sort=` only when not the default) and on the home card (once more than 9 exist, the newest 9 are kept, shown oldest first). Checked in Chrome: images first, the newer Google Sheet link last, on both.
+- 129 unit tests, 58 database tests, lint, format, build pass. Steps since last review: 3 of 3: **Review 15 is due before step 3 (Roadmap)**.
+
+## Review 15 and its fixes (2026-12-03, branch `claude/review-15-fixes`, off `claude/redesign-step-2`)
+
+- Review 15 covered redesign steps 0 to 2 (database pipeline fix, `ToolPage` and rows, Chat bubbles, Files oldest first). No must-fix. Fixed all findings:
+  1. A database test (`tests/integration/db-pool.test.ts`) fires 30 queries at once; it passes with `max_pipeline: 1` and times out without it (checked both ways).
+  2. One helper, `orderEntries` in `src/lib/files-order.ts`, orders files and Google links for both the Files page and the home card; 6 unit tests (oldest, newest, name, keep-newest-N, keep 0, ties, file-or-link).
+  3. A Check-ins row tints on hover like the other lists (`ROW_HOVER` in `row.ts`).
+  4. `ToolPage`'s `wide` prop stays (Roadmap and Card Table need it); its comment says so.
+  5. The two chat bubble colours live in `src/components/chat/bubble.ts`.
+  6. `PRODUCT.md` stays in the repo; its stale "Open decisions" now says "Decisions".
+- Also: lighter lines between the tiles of the Files home card (owner's note).
+- 135 unit tests, 59 database tests, lint, format, build pass; knip lists only the old shadcn items. Steps since last review: 0.
+
+## Tool-card redesign, step 3a: Roadmap Objectives (2026-12-03, branch `claude/redesign-step-3a`, off `claude/review-15-fixes`)
+
+- Owner chose **option A all the way** after seeing mockups (Impeccable, static HTML in the scratchpad): the panel is **1216px on every page** (`PageFrame` 76rem, was 68rem); the project home becomes a uniform grid of 368px cards with 16px / 20px gaps and a 30px title row, the Card Table card as Basecamp's vertical coloured strips, the Roadmap card two columns wide with a bigger donut ("31% complete" in the middle, legend only of statuses in use); the Roadmap Timeline as a wide Gantt (sticky labels, soft status fills, progress inside bars, today pill, zoom). The home changes are step 4; the Timeline is 3b; the home Roadmap card is 3c.
+- 3a (this step): the Objectives view on `ToolPage`: a toolbar with an Objectives | Timeline switch, New objective, Filter and Collapse all; no boxes. Each objective is a group: fold chevron, title (with description under it), status pill with its own icon, owner and dates, progress meter and "n% · done of total", "..." menu. Each key result is a hairline row: status icon (click it to pick a status: the old always-visible dropdown is gone), status name, owner and dates, its own progress, "n linked" (opens a list of the linked items, with "Manage links..."), "..." menu (Edit, Links, Move up/down, Delete). Menus show on hover; on a touch screen they always show; narrow screens wrap the row.
+- New: five status icons (a shape each, never colour alone), status colour tokens `--s-*` (soft fill) and `--d-*` (deep ink) in `globals.css`, `RoadmapProvider` (dialogs, fold state, errors, shared with the coming Timeline), `dayLabel` and `datesText` (short dates). Removed: `RoadmapTabs`, `StatusChip`.
+- Checked in Chrome on a production build: the page matches the mockup; the status picker changed a key result's status (set back to Blocked after); Collapse all and Expand all work; Messages on the wider panel looks right. Not checked: phone width; New/Edit dialogs after the move (the dialog code is unchanged, wiring only).
+- 138 unit tests, 59 database tests, lint, format, build pass. Steps since last review: 1 of 3.
+
+## Tool-card redesign, step 3b: Roadmap Timeline (2026-12-03, branch `claude/redesign-step-3b`, off 3a)
+
+- The Timeline is a Gantt that fills the panel: a pinned 300px name column, a day scale that stretches to the panel width (no more fixed 10px a day), Week | Month | Quarter zoom (scrolls sideways when zoomed in), a Today button, weekly lines, and a red "Today · 3 Dec" line and pill.
+- Bars: soft status colour with a darker progress part; key results slimmer than objectives; objectives without dates borrow their key results' span (dashed outline); a one-date item is a diamond; the name sits inside the bar when it fits, else beside it (right, then left). Hover or focus shows a card (status, dates, progress, linked count, owner); click a bar or a name to open the Edit dialog. "Not scheduled" rows have an "Add dates" button that opens the same dialog.
+- Code: `chartPx`, `placeLabel`, `mondays`, `ZOOMS` in `lib/roadmap-timeline.ts` (`PX_PER_DAY` removed), `TimelineControls` in `roadmap-context.tsx`. Page toolbar carries the switch, New objective and the zoom.
+- Checked in Chrome (production build): fit-to-width, Week and Quarter zoom, hover card, Edit dialog. Not checked: phone width; bars cannot be dragged (a `shortcut:` comment says so).
+- 140 unit tests, lint, build pass. Steps since last review: 2 of 3.
+
+## Tool-card redesign, step 3c: Roadmap home card (2026-12-03, branch `claude/redesign-step-3c`, off 3b)
+
+- The card (still two columns wide) has the same soft status bars as the Timeline with a darker progress part, a status icon on each row name, a wider name column (8rem), short month labels (tiny months hidden), a today line with a dot, and "+N more" past five rows.
+- The donut is bigger and thinner with the overall percent complete in the middle (`overallShare`: average of the objectives' progress), a legend of only the statuses in use (icon, name, count), and "N objectives · M key results" under it. The legend's zero rows are gone.
+- Removed the now-unused `dot` and `stroke` class fields of `STATUSES`.
+- Checked in Chrome on the project home (data present). Not checked: empty card, phone width.
+- 141 unit tests, 59 database tests, lint, format, build pass. Steps since last review: 3 of 3, so Review 16 (3a to 3c) is next.

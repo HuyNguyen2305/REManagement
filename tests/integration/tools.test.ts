@@ -28,8 +28,8 @@ vi.mock("@/server/access", () => ({
   },
 }));
 vi.mock("@/lib/storage", () => ({
-  deleteObject: async (key: string) => {
-    removed.push(key);
+  deleteObjects: async (keys: string[]) => {
+    removed.push(...keys);
   },
 }));
 
@@ -207,15 +207,18 @@ d(
           toolId: filesTool.id,
           name: "a.pdf",
           storageKey: `projects/${p3.id}/${crypto.randomUUID()}`,
+          thumbKey: `projects/${p3.id}/${crypto.randomUUID()}`,
           size: 1,
           mimeType: "application/pdf",
           uploadedById: ids.me,
         })
         .returning();
       const oldKey = `projects/${p3.id}/${crypto.randomUUID()}`;
+      const oldThumb = `projects/${p3.id}/${crypto.randomUUID()}`;
       await db.insert(s.fileVersions).values({
         fileId: file.id,
         storageKey: oldKey,
+        thumbKey: oldThumb,
         size: 1,
         mimeType: "application/pdf",
         uploadedById: ids.me,
@@ -241,7 +244,10 @@ d(
       await expect(
         tools.deleteTool(p3.id, filesTool.id, " Files "),
       ).rejects.toThrow(`REDIRECT /projects/${p3.id}`);
-      expect(removed.sort()).toEqual([file.storageKey, oldKey].sort());
+      // Pictures too: the thumbnail copy of the file and of its older version.
+      expect(removed.sort()).toEqual(
+        [file.storageKey, file.thumbKey, oldKey, oldThumb].sort(),
+      );
       expect(
         await db.select().from(s.files).where(eq(s.files.toolId, filesTool.id)),
       ).toHaveLength(0);
@@ -267,5 +273,22 @@ d(
     } finally {
       await db.delete(s.projects).where(eq(s.projects.id, p3.id));
     }
+  },
+);
+
+d(
+  "every table that holds a tool's data is deleted with the tool (cascade)",
+  async () => {
+    const { sql } = await import("drizzle-orm");
+    const rows = await db.execute<{ child: string; action: string }>(sql`
+    select c.conrelid::regclass::text as child, c.confdeltype as action
+    from pg_constraint c
+    where c.contype = 'f' and c.confrelid = 'project_tools'::regclass`);
+    const list = [...rows];
+    expect(list.length).toBeGreaterThan(5);
+    // 'c' = ON DELETE CASCADE. A new tool's table without it would make "Delete tool" fail or leave rows behind.
+    expect(list.filter((r) => r.action !== "c").map((r) => r.child)).toEqual(
+      [],
+    );
   },
 );

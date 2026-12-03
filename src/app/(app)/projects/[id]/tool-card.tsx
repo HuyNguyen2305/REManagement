@@ -8,13 +8,19 @@ import { DeleteToolButton } from "@/components/delete-tool-dialog";
 import { MessagesPreview } from "@/components/messages/messages-preview";
 import { CardsPreview } from "@/components/cards/cards-preview";
 import { ChatPreview } from "@/components/chat/chat-preview";
+import { CheckinsPreview } from "@/components/checkins/checkins-preview";
+import { RoadmapPreview } from "@/components/roadmap/roadmap-preview";
 import { TodosPreview } from "@/components/todos/todos-preview";
 import { addDays, weekStart } from "@/lib/calendar";
+import { getCurrentUser } from "@/lib/auth";
 import { todayDay } from "@/lib/format";
+import { orderEntries } from "@/lib/files-order";
 import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
 import { toolHref, type ProjectTool } from "@/lib/tools";
 import { getBoard } from "@/server/cards/queries";
+import { listQuestions } from "@/server/checkins/queries";
+import { listObjectives } from "@/server/roadmap/queries";
 import { listChat } from "@/server/chat/queries";
 import { listEvents } from "@/server/events/queries";
 import { getFolderView } from "@/server/files/queries";
@@ -23,45 +29,52 @@ import { plainText } from "@/server/messages/text";
 import { listTodoPreview } from "@/server/todos/queries";
 
 // What a card shows depends on the kind of tool; each kind loads only its own tool's data.
-async function Preview({ tool }: { tool: ProjectTool }) {
+async function Preview({
+  projectId,
+  tool,
+}: {
+  projectId: string;
+  tool: ProjectTool;
+}) {
   switch (tool.kind) {
     case "files": {
-      // The top level of this tool, 9 tiles: folders first, then files and Google links (newest first); images get their picture.
+      // The top level of this tool, 9 tiles: folders first, then files and Google links in the order they were added (oldest first,
+      // like the Files page); once there are more than fit, the newest ones are kept. Images get their picture.
       const root = await getFolderView(tool.id, null, { fileLimit: 9 });
-      const shown = root
-        ? [
-            ...root.subfolders.map((f) => ({ folder: f })),
-            ...[
-              ...root.files.map((f) => ({ file: f, at: f.createdAt })),
-              ...root.links.map((l) => ({ link: l, at: l.createdAt })),
-            ].sort((a, b) => b.at.getTime() - a.at.getTime()),
-          ].slice(0, 9)
+      const folders = root?.subfolders.slice(0, 9) ?? [];
+      const entries = root
+        ? orderEntries(root.files, root.links, "oldest", 9 - folders.length)
         : [];
       const thumbs = await signPreviews(
-        shown.flatMap((s) =>
-          "file" in s && previewKind(s.file.mimeType) === "image"
-            ? [previewKey(s.file)]
+        entries.flatMap((e) =>
+          e.file && previewKind(e.file.mimeType) === "image"
+            ? [previewKey(e.file)]
             : [],
         ),
       ).catch(() => new Map<string, string>());
-      const tiles: PreviewTile[] = shown.map((s) =>
-        "folder" in s
-          ? { kind: "folder", id: s.folder.id, name: s.folder.name }
-          : "link" in s
+      const tiles: PreviewTile[] = [
+        ...folders.map((f): PreviewTile => ({
+          kind: "folder",
+          id: f.id,
+          name: f.name,
+        })),
+        ...entries.map((e): PreviewTile =>
+          e.link
             ? {
                 kind: "link",
-                id: s.link.id,
-                name: s.link.title,
-                linkKind: s.link.kind,
+                id: e.link.id,
+                name: e.link.title,
+                linkKind: e.link.kind,
               }
             : {
                 kind: "file",
-                id: s.file.id,
-                name: s.file.name,
-                mimeType: s.file.mimeType,
-                url: thumbs.get(previewKey(s.file)),
+                id: e.file.id,
+                name: e.file.name,
+                mimeType: e.file.mimeType,
+                url: thumbs.get(previewKey(e.file)),
               },
-      );
+        ),
+      ];
       return <FilesPreview tiles={tiles} />;
     }
     case "todos":
@@ -91,9 +104,27 @@ async function Preview({ tool }: { tool: ProjectTool }) {
       return <CalendarPreview today={today} events={events} />;
     }
     case "chat":
-      return <ChatPreview lines={(await listChat(tool.id, 6)).lines} />;
+      return (
+        <ChatPreview
+          lines={(await listChat(tool.id, 6)).lines}
+          viewerId={(await getCurrentUser()).id}
+        />
+      );
     case "cards":
       return <CardsPreview columns={await getBoard(tool.id)} />;
+    case "checkins":
+      return (
+        <CheckinsPreview
+          questions={await listQuestions(tool.id, (await getCurrentUser()).id)}
+        />
+      );
+    case "roadmap":
+      return (
+        <RoadmapPreview
+          objectives={await listObjectives(projectId, tool.id)}
+          today={todayDay()}
+        />
+      );
   }
 }
 
@@ -107,6 +138,8 @@ const ADD: Partial<
   messages: { label: "Add a message", path: "/new" },
   schedule: { label: "Add an event", path: "?add=1" },
   cards: { label: "Add a card", path: "?add=1" },
+  roadmap: { label: "Add an objective", path: "?add=1" },
+  checkins: { label: "Add a question", path: "?add=1" },
 };
 
 // Basecamp's small outlined button: 24px tall, 12px text, no icon (44px on a phone).
@@ -132,7 +165,9 @@ export function ToolCard({
   const href = toolHref(projectId, tool);
   const add = ADD[tool.kind];
   return (
-    <li className="group relative min-w-0 transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] motion-reduce:transition-none">
+    <li
+      className={`group relative min-w-0 ${tool.kind === "roadmap" ? "sm:col-span-2" : ""} transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] motion-reduce:transition-none`}
+    >
       <Link
         href={href}
         aria-label={`Open ${tool.name}`}
@@ -151,7 +186,7 @@ export function ToolCard({
           </Link>
         </div>
       )}
-      <Preview tool={tool} />
+      <Preview projectId={projectId} tool={tool} />
       {isAdmin && (
         <div className={`absolute right-1 bottom-1 z-10 ${SHOWN}`}>
           <DeleteToolButton projectId={projectId} tool={tool} />

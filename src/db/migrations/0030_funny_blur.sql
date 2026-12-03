@@ -1,0 +1,1 @@
+ALTER TABLE "checkin_questions" ADD COLUMN "resumed_at" timestamp with time zone;

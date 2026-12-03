@@ -1,4 +1,5 @@
 import "server-only";
+import { chunk } from "@/lib/chunk";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 // Files live in one private Supabase Storage bucket. Browsers upload straight to it on a signed link, never through a route.
@@ -51,4 +52,14 @@ export async function signPreviews(keys: string[]) {
 export async function deleteObject(key: string) {
   const { error } = await bucket().remove([key]);
   if (error) throw new Error(error.message);
+}
+
+// Many files at once, up to 1,000 per request (Supabase's limit). A failed group is skipped, not fatal: stray files, nothing visible.
+export async function deleteObjects(keys: string[]) {
+  for (const group of chunk(keys, 1000))
+    try {
+      await bucket().remove(group);
+    } catch {
+      // keep going with the next group
+    }
 }

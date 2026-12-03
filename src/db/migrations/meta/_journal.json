@@ -183,6 +183,41 @@
       "when": 1796205570774,
       "tag": "0025_pretty_chameleon",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796264531764,
+      "tag": "0026_jittery_maria_hill",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796267237935,
+      "tag": "0027_flimsy_tyrannus",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796268325894,
+      "tag": "0028_smooth_supernaut",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796268929532,
+      "tag": "0029_grey_dormammu",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796269446287,
+      "tag": "0030_funny_blur",
+      "breakpoints": true
     }
   ]
 }

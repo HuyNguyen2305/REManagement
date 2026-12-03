@@ -26,6 +26,7 @@ import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatShortDate, formatSize } from "@/lib/format";
 import { driveKind } from "@/lib/links";
 import { previewKey, previewKind } from "@/lib/preview";
+import { orderEntries } from "@/lib/files-order";
 import { signPreviews } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { requireTool } from "@/server/access";
@@ -45,7 +46,9 @@ export default async function FilesPage({
 }) {
   const { id, toolId, folder } = await params;
   const query = await searchParams;
-  const sort = query.sort === "name" ? "name" : "newest";
+  // Oldest first is the default: the order things were added.
+  const sort =
+    query.sort === "name" || query.sort === "newest" ? query.sort : "oldest";
   const list = query.view === "list";
   const { project, tool } = await requireTool(id, toolId, "files");
   if ((folder?.length ?? 0) > 1) notFound();
@@ -62,23 +65,8 @@ export default async function FilesPage({
     view.files.length === 0 &&
     view.links.length === 0;
 
-  // Files and Google links share one order: newest first, or by name. Each entry is one or the other.
-  const entries = [
-    ...view.files.map((file) => ({
-      file,
-      link: null,
-      name: file.name,
-      at: file.createdAt.getTime(),
-    })),
-    ...view.links.map((link) => ({
-      file: null,
-      link,
-      name: link.title,
-      at: link.createdAt.getTime(),
-    })),
-  ].sort((a, b) =>
-    sort === "name" ? a.name.localeCompare(b.name, "vi") : b.at - a.at,
-  );
+  // Files and Google links share one order (oldest first by default). Each entry is one or the other.
+  const entries = orderEntries(view.files, view.links, sort);
   // One batch of signed links for the pictures; a failure just leaves the icons.
   const thumbs = await signPreviews(
     view.files
@@ -92,7 +80,7 @@ export default async function FilesPage({
     const q = new URLSearchParams();
     const s = next.sort ?? sort;
     const v = next.view ?? (list ? "list" : "grid");
-    if (s === "name") q.set("sort", s);
+    if (s !== "oldest") q.set("sort", s);
     if (v === "list") q.set("view", v);
     return q.size ? `${to}?${q}` : to;
   };
@@ -110,7 +98,11 @@ export default async function FilesPage({
           <>
             <ArrowDownUp aria-hidden className="size-4" />
             <span className="text-sm font-medium">
-              {sort === "name" ? "Name" : "Newest"}
+              {sort === "name"
+                ? "Name"
+                : sort === "newest"
+                  ? "Newest"
+                  : "Oldest"}
             </span>
           </>
         }
@@ -119,6 +111,7 @@ export default async function FilesPage({
       >
         {(
           [
+            ["oldest", "Oldest first"],
             ["newest", "Newest first"],
             ["name", "Name A–Z"],
           ] as const
