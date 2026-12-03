@@ -26,7 +26,7 @@ export default async function TrashPage({
           <BackLink href={`/projects/${project.id}`} label={project.name} />
         </PanelBar>
         <h1 className="display-title mt-8 text-2xl sm:text-3xl">Trash</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           Items stay here for {TRASH_DAYS} days, then they are deleted for good.
         </p>
 

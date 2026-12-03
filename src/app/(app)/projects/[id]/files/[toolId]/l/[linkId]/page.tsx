@@ -73,7 +73,7 @@ export default async function DriveLinkPage({
         <h1 className="display-title mt-8 text-2xl break-words sm:text-3xl">
           {link.title}
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-2 text-sm text-muted-foreground">
           {link.authorName} on {formatDay(link.createdAt)} ·{" "}
           {driveKind(link.kind)?.name ?? "Google file"}
         </p>
