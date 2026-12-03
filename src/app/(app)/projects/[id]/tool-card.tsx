@@ -37,7 +37,8 @@ async function Preview({
 }) {
   switch (tool.kind) {
     case "files": {
-      // The top level of this tool, 9 tiles: folders first, then files and Google links (newest first); images get their picture.
+      // The top level of this tool, 9 tiles: folders first, then files and Google links in the order they were added (oldest first,
+      // like the Files page); once there are more than fit, the newest ones are kept. Images get their picture.
       const root = await getFolderView(tool.id, null, { fileLimit: 9 });
       const shown = root
         ? [
@@ -45,7 +46,10 @@ async function Preview({
             ...[
               ...root.files.map((f) => ({ file: f, at: f.createdAt })),
               ...root.links.map((l) => ({ link: l, at: l.createdAt })),
-            ].sort((a, b) => b.at.getTime() - a.at.getTime()),
+            ]
+              .sort((a, b) => b.at.getTime() - a.at.getTime())
+              .slice(0, Math.max(0, 9 - root.subfolders.length))
+              .reverse(),
           ].slice(0, 9)
         : [];
       const thumbs = await signPreviews(
@@ -102,7 +106,12 @@ async function Preview({
       return <CalendarPreview today={today} events={events} />;
     }
     case "chat":
-      return <ChatPreview lines={(await listChat(tool.id, 6)).lines} />;
+      return (
+        <ChatPreview
+          lines={(await listChat(tool.id, 6)).lines}
+          viewerId={(await getCurrentUser()).id}
+        />
+      );
     case "cards":
       return <CardsPreview columns={await getBoard(tool.id)} />;
     case "checkins":

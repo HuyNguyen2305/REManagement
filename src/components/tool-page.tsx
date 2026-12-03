@@ -11,17 +11,19 @@ export function ToolPage({
   tool,
   wide,
   toolbar,
+  footer,
   children,
 }: {
   project: { id: string; name: string };
   tool: { id: string; name: string };
   wide?: boolean;
   toolbar?: React.ReactNode;
+  footer?: React.ReactNode; // stays at the foot of the panel (Chat's composer); the content above it fills the height
   children: React.ReactNode;
 }) {
   return (
     <PageFrame wide={wide}>
-      <Workspace>
+      <Workspace className={footer ? "flex flex-col" : undefined}>
         <PanelBar>
           <BackLink href={`/projects/${project.id}`} label={project.name} />
           <ToolPageMenu projectId={project.id} tool={tool} />
@@ -39,7 +41,8 @@ export function ToolPage({
             {toolbar}
           </div>
         )}
-        <div className="mt-6">{children}</div>
+        <div className={footer ? "mt-6 flex-1" : "mt-6"}>{children}</div>
+        {footer}
       </Workspace>
     </PageFrame>
   );
