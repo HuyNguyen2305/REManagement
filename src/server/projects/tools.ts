@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -11,7 +11,7 @@ import {
   messageCategories,
   projectTools,
 } from "@/db/schema";
-import { DEFAULT_COLUMNS } from "@/lib/cards";
+import { DEFAULT_COLUMNS, placeAt } from "@/lib/cards";
 import { DEFAULT_CATEGORIES } from "@/lib/messages";
 import { isToolKind, toolById } from "@/lib/tools";
 import { deleteObjects } from "@/lib/storage";
@@ -198,4 +198,54 @@ export async function renameTool(
   if (!found) return { error: "That tool doesn't exist." };
   refresh(projectId);
   return { ok: true };
+}
+
+// Drag a tool card to a new place on the project home: any member (or Admin). `index` counts the other tools shown; a tool
+// that is turned off keeps its number. Positions are written 0, 1, 2… for the shown tools (older rows may all be 0).
+export async function moveTool(
+  projectId: string,
+  toolId: string,
+  index: number,
+): Promise<{ error?: string }> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(toolId)) return { error: "That tool doesn't exist." };
+  const found = await db.transaction(async (tx) => {
+    const rows = await tx
+      .select({
+        id: projectTools.id,
+        name: projectTools.name,
+        position: projectTools.position,
+        removedAt: projectTools.removedAt,
+      })
+      .from(projectTools)
+      .where(eq(projectTools.projectId, projectId))
+      .orderBy(asc(projectTools.position), asc(projectTools.createdAt));
+    const shown = rows.filter((r) => !r.removedAt);
+    const tool = shown.find((r) => r.id === toolId);
+    if (!tool) return false;
+    const ids = placeAt(
+      shown.map((r) => r.id),
+      toolId,
+      index,
+    );
+    if (ids.every((id, i) => id === shown[i].id)) return true; // dropped where it was
+    for (const [position, id] of ids.entries())
+      if (shown.find((r) => r.id === id)?.position !== position)
+        await tx
+          .update(projectTools)
+          .set({ position })
+          .where(eq(projectTools.id, id));
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "moved",
+      subjectType: "tool",
+      subjectId: toolId,
+      summary: `moved the tool ${tool.name}`,
+    });
+    return true;
+  });
+  if (!found) return { error: "That tool doesn't exist." };
+  refresh(projectId);
+  return {};
 }

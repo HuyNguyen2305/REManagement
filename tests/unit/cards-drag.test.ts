@@ -106,3 +106,16 @@ describe("dropTarget", () => {
     expect(dropTarget(null, null, null)).toBeNull();
   });
 });
+
+describe("slotIndex on the home grid (a double-width card among single ones)", () => {
+  // Row 1: A (single), B (double). Row 2: C, D. Three columns of 100 wide.
+  const wide = { left: 100, top: 0, width: 200, height: 40 };
+  const grid = [box(0, 0), wide, box(0, 60), box(100, 60)];
+  it("drops before or after the double-width card by which half the pointer is in", () => {
+    expect(slotIndex(grid, { x: 140, y: 20 }, true)).toBe(1); // left half of B
+    expect(slotIndex(grid, { x: 260, y: 20 }, true)).toBe(2); // right half of B
+  });
+  it("a drop just past the last card goes last", () => {
+    expect(slotIndex(grid, { x: 170, y: 100 }, true)).toBe(4);
+  });
+});

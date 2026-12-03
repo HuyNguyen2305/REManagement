@@ -150,7 +150,7 @@ const ADD_BUTTON =
 const SHOWN =
   "opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 max-sm:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none";
 
-// One tool on the project home: its name above a live preview. The whole card opens the tool (stretched link, above the
+// One tool on the project home (the grid around it makes it draggable): its name above a live preview. The whole card opens the tool (stretched link, above the
 // preview so no tile or picture is a dead spot; the hover buttons sit above it, and their wrappers let clicks through);
 // renaming lives inside the tool (its "…" menu) and on the Customize page; the trash icon (Admin only) deletes for good, so the home stays quiet.
 export function ToolCard({
@@ -165,9 +165,7 @@ export function ToolCard({
   const href = toolHref(projectId, tool);
   const add = ADD[tool.kind];
   return (
-    <li
-      className={`group relative min-w-0 ${tool.kind === "roadmap" ? "sm:col-span-2" : ""} transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] motion-reduce:transition-none`}
-    >
+    <div className="group relative min-w-0 transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] motion-reduce:transition-none in-data-[drag]:hover:translate-y-0 in-data-[drag]:active:scale-100">
       <Link
         href={href}
         aria-label={`Open ${tool.name}`}
@@ -192,6 +190,6 @@ export function ToolCard({
           <DeleteToolButton projectId={projectId} tool={tool} />
         </div>
       )}
-    </li>
+    </div>
   );
 }

@@ -818,3 +818,12 @@ Owner's list (2026-12-03): drag home cards (1), same smooth menus everywhere (2)
 ## Review 18 fixes (2026-12-03, branch `claude/work`)
 
 Review of steps 6, A and B (business logic and features included). Fixed: `Collapse` stayed clipped after the first fold with reduced motion (no transition end to unclip it), which cut off the status picker and "..." menu in key results; the unused `chip` class on every status; a stale comment in the Timeline. Link hosts, Popover close paths, status picker save and the to-dos fold were checked and fine. Review counter back to 0 of 3.
+
+## Redesign list, step C: drag the project home tool cards (2026-12-03, branch `claude/work`)
+
+- New `ToolGrid` (client) wraps the server-drawn cards: keeps the order, slides the others aside (FLIP, offsetLeft/Top so scrolling does not look like a move), lifts a copy under the pointer, saves on drop. `ToolCard` is now a plain div inside the grid's `li` (Roadmap keeps its double width; the "+" tile stays last, not draggable).
+- Mouse and pen lift after 5px. A finger must hold 350ms (a quicker swipe scrolls the page); after the hold the page stops scrolling, the phone buzzes once, and near the top or bottom edge the page scrolls by itself. Escape cancels. The click that ends a drag does not open the tool.
+- `moveTool(projectId, toolId, index)` in `server/projects/tools.ts`: any member or Admin (owner's choice), one transaction, renumbers the shown tools 0..n (older rows were all 0), tools that are off keep their number, Activity row "moved the tool X", nothing written when dropped where it was. No migration.
+- Tests: grid drop cases for `slotIndex` (unit); `moveTool` order, no-op and bad ids (integration, written, NOT run: needs the production database, ask first).
+- Checked in Chrome with synthetic mouse and touch events: lift, slide, Escape restore, swipe does not lift, hold does. Not checked: a real saved drop (it writes to production), a real phone, the board (untouched). The Card Table board still has its own drag code (kept apart on purpose).
+- Steps since last review: 1 of 3.
