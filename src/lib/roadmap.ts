@@ -9,7 +9,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-not)]",
     ink: "text-[var(--d-not)]",
     name: "Not started",
-    chip: "bg-muted text-muted-foreground",
   },
   {
     id: "on_track",
@@ -18,7 +17,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-on)]",
     ink: "text-[var(--d-on)]",
     name: "On track",
-    chip: "bg-green-100 text-green-800",
   },
   {
     id: "at_risk",
@@ -27,7 +25,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-risk)]",
     ink: "text-[var(--d-risk)]",
     name: "At risk",
-    chip: "bg-amber-100 text-amber-900",
   },
   {
     id: "blocked",
@@ -36,7 +33,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-block)]",
     ink: "text-[var(--d-block)]",
     name: "Blocked",
-    chip: "bg-red-100 text-red-800",
   },
   {
     id: "done",
@@ -45,7 +41,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-done)]",
     ink: "text-[var(--d-done)]",
     name: "Done",
-    chip: "bg-blue-100 text-blue-800",
   },
 ] as const;
 

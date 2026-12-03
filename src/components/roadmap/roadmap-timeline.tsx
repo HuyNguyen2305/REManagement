@@ -100,7 +100,6 @@ export function RoadmapTimeline({
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el) return;
-    // offsetWidth, not clientWidth: a scrollbar appearing must not change the answer, or the chart resizes forever.
     // The room inside the borders: not clientWidth (a scrollbar appearing would change it) and not the border box (that is 2px too wide).
     const measure = () => {
       const room = el.offsetWidth - el.clientLeft * 2;

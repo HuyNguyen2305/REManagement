@@ -4,7 +4,7 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 // Folds its content shut and open smoothly (the grid-rows trick: 0fr to 1fr animates the height, nothing is measured).
-// The content stays mounted, so it keeps its state; it is inert while shut. Clipped only while moving, so menus inside are not cut off.
+// The content stays mounted, so it keeps its state; it is inert while shut. Clipped while shut, and while moving (when motion is on: with reduced motion no transition ends to unclip it), so menus inside are not cut off.
 export function Collapse({
   open,
   children,
@@ -28,7 +28,11 @@ export function Collapse({
     >
       <div
         inert={!open}
-        className={cn("min-h-0", (moving || !open) && "overflow-hidden")}
+        className={cn(
+          "min-h-0",
+          !open && "overflow-hidden",
+          moving && "motion-safe:overflow-hidden",
+        )}
       >
         {children}
       </div>
