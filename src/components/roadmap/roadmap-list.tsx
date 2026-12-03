@@ -16,6 +16,7 @@ import { Collapse } from "@/components/collapse";
 import { EmptyState } from "@/components/empty-state";
 import { Popover } from "@/components/popover";
 import { useRoadmap } from "@/components/roadmap/roadmap-context";
+import { StatusBadge } from "@/components/roadmap/status-badge";
 import { StatusIcon } from "@/components/roadmap/status-icon";
 import {
   MENU_ITEM,
@@ -187,7 +188,6 @@ export function RoadmapList({
         {objectives.map((o) => {
           const p = progress(o.keyResults);
           const folded = r.collapsed.has(o.id);
-          const status = statusOf(o.status);
           return (
             <li
               key={o.id}
@@ -222,15 +222,10 @@ export function RoadmapList({
                   )}
                 </div>
                 <span className={BREAK} />
-                <span
-                  className={cn(
-                    REST,
-                    "inline-flex h-7 items-center gap-1.5 justify-self-start rounded-full border bg-card pr-2.5 pl-2 text-xs font-medium whitespace-nowrap",
-                  )}
-                >
-                  <StatusIcon status={o.status} />
-                  {status.name}
-                </span>
+                <StatusBadge
+                  status={o.status}
+                  className={cn(REST, "justify-self-start")}
+                />
                 <Owner
                   name={o.ownerName}
                   text={datesText(o.startOn, o.endOn, today)}
@@ -329,11 +324,21 @@ function KeyResult({
         "ml-6 min-h-12 border-t border-border/40 first:border-t-0",
       )}
     >
-      <span className="flex justify-center">
+      <span aria-hidden className="max-lg:hidden" />
+      <span
+        className={cn(
+          "min-w-0 py-2 text-[0.85rem] leading-snug break-words max-lg:flex-1 max-lg:basis-48",
+          k.status === "done" && "text-muted-foreground line-through",
+        )}
+      >
+        {k.title}
+      </span>
+      <span className={BREAK} />
+      <span className={cn(REST, "justify-self-start")}>
         <Popover
           label={`Status of ${k.title}: ${status.name}`}
-          trigger={<StatusIcon status={k.status} className="size-[1.15rem]" />}
-          triggerClassName="min-h-8 min-w-8 justify-center rounded-md hover:bg-foreground/10"
+          trigger={<StatusBadge status={k.status} />}
+          triggerClassName="min-h-6 rounded-full transition-[filter] hover:brightness-95 max-lg:min-h-9"
           panelClassName="left-0 w-44 p-1.5"
         >
           {STATUSES.map((s) => (
@@ -355,18 +360,6 @@ function KeyResult({
             </button>
           ))}
         </Popover>
-      </span>
-      <span
-        className={cn(
-          "min-w-0 py-2 text-[0.85rem] leading-snug break-words max-lg:flex-1 max-lg:basis-48",
-          k.status === "done" && "text-muted-foreground line-through",
-        )}
-      >
-        {k.title}
-      </span>
-      <span className={BREAK} />
-      <span className={cn(REST, "text-xs text-muted-foreground")}>
-        {status.name}
       </span>
       <Owner name={k.ownerName} text={datesText(k.startOn, k.endOn, today)} />
       <span className={cn(REST, "flex items-center gap-2.5")}>

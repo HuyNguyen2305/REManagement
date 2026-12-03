@@ -807,3 +807,10 @@ Owner's list (2026-12-03): drag home cards (1), same smooth menus everywhere (2)
 - Folds: new `Collapse` (grid-rows 0fr to 1fr, inert when shut, clipped only while moving) for an objective's key results; `details.fold` for the To-dos "completed" row (Chrome and Edge animate it, other browsers switch).
 - Calendar: the earlier and later arrows moved onto the toolbar line, the "Next 6 weeks" text is gone, so the grid fits without scrolling.
 - Checked in Chrome (opacity and height sampled): menu open and both closes, dialog open and close, objective fold and unfold. Not checked: the To-dos fold, phone width, every menu by hand. Steps since last review: 2 of 3.
+
+## Redesign list, step B: one status design, Gantt scrollbar, three new links (2026-12-03, branch `claude/work`, off main)
+
+- Status (item 4): one `StatusBadge` (icon and name on a 14% tint of the status colour, dark text). It replaces the bordered pill on objective rows, the plain words on key-result rows (that badge now opens the status picker; the old icon-only picker is gone), the words in the Timeline hover card, and the donut legend. The icon alone stays as a row marker (Timeline names, picker rows).
+- Gantt (item 6): the unusable scrollbar was my step 6 change: the chart was sized from the border box, 2px too wide. It is now sized from the room inside the borders (`offsetWidth - 2 * clientLeft`); Month and Quarter zoom show no scrollbar, Week keeps the real one.
+- External links (item 8): Google Meet, YouTube and GameVui.vn added (after Slides, before External Service). Hosts are exact: `meet.google.com`; `youtube.com`, `www.`, `m.` and `youtu.be`; `gamevui.vn` and `www.`. The GameVui logo is `public/logos/gamevui.jpg` (from `assets/logo/`); Meet and YouTube are drawn small. Test added. No migration (the service is plain text).
+- Checked in Chrome: Objectives view, Timeline hover card, home Roadmap legend, the link picker, scrollbar at the three zooms. Not checked: phone width of the new badges, adding a real link of each new kind. Steps since last review: 3 of 3, so Review 18 (steps 6, A and B) is next.

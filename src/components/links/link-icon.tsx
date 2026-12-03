@@ -1,4 +1,5 @@
 import { Link2 } from "lucide-react";
+import Image from "next/image";
 import type { LinkService } from "@/lib/links";
 
 // Google's real colours, drawn small. A page icon (Docs, Sheets, Slides) is the page shape plus its own mark.
@@ -79,6 +80,28 @@ export function LinkIcon({
           <path d="M16 22h16v14H16z" fill="#fff" />
           <path d="M18.5 24.5h11v9h-11z" fill="#f4b400" />
         </Page>
+      ) : id === "google-meet" ? (
+        <svg viewBox="0 0 48 48" aria-hidden className="size-full p-[8%]">
+          <path d="M6 18h10v12H6z" fill="#ea4335" />
+          <path d="M6 30h10v8a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z" fill="#0066da" />
+          <path d="M16 10h14v8H16z" fill="#ffba00" />
+          <path d="M16 18h14v12H16z" fill="#00ac47" />
+          <path d="M16 30h14v11H16z" fill="#00832d" />
+          <path d="M30 20.5 41 12v24l-11-8.5z" fill="#00ac47" />
+        </svg>
+      ) : id === "youtube" ? (
+        <svg viewBox="0 0 48 48" aria-hidden className="size-full p-[6%]">
+          <rect x="3" y="10" width="42" height="28" rx="8" fill="#ff0000" />
+          <path d="m20 17 11 7-11 7z" fill="#fff" />
+        </svg>
+      ) : id === "gamevui" ? (
+        <Image
+          src="/logos/gamevui.jpg"
+          alt=""
+          width={96}
+          height={96}
+          className="size-full rounded-lg object-contain"
+        />
       ) : (
         <Link2 aria-hidden className="size-1/2" />
       )}
