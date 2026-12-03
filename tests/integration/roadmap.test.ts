@@ -199,6 +199,23 @@ d(
     );
     expect(again.keyResults.map((k) => k.title)).toEqual(["Có giá", "Đủ mẫu"]);
 
+    // dragging: straight to a place (and back, so what follows is unchanged)
+    await r.moveObjective(projectId, second.id, 1);
+    expect(
+      (await q.listObjectives(projectId, toolId)).map((o) => o.id)[1],
+    ).toBe(second.id);
+    await r.moveObjective(projectId, second.id, 0);
+    expect((await q.listObjectives(projectId, toolId))[0].id).toBe(second.id);
+    await r.moveKeyResult(projectId, k2.id, 1);
+    const dragged = (await q.listObjectives(projectId, toolId)).find(
+      (o) => o.id === first.id,
+    );
+    expect(dragged?.keyResults.map((k) => k.title)).toEqual([
+      "Đủ mẫu",
+      "Có giá",
+    ]);
+    await r.moveKeyResult(projectId, k2.id, 0);
+
     // edit and delete respect the project
     expect(
       await r.updateObjective(

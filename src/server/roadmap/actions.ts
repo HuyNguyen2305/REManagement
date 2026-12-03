@@ -12,6 +12,7 @@ import {
   todoLists,
   todos,
 } from "@/db/schema";
+import { placeAt } from "@/lib/cards";
 import { foldAccents } from "@/lib/fold-accents";
 import { isLinkKind, isStatus, LINK_LABEL, shift } from "@/lib/roadmap";
 import { isUuid } from "@/lib/uuid";
@@ -160,10 +161,11 @@ export async function deleteObjective(
 }
 
 // Up or down one place among the objectives of the same tool.
+// One place up or down (the "..." menu), or to `index` among the others (dragging; counted without it, clamped).
 export async function moveObjective(
   projectId: string,
   objectiveId: string,
-  direction: "up" | "down",
+  to: "up" | "down" | number,
 ): Promise<RoadmapState> {
   await requireMember(projectId);
   if (!isUuid(objectiveId)) return { error: GONE };
@@ -185,11 +187,18 @@ export async function moveObjective(
       .where(eq(objectives.toolId, me.toolId))
       .orderBy(asc(objectives.position), asc(objectives.createdAt))
       .for("update");
-    const ids = shift(
-      rows.map((r) => r.id),
-      objectiveId,
-      direction,
-    );
+    const ids =
+      typeof to === "number"
+        ? placeAt(
+            rows.map((r) => r.id),
+            objectiveId,
+            to,
+          )
+        : shift(
+            rows.map((r) => r.id),
+            objectiveId,
+            to,
+          );
     for (const [position, id] of ids.entries())
       if (rows.find((r) => r.id === id)?.position !== position)
         await tx
@@ -363,10 +372,11 @@ export async function deleteKeyResult(
   return { ok: true };
 }
 
+// One place up or down (the "..." menu), or to `index` among the others (dragging; counted without it, clamped).
 export async function moveKeyResult(
   projectId: string,
   keyResultId: string,
-  direction: "up" | "down",
+  to: "up" | "down" | number,
 ): Promise<RoadmapState> {
   await requireMember(projectId);
   if (!isUuid(keyResultId)) return { error: GONE };
@@ -388,11 +398,18 @@ export async function moveKeyResult(
       .where(eq(keyResults.objectiveId, me.objectiveId))
       .orderBy(asc(keyResults.position), asc(keyResults.createdAt))
       .for("update");
-    const ids = shift(
-      rows.map((r) => r.id),
-      keyResultId,
-      direction,
-    );
+    const ids =
+      typeof to === "number"
+        ? placeAt(
+            rows.map((r) => r.id),
+            keyResultId,
+            to,
+          )
+        : shift(
+            rows.map((r) => r.id),
+            keyResultId,
+            to,
+          );
     for (const [position, id] of ids.entries())
       if (rows.find((r) => r.id === id)?.position !== position)
         await tx

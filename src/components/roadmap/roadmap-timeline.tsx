@@ -7,6 +7,8 @@ import { useRoadmap } from "@/components/roadmap/roadmap-context";
 import { StatusBadge } from "@/components/roadmap/status-badge";
 import { StatusIcon } from "@/components/roadmap/status-icon";
 import { addDays, daysBetween } from "@/lib/calendar";
+import { placeAt } from "@/lib/cards";
+import { measureSpots, slide, startDrag } from "@/lib/drag-sort";
 import {
   datesText,
   dayLabel,
@@ -26,6 +28,7 @@ import {
   type Span,
 } from "@/lib/roadmap-timeline";
 import { cn } from "@/lib/utils";
+import { moveKeyResult, moveObjective } from "@/server/roadmap/actions";
 import type { KeyResultRow, ObjectiveRow } from "@/server/roadmap/queries";
 
 const LABEL_PX = 300; // the pinned name column
@@ -39,6 +42,7 @@ type Row = {
   share: number;
   span: Span | null;
   child: boolean;
+  parent: string; // the objective this row is or belongs to
   owner: string | null;
   objective?: ObjectiveRow;
   keyResult?: KeyResultRow;
@@ -47,13 +51,51 @@ type Row = {
 // The Timeline view: a Gantt of the same dates, fit to the panel; click a bar or a name to edit.
 // shortcut: bars cannot be dragged to new dates; dates change in the Edit dialog.
 export function RoadmapTimeline({
-  objectives,
+  projectId,
+  objectives: saved,
   today,
 }: {
+  projectId: string;
   objectives: ObjectiveRow[];
   today: string;
 }) {
   const r = useRoadmap();
+  // The order while a row is being dragged (and until the server's list comes back): objectives, and key results per objective.
+  const savedKey = saved
+    .map((o) => `${o.id}:${o.keyResults.map((k) => k.id).join(".")}`)
+    .join("|");
+  const [seen, setSeen] = useState(savedKey);
+  const [order, setOrder] = useState<{
+    objs?: string[];
+    krs?: Record<string, string[]>;
+  }>({});
+  if (seen !== savedKey) {
+    setSeen(savedKey);
+    setOrder({});
+  }
+  const objectives = (order.objs ?? saved.map((o) => o.id)).flatMap((id) => {
+    const o = saved.find((x) => x.id === id);
+    const krs = order.krs?.[id];
+    return o
+      ? [
+          krs
+            ? {
+                ...o,
+                keyResults: krs.flatMap((k) => {
+                  const kr = o.keyResults.find((x) => x.id === k);
+                  return kr ? [kr] : [];
+                }),
+              }
+            : o,
+        ]
+      : [];
+  });
+  const [drag, setDrag] = useState<{ id: string; group: boolean } | null>(null);
+  const dragging = useRef(false);
+  const touching = useRef(false);
+  const chart = useRef<HTMLDivElement>(null);
+  const spots = useRef(new Map<string, { left: number; top: number }>());
+  const off = useRef<(() => void) | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const [avail, setAvail] = useState(0); // the room the chart column has in the panel
   const [labelPx, setLabelPx] = useState(LABEL_PX);
@@ -70,6 +112,7 @@ export function RoadmapTimeline({
       share: progress(o.keyResults).share,
       span: objectiveSpan(o),
       child: false,
+      parent: o.id,
       owner: o.ownerName,
       objective: o,
     },
@@ -80,10 +123,21 @@ export function RoadmapTimeline({
       share: keyResultShare(k),
       span: spanOf(k),
       child: true,
+      parent: o.id,
       owner: k.ownerName,
       keyResult: k,
     })),
   ]);
+  useEffect(() => () => off.current?.(), []);
+
+  // Slide the rows that changed place (only after a reorder made by a drag).
+  const rowsKey = rows.map((x) => x.key).join();
+  useLayoutEffect(() => {
+    spots.current = dragging.current
+      ? slide(chart.current, "row", spots.current)
+      : measureSpots(chart.current, "row");
+  }, [rowsKey]);
+
   const scheduled = rows.filter((x) => x.span);
   const unscheduled = rows.filter((x) => !x.span);
 
@@ -126,6 +180,66 @@ export function RoadmapTimeline({
 
   if (rows.length === 0) return <EmptyState title="No dates yet" />;
 
+  // Drag a row by its name: an objective moves (with its key results) among the objectives, a key result within its objective.
+  function begin(e: React.PointerEvent<HTMLElement>, x: Row) {
+    const root = chart.current;
+    if (e.button !== 0 || !root) return;
+    const sibs = rows.filter(
+      (y) => y.child === x.child && (!x.child || y.parent === x.parent),
+    );
+    if (sibs.length < 2) return;
+    const first = sibs.map((y) => y.key);
+    const before = order;
+    touching.current = e.pointerType === "touch";
+    const row = (k: string) =>
+      root.querySelector<HTMLElement>(`[data-row="${k}"]`);
+    off.current = startDrag(e, {
+      el: e.currentTarget,
+      origin: first.indexOf(x.key),
+      slots: first.map((k) => {
+        const b = row(k)!.getBoundingClientRect();
+        return {
+          left: -1e6,
+          width: 2e6,
+          top: b.top + window.scrollY,
+          height: b.height,
+        };
+      }),
+      spot: () => row(x.key)?.firstElementChild?.getBoundingClientRect(),
+      dress: (c) => {
+        c.style.border = "1px solid var(--border)";
+        c.style.borderRadius = "8px";
+      },
+      onLift: () => {
+        spots.current = measureSpots(root, "row");
+        dragging.current = true;
+        setDrag({ id: x.key, group: !x.child });
+      },
+      onOver: (index) => {
+        const ids = placeAt(first, x.key, index);
+        setOrder((cur) =>
+          x.child
+            ? { ...cur, krs: { ...cur.krs, [x.parent]: ids } }
+            : { ...cur, objs: ids },
+        );
+      },
+      onDrop: (index) =>
+        r.run(async () => {
+          const res = x.child
+            ? await moveKeyResult(projectId, x.key, index)
+            : await moveObjective(projectId, x.key, index);
+          if (res.error) setOrder(before);
+          return res;
+        }),
+      onCancel: () => setOrder(before),
+      onEnd: () => {
+        dragging.current = false;
+        touching.current = false;
+        setDrag(null);
+      },
+    });
+  }
+
   const label = (x: Row) =>
     x.span
       ? `${x.title}. ${statusOf(x.status).name}, ${datesText(x.span.from, x.span.marker ? null : x.span.to, today) ?? ""}, ${Math.round(x.share * 100)}% done`
@@ -145,6 +259,7 @@ export function RoadmapTimeline({
         onScroll={() => setHover(null)}
       >
         <div
+          ref={chart}
           className="relative"
           style={{ width: labelPx + width, minWidth: "100%" }}
           onPointerMove={(e) => {
@@ -248,7 +363,12 @@ export function RoadmapTimeline({
               return (
                 <li
                   key={x.key}
+                  data-row={x.key}
                   className={cn(
+                    drag &&
+                      (x.key === drag.id ||
+                        (drag.group && x.parent === drag.id)) &&
+                      "opacity-40",
                     "group/r flex h-[46px] border-b border-border/50 transition-colors last:border-b-0 hover:bg-foreground/[0.05]",
                     !x.child && "bg-foreground/[0.035]",
                   )}
@@ -256,9 +376,13 @@ export function RoadmapTimeline({
                   <button
                     type="button"
                     onClick={() => edit(x)}
+                    onPointerDown={(e) => begin(e, x)}
+                    onContextMenu={(e) =>
+                      touching.current && e.preventDefault()
+                    }
                     title={x.title}
                     className={cn(
-                      "sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r px-3.5 text-left text-[0.8rem] outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                      "[-webkit-touch-callout:none] sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r select-none px-3.5 text-left text-[0.8rem] outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
                       x.child
                         ? "bg-card pl-9 group-hover/r:bg-[color-mix(in_oklch,var(--card),var(--foreground)_6%)]"
                         : "bg-[color-mix(in_oklch,var(--card),var(--foreground)_3.5%)] font-semibold group-hover/r:bg-[color-mix(in_oklch,var(--card),var(--foreground)_8%)]",
@@ -362,14 +486,25 @@ export function RoadmapTimeline({
                 {unscheduled.map((x) => (
                   <li
                     key={x.key}
-                    className="flex h-[46px] border-b border-border/50 last:border-b-0"
+                    data-row={x.key}
+                    className={cn(
+                      "flex h-[46px] border-b border-border/50 last:border-b-0",
+                      drag &&
+                        (x.key === drag.id ||
+                          (drag.group && x.parent === drag.id)) &&
+                        "opacity-40",
+                    )}
                   >
                     <button
                       type="button"
                       onClick={() => edit(x)}
+                      onPointerDown={(e) => begin(e, x)}
+                      onContextMenu={(e) =>
+                        touching.current && e.preventDefault()
+                      }
                       title={x.title}
                       className={cn(
-                        "sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r bg-card px-3.5 text-left text-[0.8rem] outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
+                        "[-webkit-touch-callout:none] sticky left-0 z-10 flex shrink-0 items-center gap-2 border-r select-none bg-card px-3.5 text-left text-[0.8rem] outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset",
                         x.child ? "pl-9" : "font-semibold",
                       )}
                       style={{ width: labelPx }}

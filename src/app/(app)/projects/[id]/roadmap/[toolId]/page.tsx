@@ -68,7 +68,11 @@ export default async function RoadmapPage({
         }
       >
         {timeline ? (
-          <RoadmapTimeline objectives={objectives} today={today} />
+          <RoadmapTimeline
+            projectId={project.id}
+            objectives={objectives}
+            today={today}
+          />
         ) : (
           <>
             {add === "1" && <ClearAddParam />}
