@@ -1,5 +1,6 @@
 import { Plus } from "lucide-react";
 import { BackLink } from "@/components/back-link";
+import { DeleteToolLink } from "@/components/delete-tool-link";
 import { RenameName } from "@/components/files/rename-name";
 import { PendingButton } from "@/components/pending-button";
 import { ToolIcon } from "@/components/tool-icon";
@@ -18,7 +19,7 @@ export default async function CustomizeToolsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { project } = await requireMember(id);
+  const { project, user } = await requireMember(id);
   const tools = await listTools(project.id);
 
   return (
@@ -32,7 +33,8 @@ export default async function CustomizeToolsPage({
         </h1>
         <p className="mt-2 text-muted-foreground">
           Rename a tool, switch it off to hide it (its content is kept), or add
-          another one. Two Files tools can be called Drawings and Contracts.
+          another one. Admins can also delete a tool for good. Two Files tools
+          can be called Drawings and Contracts.
         </p>
 
         {tools.length > 0 && (
@@ -52,6 +54,12 @@ export default async function CustomizeToolsPage({
                       name={t.name}
                     />
                   </div>
+                  {user.role === "admin" && (
+                    <DeleteToolLink
+                      projectId={project.id}
+                      tool={{ id: t.id, name: t.name }}
+                    />
+                  )}
                   <form action={setToolOn.bind(null, project.id, t.id, !on)}>
                     <button
                       type="submit"

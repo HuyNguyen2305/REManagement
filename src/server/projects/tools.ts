@@ -121,11 +121,14 @@ export async function deleteTool(
     if (!nameMatches(typedName, tool.name)) return "name" as const;
     const [current, older] = await Promise.all([
       tx
-        .select({ key: files.storageKey })
+        .select({ key: files.storageKey, thumb: files.thumbKey })
         .from(files)
         .where(eq(files.toolId, toolId)),
       tx
-        .select({ key: fileVersions.storageKey })
+        .select({
+          key: fileVersions.storageKey,
+          thumb: fileVersions.thumbKey,
+        })
         .from(fileVersions)
         .innerJoin(files, eq(files.id, fileVersions.fileId))
         .where(eq(files.toolId, toolId)),
@@ -139,7 +142,14 @@ export async function deleteTool(
       subjectId: toolId,
       summary: `deleted the tool ${tool.name}`,
     });
-    return [...new Set([...current, ...older].map((r) => r.key))];
+    // The file, its older versions and the thumbnail copies of both.
+    return [
+      ...new Set(
+        [...current, ...older].flatMap((r) =>
+          r.thumb ? [r.key, r.thumb] : [r.key],
+        ),
+      ),
+    ];
   });
   if (!keys) return { error: "That tool doesn't exist." };
   if (keys === "name") return { error: "The name doesn't match." };
