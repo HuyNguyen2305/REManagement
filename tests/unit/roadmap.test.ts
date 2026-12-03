@@ -6,6 +6,7 @@ import {
   isEffort,
   isEventDone,
   isStatus,
+  overallShare,
   keyResultShare,
   progress,
   shift,
@@ -197,4 +198,14 @@ test("every status has its own soft fill, deep ink and icon colour classes", () 
     expect(s.deep).toMatch(/^bg-\[var\(--d-/);
     expect(s.ink).toMatch(/^text-\[var\(--d-/);
   }
+});
+
+test("overall progress is the average of the objectives', 0 when there are none", () => {
+  const done = { status: "done", links: [] };
+  const open = { status: "on_track", links: [] };
+  expect(overallShare([])).toBe(0);
+  expect(overallShare([{ keyResults: [done] }, { keyResults: [open] }])).toBe(
+    0.5,
+  );
+  expect(overallShare([{ keyResults: [] }, { keyResults: [done] }])).toBe(0.5);
 });

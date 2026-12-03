@@ -8,8 +8,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-not)]",
     ink: "text-[var(--d-not)]",
     name: "Not started",
-    dot: "bg-slate-400",
-    stroke: "stroke-slate-400",
     chip: "bg-muted text-muted-foreground",
   },
   {
@@ -18,8 +16,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-on)]",
     ink: "text-[var(--d-on)]",
     name: "On track",
-    dot: "bg-green-500",
-    stroke: "stroke-green-500",
     chip: "bg-green-100 text-green-800",
   },
   {
@@ -28,8 +24,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-risk)]",
     ink: "text-[var(--d-risk)]",
     name: "At risk",
-    dot: "bg-amber-500",
-    stroke: "stroke-amber-500",
     chip: "bg-amber-100 text-amber-900",
   },
   {
@@ -38,8 +32,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-block)]",
     ink: "text-[var(--d-block)]",
     name: "Blocked",
-    dot: "bg-red-500",
-    stroke: "stroke-red-500",
     chip: "bg-red-100 text-red-800",
   },
   {
@@ -48,8 +40,6 @@ export const STATUSES = [
     deep: "bg-[var(--d-done)]",
     ink: "text-[var(--d-done)]",
     name: "Done",
-    dot: "bg-blue-500",
-    stroke: "stroke-blue-500",
     chip: "bg-blue-100 text-blue-800",
   },
 ] as const;
@@ -99,6 +89,15 @@ export function progress(keyResults: Linked[]) {
   return { done, total, share, percent: Math.round(share * 100) };
 }
 
+// How far along the whole roadmap is: the average of the objectives' progress, 0 to 1 (objectives without key results count as 0).
+export function overallShare(objectives: { keyResults: Linked[] }[]) {
+  if (objectives.length === 0) return 0;
+  return (
+    objectives.reduce((n, o) => n + progress(o.keyResults).share, 0) /
+    objectives.length
+  );
+}
+
 // Roadmap dates stay in these years: a typo like "0202" would stretch the Timeline over 1,800 years.
 export const YEAR_MIN = 2000;
 export const YEAR_MAX = 2100;
@@ -123,15 +122,13 @@ export function statusShares(objectives: { status: string }[]) {
   const rows: {
     id: Status;
     name: string;
-    dot: string;
-    stroke: string;
+    ink: string;
     count: number;
     percent: number;
   }[] = STATUSES.map((s) => ({
     id: s.id,
     name: s.name,
-    dot: s.dot,
-    stroke: s.stroke,
+    ink: s.ink,
     count: objectives.filter((o) => o.status === s.id).length,
     percent: 0,
   }));
