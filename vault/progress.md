@@ -775,3 +775,16 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 - Card page and column page: the coloured top is a bar (`bar`) like on the board, no accent border (last hook findings in the cards code).
 - Skipped on purpose: the "Docs | File type" chips of Basecamp's Files (a new filter; the owner was asked and did not take it).
 - Checked in Chrome at desktop width: Calendar, Agenda, card page. Not checked: the column page with cards, phone width, an event on several days. Steps since last review: 3 of 3, so Review 17 (steps 4, 5a, 5b) is next.
+
+## Review 17 fixes (2026-12-03, branch `claude/work`, off main)
+
+Review 17 covered steps 4, 5a and 5b (cards drag, Card Table page and home card, Calendar grid, card and column pages) with a business logic and features check. Server actions (membership, Activity, index rules) were fine. Fixed:
+
+1. Releasing a card over empty space after crossing Done or Not now moved it there. New pure `dropTarget` in `lib/cards.ts` (a strip is forgotten when the pointer leaves it); tests added. Checked in Chrome with real pointer events.
+2. Dead `top` and `left` colour fields removed from `COLUMN_COLORS`.
+3. The slide animation saves positions from the board's corner, so scrolling mid-drag no longer makes cards jump.
+4. Unused shadcn `CardAction` and `CardContent` removed (knip is clean).
+5. Left as is, marked `shortcut:` in `board.tsx`: a refresh landing in the middle of a drag.
+
+Checks: lint, format, typecheck, unit tests, knip, build. Not checked: `test:db` (no server change), phone width, touch. Steps since last review: 0 of 3.
+Branches: only `main` and `backup/main-before-rewrite`, plus `claude/work` while a PR is open; the owner merges it.

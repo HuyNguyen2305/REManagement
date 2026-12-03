@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { moveCardIn, moveColumnIn, slotIndex } from "@/lib/cards";
+import { dropTarget, moveCardIn, moveColumnIn, slotIndex } from "@/lib/cards";
 
 const box = (left: number, top: number) => ({
   left,
@@ -77,5 +77,32 @@ describe("moveColumnIn", () => {
   it("returns the same array when nothing moves", () => {
     expect(moveColumnIn(cols, "x", 0)).toBe(cols);
     expect(moveColumnIn(cols, "t", 1)).toBe(cols);
+  });
+});
+
+describe("dropTarget", () => {
+  const spot = { columnId: "b", index: 1 };
+  it("follows the column the pointer is over", () => {
+    expect(dropTarget(null, { columnId: "a", index: 2 }, null)).toEqual({
+      columnId: "a",
+      index: 2,
+    });
+  });
+  it("sends a card dropped on a strip to its end", () => {
+    expect(dropTarget(null, { columnId: "done" }, null)).toEqual({
+      columnId: "done",
+      index: Infinity,
+    });
+  });
+  it("keeps the last column slot over empty space", () => {
+    const last = { columnId: "a", index: 0 };
+    expect(dropTarget(last, null, spot)).toBe(last);
+  });
+  it("forgets a strip once the pointer leaves it (over a strip, then empty space)", () => {
+    const onStrip = dropTarget(spot, { columnId: "done" }, null);
+    expect(dropTarget(onStrip, null, spot)).toBe(spot);
+  });
+  it("saves nothing when the pointer was never over anything", () => {
+    expect(dropTarget(null, null, null)).toBeNull();
   });
 });

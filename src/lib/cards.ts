@@ -5,81 +5,63 @@ export const COLUMN_COLORS = [
   {
     id: "none",
     name: "No colour",
-    top: "border-t-foreground/25",
     bar: "bg-foreground/25",
-    left: "border-l-foreground/25",
     tint: "bg-muted/50",
     swatch: "bg-card",
   },
   {
     id: "yellow",
     name: "Yellow",
-    top: "border-t-yellow-400",
     bar: "bg-yellow-400",
-    left: "border-l-yellow-400",
     tint: "bg-yellow-50",
     swatch: "bg-yellow-400",
   },
   {
     id: "orange",
     name: "Orange",
-    top: "border-t-orange-400",
     bar: "bg-orange-400",
-    left: "border-l-orange-400",
     tint: "bg-orange-50",
     swatch: "bg-orange-400",
   },
   {
     id: "red",
     name: "Red",
-    top: "border-t-red-400",
     bar: "bg-red-400",
-    left: "border-l-red-400",
     tint: "bg-red-50",
     swatch: "bg-red-400",
   },
   {
     id: "pink",
     name: "Pink",
-    top: "border-t-pink-400",
     bar: "bg-pink-400",
-    left: "border-l-pink-400",
     tint: "bg-pink-50",
     swatch: "bg-pink-400",
   },
   {
     id: "purple",
     name: "Purple",
-    top: "border-t-purple-400",
     bar: "bg-purple-400",
-    left: "border-l-purple-400",
     tint: "bg-purple-50",
     swatch: "bg-purple-400",
   },
   {
     id: "blue",
     name: "Blue",
-    top: "border-t-blue-400",
     bar: "bg-blue-400",
-    left: "border-l-blue-400",
     tint: "bg-blue-50",
     swatch: "bg-blue-400",
   },
   {
     id: "green",
     name: "Green",
-    top: "border-t-green-500",
     bar: "bg-green-500",
-    left: "border-l-green-500",
     tint: "bg-green-50",
     swatch: "bg-green-500",
   },
   {
     id: "brown",
     name: "Brown",
-    top: "border-t-amber-700",
     bar: "bg-amber-700",
-    left: "border-l-amber-700",
     tint: "bg-amber-50",
     swatch: "bg-amber-700",
   },
@@ -201,4 +183,17 @@ export function moveColumnIn<C extends Col>(
   if (next.every((c, i) => c === added[i])) return cols;
   let i = 0;
   return cols.map((c) => (c.kind === "column" ? next[i++] : c));
+}
+
+// Where a dragged card would be saved if released now. `over` is what the pointer is on: a column with its slot, a strip
+// (Not now, Done: no `index`), or nothing. Over nothing it keeps the last column slot, but a strip is forgotten
+// (the card never moved there on screen) and `spot`, the card's place on screen, is used instead.
+export type Drop = { columnId: string; index: number };
+export function dropTarget(
+  last: Drop | null,
+  over: { columnId: string; index?: number } | null,
+  spot: Drop | null,
+): Drop | null {
+  if (over) return { columnId: over.columnId, index: over.index ?? Infinity };
+  return last && last.index !== Infinity ? last : spot;
 }
