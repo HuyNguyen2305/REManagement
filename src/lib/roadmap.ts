@@ -52,3 +52,20 @@ export function progress(keyResults: { status: string }[]) {
   const done = keyResults.filter((k) => k.status === "done").length;
   return { done, total, share: total ? done / total : 0 };
 }
+
+// Roadmap dates stay in these years: a typo like "0202" would stretch the Timeline over 1,800 years.
+export const YEAR_MIN = 2000;
+export const YEAR_MAX = 2100;
+export const yearOk = (day: string) =>
+  Number(day.slice(0, 4)) >= YEAR_MIN && Number(day.slice(0, 4)) <= YEAR_MAX;
+
+// `ids` with `id` moved one place up or down (it stays put at the first or last place).
+export function shift(ids: string[], id: string, direction: "up" | "down") {
+  const at = ids.indexOf(id);
+  const to = Math.max(
+    0,
+    Math.min(ids.length - 1, at + (direction === "up" ? -1 : 1)),
+  );
+  const rest = ids.filter((x) => x !== id);
+  return [...rest.slice(0, to), id, ...rest.slice(to)];
+}

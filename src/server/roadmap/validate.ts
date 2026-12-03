@@ -1,4 +1,4 @@
-import { isEffort, isStatus } from "@/lib/roadmap";
+import { isEffort, isStatus, YEAR_MAX, YEAR_MIN, yearOk } from "@/lib/roadmap";
 import { isUuid } from "@/lib/uuid";
 import { isRealDay } from "@/server/todos/validate";
 
@@ -33,6 +33,8 @@ function parseCommon(formData: FormData): Common | { error: string } {
     return { error: "Pick someone on this project." };
   if ((startOn && !isRealDay(startOn)) || (endOn && !isRealDay(endOn)))
     return { error: "That date isn't valid." };
+  if ((startOn && !yearOk(startOn)) || (endOn && !yearOk(endOn)))
+    return { error: `Pick a year between ${YEAR_MIN} and ${YEAR_MAX}.` };
   if (startOn && endOn && endOn < startOn)
     return { error: "The end can't be before the start." };
   return {

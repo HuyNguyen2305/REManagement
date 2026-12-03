@@ -28,8 +28,8 @@ vi.mock("@/server/access", () => ({
   },
 }));
 vi.mock("@/lib/storage", () => ({
-  deleteObject: async (key: string) => {
-    removed.push(key);
+  deleteObjects: async (keys: string[]) => {
+    removed.push(...keys);
   },
 }));
 
@@ -273,5 +273,22 @@ d(
     } finally {
       await db.delete(s.projects).where(eq(s.projects.id, p3.id));
     }
+  },
+);
+
+d(
+  "every table that holds a tool's data is deleted with the tool (cascade)",
+  async () => {
+    const { sql } = await import("drizzle-orm");
+    const rows = await db.execute<{ child: string; action: string }>(sql`
+    select c.conrelid::regclass::text as child, c.confdeltype as action
+    from pg_constraint c
+    where c.contype = 'f' and c.confrelid = 'project_tools'::regclass`);
+    const list = [...rows];
+    expect(list.length).toBeGreaterThan(5);
+    // 'c' = ON DELETE CASCADE. A new tool's table without it would make "Delete tool" fail or leave rows behind.
+    expect(list.filter((r) => r.action !== "c").map((r) => r.child)).toEqual(
+      [],
+    );
   },
 );

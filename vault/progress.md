@@ -603,3 +603,16 @@ Steps since last review: 0 of 3.
 - Test data left in Test Project's Roadmap: 4 objectives and 3 key results (delete the tool from its "..." menu as Admin, or each item from its menu).
 - Left out (Later): drag to reschedule, dependencies, zoom, a "jump to today" button, export, quarters.
 - Steps since last review: 3 of 3. Review 13 is due before step 3 (Links).
+
+## Review 13 (2026-12-03, branch `claude/roadmap-timeline`, covers 65e97ed..HEAD: tool delete and its cleanup, Roadmap step 1 Objectives, Roadmap step 2 Timeline)
+
+Ran `/ponytail-review` and a dead-code check (knip: only the old shadcn `CardAction` and `CardContent`; no dead files). Fixed:
+
+1. A mistyped year (`0202-12-10`) would stretch the Timeline over 1,800 years (about 22,000 month boxes, a chart 6.6 million pixels wide). Roadmap dates now accept only 2000 to 2100 (`yearOk` in `src/lib/roadmap.ts`, used by the validator). To-do and Calendar dates keep their old rule.
+2. New database test: every foreign key that points at `project_tools` must be ON DELETE CASCADE, so a future tool kind cannot be undeletable.
+3. Tool delete now removes Storage files in groups of 1,000 per request (`deleteObjects`, `chunk` in `src/lib/chunk.ts`) instead of one request per file.
+4. Roadmap actions: one `shift` for moving objectives and key results, one `logDone` for "reached Done", one `ownerError` for the owner check (about 30 lines fewer).
+
+Skipped: nothing. Not checked: how the Timeline looks (screenshots time out), phone width, the pinned label column while scrolling.
+Checks: lint, format, typecheck, 119 unit tests, 55 database tests.
+Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Timeline. Next: Roadmap step 3 (Links), after the two ideas the owner raised (see below).
