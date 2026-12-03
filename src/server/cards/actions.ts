@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq, inArray, max, sql, type AnyColumn } from "drizzle-orm";
+import { and, desc, eq, isNull, max, sql, type AnyColumn } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
@@ -9,13 +9,13 @@ import {
   cardComments,
   cards,
   cardSteps,
-  memberships,
 } from "@/db/schema";
 import { parseComment } from "@/lib/comment";
 import { isColumnColor, placeAt } from "@/lib/cards";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
+import { allMembers } from "@/server/members";
 import { inActiveTool } from "@/server/tool-lookup";
 import type { CommentState } from "@/server/files/comments";
 import {
@@ -374,25 +374,6 @@ export async function deleteCard(
   return { ok: true };
 }
 
-// Assignees must be members of this project: ids come from the browser.
-async function allMembers(
-  tx: Pick<typeof db, "select">,
-  projectId: string,
-  ids: string[],
-) {
-  if (ids.length === 0) return true;
-  const rows = await tx
-    .select({ id: memberships.userId })
-    .from(memberships)
-    .where(
-      and(
-        eq(memberships.projectId, projectId),
-        inArray(memberships.userId, ids),
-      ),
-    );
-  return rows.length === ids.length;
-}
-
 // The card form: title, notes, due day and who it is for. One Activity row says it was updated.
 export async function updateCard(
   projectId: string,
@@ -667,19 +648,25 @@ export async function setStepDone(
 ): Promise<CardState> {
   const { user } = await requireMember(projectId);
   if (!isUuid(stepId)) return { error: STEP_GONE };
+  const mine = and(
+    eq(cardSteps.id, stepId),
+    eq(cardSteps.projectId, projectId),
+    inActiveCard(cardSteps.cardId),
+  );
   const ok = await db.transaction(async (tx) => {
     const [step] = await tx
       .update(cardSteps)
       .set({ completedAt: done ? new Date() : null })
-      .where(
-        and(
-          eq(cardSteps.id, stepId),
-          eq(cardSteps.projectId, projectId),
-          inActiveCard(cardSteps.cardId),
-        ),
-      )
+      // Ticking only touches an open step, so a second click or tab changes and logs nothing.
+      .where(done ? and(mine, isNull(cardSteps.completedAt)) : mine)
       .returning({ title: cardSteps.title });
-    if (!step) return false;
+    if (!step) {
+      const [exists] = await tx
+        .select({ id: cardSteps.id })
+        .from(cardSteps)
+        .where(mine);
+      return !!exists;
+    }
     if (done)
       await logActivity(tx, {
         projectId,

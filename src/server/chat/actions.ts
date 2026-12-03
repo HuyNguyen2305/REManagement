@@ -38,7 +38,8 @@ export async function sendChat(
       verb: "chatted",
       subjectType: "chat_message",
       subjectId: row.id,
-      summary: `wrote in ${gate.tool.name}: ${parsed.body.replace(/\s+/g, " ").slice(0, 80)}`,
+      // No message text here: the feed row would outlive a deleted message.
+      summary: `wrote in ${gate.tool.name}`,
     });
   });
   refresh(projectId);
