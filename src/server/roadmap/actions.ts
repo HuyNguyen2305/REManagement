@@ -4,8 +4,7 @@ import { and, asc, eq, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { keyResults, objectives } from "@/db/schema";
-import { placeAt } from "@/lib/cards";
-import { isStatus } from "@/lib/roadmap";
+import { isStatus, shift } from "@/lib/roadmap";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
@@ -20,6 +19,30 @@ const refresh = (projectId: string) =>
   revalidatePath(`/projects/${projectId}`, "layout");
 const WHO = "Pick someone who is on this project.";
 
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+// Owners come from the browser, so they must be members of this project. Returns the message to show, or null.
+async function ownerError(tx: Tx, projectId: string, ownerId: string | null) {
+  return ownerId && !(await allMembers(tx, projectId, [ownerId])) ? WHO : null;
+}
+
+// A key result reaching Done is logged, like completing a to-do.
+const logDone = (
+  tx: Tx,
+  projectId: string,
+  actorId: string,
+  keyResultId: string,
+  title: string,
+) =>
+  logActivity(tx, {
+    projectId,
+    actorId,
+    verb: "completed",
+    subjectType: "key_result",
+    subjectId: keyResultId,
+    summary: `completed the key result ${title}`,
+  });
+
 // Any member (or Admin) can work the roadmap. Owners must be members: ids come from the browser.
 export async function createObjective(
   projectId: string,
@@ -32,8 +55,8 @@ export async function createObjective(
   const parsed = parseObjective(formData);
   if ("error" in parsed) return parsed;
   const error = await db.transaction(async (tx) => {
-    if (parsed.ownerId && !(await allMembers(tx, projectId, [parsed.ownerId])))
-      return WHO;
+    const bad = await ownerError(tx, projectId, parsed.ownerId);
+    if (bad) return bad;
     const [last] = await tx
       .select({ at: max(objectives.position) })
       .from(objectives)
@@ -74,8 +97,8 @@ export async function updateObjective(
   const parsed = parseObjective(formData);
   if ("error" in parsed) return parsed;
   const error = await db.transaction(async (tx) => {
-    if (parsed.ownerId && !(await allMembers(tx, projectId, [parsed.ownerId])))
-      return WHO;
+    const bad = await ownerError(tx, projectId, parsed.ownerId);
+    if (bad) return bad;
     const [row] = await tx
       .update(objectives)
       .set(parsed)
@@ -153,11 +176,10 @@ export async function moveObjective(
       .where(eq(objectives.toolId, me.toolId))
       .orderBy(asc(objectives.position), asc(objectives.createdAt))
       .for("update");
-    const at = rows.findIndex((r) => r.id === objectiveId);
-    const ids = placeAt(
+    const ids = shift(
       rows.map((r) => r.id),
       objectiveId,
-      at + (direction === "up" ? -1 : 1),
+      direction,
     );
     for (const [position, id] of ids.entries())
       if (rows.find((r) => r.id === id)?.position !== position)
@@ -194,8 +216,8 @@ export async function createKeyResult(
         ),
       );
     if (!objective) return GONE;
-    if (parsed.ownerId && !(await allMembers(tx, projectId, [parsed.ownerId])))
-      return WHO;
+    const bad = await ownerError(tx, projectId, parsed.ownerId);
+    if (bad) return bad;
     const [last] = await tx
       .select({ at: max(keyResults.position) })
       .from(keyResults)
@@ -236,8 +258,8 @@ export async function updateKeyResult(
   const parsed = parseKeyResult(formData);
   if ("error" in parsed) return parsed;
   const error = await db.transaction(async (tx) => {
-    if (parsed.ownerId && !(await allMembers(tx, projectId, [parsed.ownerId])))
-      return WHO;
+    const bad = await ownerError(tx, projectId, parsed.ownerId);
+    if (bad) return bad;
     const [before] = await tx
       .select({ status: keyResults.status })
       .from(keyResults)
@@ -256,14 +278,7 @@ export async function updateKeyResult(
       .where(eq(keyResults.id, keyResultId));
     // Reaching Done (not staying Done) is logged, like completing a to-do.
     if (parsed.status === "done" && before.status !== "done")
-      await logActivity(tx, {
-        projectId,
-        actorId: user.id,
-        verb: "completed",
-        subjectType: "key_result",
-        subjectId: keyResultId,
-        summary: `completed the key result ${parsed.title}`,
-      });
+      await logDone(tx, projectId, user.id, keyResultId, parsed.title);
     return null;
   });
   if (error) return { error };
@@ -298,14 +313,7 @@ export async function setKeyResultStatus(
       .set({ status })
       .where(eq(keyResults.id, keyResultId));
     if (status === "done")
-      await logActivity(tx, {
-        projectId,
-        actorId: user.id,
-        verb: "completed",
-        subjectType: "key_result",
-        subjectId: keyResultId,
-        summary: `completed the key result ${before.title}`,
-      });
+      await logDone(tx, projectId, user.id, keyResultId, before.title);
     return true;
   });
   if (!ok) return { error: GONE };
@@ -371,11 +379,10 @@ export async function moveKeyResult(
       .where(eq(keyResults.objectiveId, me.objectiveId))
       .orderBy(asc(keyResults.position), asc(keyResults.createdAt))
       .for("update");
-    const at = rows.findIndex((r) => r.id === keyResultId);
-    const ids = placeAt(
+    const ids = shift(
       rows.map((r) => r.id),
       keyResultId,
-      at + (direction === "up" ? -1 : 1),
+      direction,
     );
     for (const [position, id] of ids.entries())
       if (rows.find((r) => r.id === id)?.position !== position)

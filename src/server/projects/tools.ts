@@ -14,7 +14,7 @@ import {
 import { DEFAULT_COLUMNS } from "@/lib/cards";
 import { DEFAULT_CATEGORIES } from "@/lib/messages";
 import { isToolKind, toolById } from "@/lib/tools";
-import { deleteObject } from "@/lib/storage";
+import { deleteObjects } from "@/lib/storage";
 import { isUuid } from "@/lib/uuid";
 import { logActivity } from "@/server/activity";
 import { requireAdmin, requireMember } from "@/server/access";
@@ -154,7 +154,7 @@ export async function deleteTool(
   if (!keys) return { error: "That tool doesn't exist." };
   if (keys === "name") return { error: "The name doesn't match." };
   // After the commit: a Storage failure leaves stray files, never a half-deleted tool.
-  await Promise.allSettled(keys.map((k) => deleteObject(k)));
+  await deleteObjects(keys);
   refresh(projectId);
   redirect(`/projects/${projectId}`);
 }
