@@ -1,7 +1,6 @@
 import { addDays, daysBetween } from "@/lib/calendar";
 
 // Timeline maths on plain days ("2026-12-02"); no time zones, so nothing shifts.
-export const PX_PER_DAY = 10;
 const PAD_DAYS = 7;
 const MIN_DAYS = 28;
 
@@ -81,4 +80,40 @@ export function monthBands(from: string, to: string) {
     d = addDays(end, 1);
   }
   return bands;
+}
+
+// How far the chart is zoomed: the least width a day gets. The chart still stretches to fill the panel when the range is short.
+export const ZOOMS = [
+  { id: "week", name: "Week", minPx: 22 },
+  { id: "month", name: "Month", minPx: 8 },
+  { id: "quarter", name: "Quarter", minPx: 3 },
+] as const;
+export type Zoom = (typeof ZOOMS)[number]["id"];
+export const isZoom = (v: unknown): v is Zoom => ZOOMS.some((z) => z.id === v);
+
+// The chart's width in pixels: every day at least `minPx` wide, or the whole panel when that is more.
+export function chartPx(days: number, zoom: Zoom, available: number) {
+  const min = ZOOMS.find((z) => z.id === zoom)!.minPx;
+  return Math.max(available, days * min);
+}
+
+// Where a bar's name goes: inside it when it fits, else beside it on the side with room (right first), else inside anyway (clipped).
+export function placeLabel(
+  barLeft: number,
+  barWidth: number,
+  textWidth: number,
+  chartWidth: number,
+): "inside" | "right" | "left" {
+  if (barWidth >= textWidth + 16) return "inside";
+  if (barLeft + barWidth + 8 + textWidth <= chartWidth) return "right";
+  if (barLeft - 8 - textWidth >= 0) return "left";
+  return "inside";
+}
+
+// The Mondays in the range, as days from its start (for the faint weekly lines).
+export function mondays(from: string, to: string) {
+  const first = (8 - new Date(`${from}T00:00:00Z`).getUTCDay()) % 7; // 0 when `from` is a Monday
+  const out: number[] = [];
+  for (let d = first; d <= daysBetween(from, to); d += 7) out.push(d);
+  return out;
 }

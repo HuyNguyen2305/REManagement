@@ -3,7 +3,10 @@ import {
   barBox,
   monthBands,
   objectiveSpan,
-  PX_PER_DAY,
+  chartPx,
+  isZoom,
+  mondays,
+  placeLabel,
   spanOf,
   timelineRange,
 } from "@/lib/roadmap-timeline";
@@ -59,18 +62,6 @@ test("the range holds every span and today, with a week of air and at least four
   expect(timelineRange([], "2026-12-03").days).toBe(28);
 });
 
-test("a bar's place is counted in days from the range start, and is never narrower than a day", () => {
-  const span = {
-    from: "2026-12-10",
-    to: "2026-12-12",
-    marker: false,
-    derived: false,
-  };
-  expect(barBox(span, "2026-12-03")).toEqual({ left: 7, days: 3 });
-  expect(barBox({ ...span, to: "2026-12-10" }, "2026-12-03").days).toBe(1);
-  expect(PX_PER_DAY).toBe(10);
-});
-
 test("months are banded across a year boundary and clipped to the range", () => {
   const bands = monthBands("2026-12-20", "2027-02-03");
   expect(bands.map((b) => [b.label, b.left, b.days])).toEqual([
@@ -78,4 +69,25 @@ test("months are banded across a year boundary and clipped to the range", () => 
     ["Jan 2027", 12, 31],
     ["Feb 2027", 43, 3],
   ]);
+});
+
+test("the chart fills the panel when the range is short, and grows past it when zoomed in", () => {
+  expect(chartPx(100, "month", 900)).toBe(900);
+  expect(chartPx(100, "week", 900)).toBe(2200);
+  expect(chartPx(100, "quarter", 900)).toBe(900);
+  expect(isZoom("month")).toBe(true);
+  expect(isZoom("year")).toBe(false);
+});
+
+test("a bar's name goes inside when it fits, else on the side with room", () => {
+  expect(placeLabel(100, 200, 120, 900)).toBe("inside");
+  expect(placeLabel(100, 40, 120, 900)).toBe("right");
+  expect(placeLabel(700, 40, 200, 900)).toBe("left");
+  expect(placeLabel(10, 40, 900, 900)).toBe("inside");
+});
+
+test("the Mondays of a range, counted in days from its start", () => {
+  // 2026-11-30 is a Monday
+  expect(mondays("2026-11-30", "2026-12-21")).toEqual([0, 7, 14, 21]);
+  expect(mondays("2026-12-03", "2026-12-15")).toEqual([4, 11]);
 });
