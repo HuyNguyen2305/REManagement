@@ -555,7 +555,7 @@ Steps since last review: 0 of 3.
 - Every update, comment, hold, subtask add and tick writes Activity.
 - Checks: lint, format, typecheck, 105 unit tests, 14 database tests (cards, card details, tools), build; browser: edit form with Vietnamese notes, tile extras, subtask add and tick, comment, rails and the Done page, column menu. Not checked in the browser: dropping a card on a strip, the ON HOLD line, 390px width.
 - Fixed on the way: the edit form wiped its fields after an error (React 19 resets forms; now submitKeeping).
-- Steps since last review: 3 of 3. Review 12 is due now, before the next step.
+- Steps since last review: 3 of 3. Review 12 done (see below).
 - Next: Review 12 (ponytail-review and dead-code check), then the Admin-only permanent tool delete (own PR), then the Roadmap plan.
 
 ## Review 12 fixes (2026-12-02, branch `claude/review-12-fixes`)
@@ -574,6 +574,19 @@ Steps since last review: 0 of 3.
 - Tests: DB test (member refused, wrong/empty name, wrong project, files + version keys sent to Storage, cards and messages tools cascade, Activity row) and unit test for `nameMatches`. 107 unit tests pass. No migration.
 - Not done: no item count in the dialog (says "everything in it"). Browser check on a throwaway tool waits for the owner's OK (production data).
 - Steps since last review: 1 of 3.
+
+## Review 12, second pass (2026-12-03, branch `claude/card-full`, same range: C Chat, D Card Table basic, E Card Table full)
+
+Ran `/ponytail-review` and a dead-code check (knip: only the old shadcn `CardAction` and `CardContent`; no dead files). Fixed:
+
+1. Ticking a subtask twice (two tabs, a double click) rewrote the finish time and logged "completed" twice. Ticking now touches only an open step (same rule as `setTodoDone`). Test ticks twice and expects one Activity row and the same time.
+2. A chat Activity row held the first 80 characters of the message, so a deleted message stayed readable in the feed. The row now says only "wrote in <tool>". Test checks the feed never holds the text. Rows already in production keep their old text (cleaning them is a data change, not done).
+3. `allMembers` was copied in the cards and to-dos actions: now one `src/server/members.ts`.
+
+Skipped, with reason: chat polling refreshes the layout every 10 seconds per open tab (marked `shortcut:`, fine for five people; Supabase Realtime later).
+Not checked: phone width, a real mouse drag onto the Not now and Done strips, the ON HOLD line, two people editing at once.
+Checks: lint, format, typecheck, 105 unit tests, 52 database tests.
+Not a new step: the count stays as set by the tool delete entry above (1 of 3).
 
 ## Tool delete cleanup (2026-12-03, branch `claude/tool-delete-cleanup`, off main)
 

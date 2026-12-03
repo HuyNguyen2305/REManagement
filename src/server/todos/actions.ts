@@ -1,18 +1,13 @@
 "use server";
 
-import { and, eq, inArray, isNull, sql, type AnyColumn } from "drizzle-orm";
+import { and, eq, isNull, sql, type AnyColumn } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import {
-  memberships,
-  todoAssignees,
-  todoComments,
-  todoLists,
-  todos,
-} from "@/db/schema";
+import { todoAssignees, todoComments, todoLists, todos } from "@/db/schema";
 import { parseComment } from "@/lib/comment";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
+import { allMembers } from "@/server/members";
 import { inActiveTool } from "@/server/tool-lookup";
 import { logActivity } from "@/server/activity";
 import type { CommentState } from "@/server/files/comments";
@@ -32,25 +27,6 @@ async function gate(projectId: string) {
 // SQL for "this to-do sits in a list whose tool is not removed".
 const inActiveList = (listIdColumn: AnyColumn) =>
   sql`exists (select 1 from todo_lists l join project_tools pt on pt.id = l.tool_id where l.id = ${listIdColumn} and pt.removed_at is null)`;
-
-// Assignees must be members of this project: ids come from the browser.
-async function allMembers(
-  tx: Pick<typeof db, "select">,
-  projectId: string,
-  ids: string[],
-) {
-  if (ids.length === 0) return true;
-  const rows = await tx
-    .select({ id: memberships.userId })
-    .from(memberships)
-    .where(
-      and(
-        eq(memberships.projectId, projectId),
-        inArray(memberships.userId, ids),
-      ),
-    );
-  return rows.length === ids.length;
-}
 
 export async function createList(
   projectId: string,

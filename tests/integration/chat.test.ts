@@ -122,6 +122,12 @@ d(
         (a) => a.subjectType === "chat_message" && a.verb === "chatted",
       ),
     ).toHaveLength(3);
+    // The feed never holds the message text: it would outlive a deleted message.
+    const said = acts
+      .filter((a) => a.verb === "chatted")
+      .map((a) => a.summary)
+      .join("|");
+    for (const t of ["one", "two", "three"]) expect(said).not.toContain(t);
   },
 );
 

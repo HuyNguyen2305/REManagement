@@ -227,6 +227,25 @@ d(
       .flatMap((c) => c.cards)
       .find((c) => c.id === card.id);
     expect([tile?.stepsDone, tile?.stepsTotal]).toEqual([1, 2]);
+    // A second tick (another tab, a double click) changes nothing and logs nothing more.
+    const stamp = async () =>
+      (
+        await db.query.cardSteps.findFirst({
+          where: eq(s.cardSteps.id, steps[0].id),
+        })
+      )?.completedAt?.getTime();
+    const first = await stamp();
+    expect(await cards.setStepDone(projectId, steps[0].id, true)).toEqual({
+      ok: true,
+    });
+    expect(await stamp()).toBe(first);
+    expect(
+      (
+        await db.query.activity.findMany({
+          where: eq(s.activity.projectId, projectId),
+        })
+      ).filter((a) => a.subjectType === "card_step" && a.verb === "completed"),
+    ).toHaveLength(1);
     expect(await cards.setStepDone(projectId, steps[0].id, false)).toEqual({
       ok: true,
     });
