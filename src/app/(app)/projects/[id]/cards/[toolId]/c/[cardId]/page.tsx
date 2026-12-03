@@ -85,13 +85,15 @@ export default async function CardPage({
                 <dd className="flex flex-wrap items-center gap-3">
                   <span
                     className={cn(
-                      "rounded-md border border-t-4 px-2 py-1 text-sm font-medium",
-                      look.top,
+                      "overflow-hidden rounded-md border text-sm font-medium",
                       look.tint,
                     )}
                   >
-                    {card.columnName}
-                    {card.onHold && " · on hold"}
+                    <span aria-hidden className={cn("block h-1", look.bar)} />
+                    <span className="block px-2 py-1">
+                      {card.columnName}
+                      {card.onHold && " · on hold"}
+                    </span>
                   </span>
                   <CardColumnSelect
                     projectId={project.id}
