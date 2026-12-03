@@ -17,7 +17,13 @@ import { Button } from "@/components/ui/button";
 import { AddColumnDialog } from "@/components/cards/add-column-dialog";
 import { CardMoveMenu } from "@/components/cards/move-menu";
 import { ColumnMenu } from "@/components/cards/column-menu";
-import { columnColor, moveCardIn, moveColumnIn, slotIndex } from "@/lib/cards";
+import {
+  columnColor,
+  dropTarget,
+  moveCardIn,
+  moveColumnIn,
+  slotIndex,
+} from "@/lib/cards";
 import { formatDue, formatShortDate, shortName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { moveCard, moveColumn } from "@/server/cards/actions";
@@ -47,6 +53,7 @@ export function Board({
 }) {
   const router = useRouter();
   const [local, setLocal] = useState(columns); // what is drawn: the server's columns, reordered live while dragging
+  // shortcut: a refresh that lands in the middle of a drag redraws the server's order; fine for five people, hold the refresh while dragging if it shows.
   const [seen, setSeen] = useState(columns);
   if (seen !== columns) {
     setSeen(columns);
@@ -63,7 +70,7 @@ export function Board({
   const root = useRef<HTMLDivElement>(null);
   const live = useRef(local);
   const dragging = useRef(false);
-  const rects = useRef(new Map<string, DOMRect>());
+  const rects = useRef(new Map<string, { left: number; top: number }>());
 
   const triage = local.filter((c) => c.kind === "triage");
   const notNow = local.find((c) => c.kind === "not_now");
@@ -80,11 +87,14 @@ export function Board({
   // Slide whatever changed place to its new spot (FLIP), only while dragging.
   useLayoutEffect(() => {
     live.current = local;
-    const next = new Map<string, DOMRect>();
+    const next = new Map<string, { left: number; top: number }>();
     const animate = dragging.current && !still();
+    // Positions are taken from the board's own corner, so scrolling the page does not look like a move.
+    const o = root.current?.getBoundingClientRect() ?? { left: 0, top: 0 };
     root.current?.querySelectorAll<HTMLElement>("[data-flip]").forEach((el) => {
       const id = el.dataset.flip!;
-      const r = el.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      const r = { left: b.left - o.left, top: b.top - o.top };
       next.set(id, r);
       const was = rects.current.get(id);
       if (
@@ -116,15 +126,17 @@ export function Board({
     if ((e.target as HTMLElement).closest("button")) return;
     const from = { x: e.clientX, y: e.clientY };
     const box = el.getBoundingClientRect();
+    // Where the card is drawn now: a column and its place in it.
+    const spotOf = (): Target | null => {
+      for (const c of live.current) {
+        const i = c.cards.findIndex((x) => x.id === id);
+        if (i >= 0) return { columnId: c.id, index: i };
+      }
+      return null;
+    };
     const origin: Target | null =
       type === "card"
-        ? (() => {
-            for (const c of live.current) {
-              const i = c.cards.findIndex((x) => x.id === id);
-              if (i >= 0) return { columnId: c.id, index: i };
-            }
-            return null;
-          })()
+        ? spotOf()
         : {
             columnId: id,
             index: live.current
@@ -146,10 +158,14 @@ export function Board({
     const over = (x: number, y: number) => {
       if (type === "card") {
         const section = hit(x, y);
-        if (!section) return;
+        if (!section) {
+          target = dropTarget(target, null, spotOf());
+          setRailOver(null);
+          return;
+        }
         const columnId = section.dataset.col!;
         if (section.dataset.rail) {
-          target = { columnId, index: Infinity };
+          target = dropTarget(target, { columnId }, null);
           setRailOver(columnId);
           return;
         }
@@ -160,7 +176,7 @@ export function Board({
           .filter((c) => c.dataset.flip !== id)
           .map((c) => c.getBoundingClientRect());
         const index = slotIndex(others, { x, y }, !!section.dataset.row);
-        target = { columnId, index };
+        target = dropTarget(target, { columnId, index }, null);
         setLocal((cur) => moveCardIn(cur, id, columnId, index));
       } else {
         const others = Array.from(
