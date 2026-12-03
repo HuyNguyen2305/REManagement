@@ -767,3 +767,11 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 - Smoother drag, cards and columns: pointer events instead of the browser's drag. The dragged item is lifted (shadow, slight tilt) and follows the pointer, the others slide aside live (FLIP, 160ms), it settles into its slot on drop and saves in the background; Esc cancels. Pure helpers `slotIndex`, `moveCardIn`, `moveColumnIn` in `lib/cards.ts` with `tests/unit/cards-drag.test.ts`. No new dependency.
 - Mouse and pen only; touch still uses "Move to…" (marked `shortcut:`), no auto-scroll while dragging.
 - Checked in Chrome: card to another column and back, column swap and back, a plain click still opens the card, order kept after reload. Not checked: dragging into Not now or Done, Triage row, many columns, phone width.
+
+## Tool-card redesign, step 5b: Calendar, card and column pages (2026-12-03, branch `claude/redesign-step-5b`, off step-5a)
+
+- Compared Basecamp's Docs & Files, Calendar and card page with ours. Files: already the same (tiles, sort, filter, grid/list); no change. Card page: same structure; no change.
+- Calendar: opens on the six-week grid (Agenda is `?view=agenda`, was the other way round); built on `ToolPage` (`wide` for the grid); event chips show the time, the title and up to 4 assignee avatars.
+- Card page and column page: the coloured top is a bar (`bar`) like on the board, no accent border (last hook findings in the cards code).
+- Skipped on purpose: the "Docs | File type" chips of Basecamp's Files (a new filter; the owner was asked and did not take it).
+- Checked in Chrome at desktop width: Calendar, Agenda, card page. Not checked: the column page with cards, phone width, an event on several days. Steps since last review: 3 of 3, so Review 17 (steps 4, 5a, 5b) is next.

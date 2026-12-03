@@ -58,54 +58,53 @@ export default async function RailPage({
         ) : (
           <div
             id={ITEMS}
-            className={cn(
-              "mt-6 rounded-lg border border-t-4 p-3",
-              look.top,
-              look.tint,
-            )}
+            className={cn("mt-6 overflow-hidden rounded-lg border", look.tint)}
           >
-            <p className="mb-2 text-sm font-semibold">
-              {rail.cards.length} {rail.cards.length === 1 ? "card" : "cards"}
-            </p>
-            {[...days].map(([day, list]) => (
-              <section key={day} className="mt-3">
-                <h2 className="mb-1 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                  {formatDay(list[0].movedAt)}
-                </h2>
-                <ul className="flex flex-col gap-2">
-                  {list.map((card) => (
-                    <li
-                      key={card.id}
-                      data-name={card.title}
-                      className="relative flex items-start justify-between gap-3 rounded-md border bg-card p-2.5"
-                    >
-                      <div className="min-w-0">
-                        <Link
-                          href={`${base}/c/${card.id}`}
-                          className="text-sm font-medium break-words outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
-                        >
-                          {card.title}
-                        </Link>
-                        <p className="mt-0.5 text-xs text-muted-foreground">
-                          By {card.authorName} on{" "}
-                          {formatShortDate(card.createdAt)}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 gap-1">
-                        {card.assignees.map((a) => (
-                          <span key={a.id} title={shortName(a.name)}>
-                            <Avatar
-                              name={a.name}
-                              className="size-5 text-[0.55rem]"
-                            />
-                          </span>
-                        ))}
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+            <span aria-hidden className={cn("block h-1", look.bar)} />
+            <div className="p-3">
+              <p className="mb-2 text-sm font-semibold">
+                {rail.cards.length} {rail.cards.length === 1 ? "card" : "cards"}
+              </p>
+              {[...days].map(([day, list]) => (
+                <section key={day} className="mt-3">
+                  <h2 className="mb-1 text-center text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    {formatDay(list[0].movedAt)}
+                  </h2>
+                  <ul className="flex flex-col gap-2">
+                    {list.map((card) => (
+                      <li
+                        key={card.id}
+                        data-name={card.title}
+                        className="relative flex items-start justify-between gap-3 rounded-md border bg-card p-2.5"
+                      >
+                        <div className="min-w-0">
+                          <Link
+                            href={`${base}/c/${card.id}`}
+                            className="text-sm font-medium break-words outline-none after:absolute after:inset-0 after:rounded-md focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+                          >
+                            {card.title}
+                          </Link>
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            By {card.authorName} on{" "}
+                            {formatShortDate(card.createdAt)}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 gap-1">
+                          {card.assignees.map((a) => (
+                            <span key={a.id} title={shortName(a.name)}>
+                              <Avatar
+                                name={a.name}
+                                className="size-5 text-[0.55rem]"
+                              />
+                            </span>
+                          ))}
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
           </div>
         )}
       </Workspace>
