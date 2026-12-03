@@ -615,3 +615,60 @@ export const cardSteps = pgTable(
   },
   (t) => [index().on(t.cardId, t.position)],
 ).enableRLS();
+
+// A goal on a Roadmap tool. status is a key of src/lib/roadmap.ts; start and end are plain days (no quarters). position orders
+// the objectives inside the tool. Deleted for good (until step 22); its key results go with it.
+export const objectives = pgTable(
+  "objectives",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    status: text("status").notNull().default("not_started"),
+    ownerId: uuid("owner_id").references(() => users.id),
+    startOn: date("start_on", { mode: "string" }),
+    endOn: date("end_on", { mode: "string" }),
+    position: integer("position").notNull().default(0),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.toolId, t.position)],
+).enableRLS();
+
+// A measurable part of an objective. effort is S, M or L (or null). Step 3 links these to to-dos, cards and events.
+export const keyResults = pgTable(
+  "key_results",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    objectiveId: uuid("objective_id")
+      .notNull()
+      .references(() => objectives.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    status: text("status").notNull().default("not_started"),
+    ownerId: uuid("owner_id").references(() => users.id),
+    startOn: date("start_on", { mode: "string" }),
+    endOn: date("end_on", { mode: "string" }),
+    effort: text("effort"),
+    position: integer("position").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.objectiveId, t.position)],
+).enableRLS();

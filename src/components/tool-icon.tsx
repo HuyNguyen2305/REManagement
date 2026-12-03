@@ -5,6 +5,7 @@ import {
   ListTodo,
   MessageCircle,
   MessagesSquare,
+  Target,
   type LucideIcon,
 } from "lucide-react";
 import type { ToolKind } from "@/lib/tools";
@@ -16,6 +17,7 @@ const ICONS: Record<ToolKind, LucideIcon> = {
   schedule: CalendarDays,
   chat: MessageCircle,
   cards: Columns3,
+  roadmap: Target,
 };
 
 export function ToolIcon({

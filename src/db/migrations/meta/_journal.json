@@ -183,6 +183,13 @@
       "when": 1796205570774,
       "tag": "0025_pretty_chameleon",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796264531764,
+      "tag": "0026_jittery_maria_hill",
+      "breakpoints": true
     }
   ]
 }

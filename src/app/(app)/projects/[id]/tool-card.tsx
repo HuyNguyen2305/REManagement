@@ -8,6 +8,7 @@ import { DeleteToolButton } from "@/components/delete-tool-dialog";
 import { MessagesPreview } from "@/components/messages/messages-preview";
 import { CardsPreview } from "@/components/cards/cards-preview";
 import { ChatPreview } from "@/components/chat/chat-preview";
+import { RoadmapPreview } from "@/components/roadmap/roadmap-preview";
 import { TodosPreview } from "@/components/todos/todos-preview";
 import { addDays, weekStart } from "@/lib/calendar";
 import { todayDay } from "@/lib/format";
@@ -15,6 +16,7 @@ import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
 import { toolHref, type ProjectTool } from "@/lib/tools";
 import { getBoard } from "@/server/cards/queries";
+import { listObjectives } from "@/server/roadmap/queries";
 import { listChat } from "@/server/chat/queries";
 import { listEvents } from "@/server/events/queries";
 import { getFolderView } from "@/server/files/queries";
@@ -94,6 +96,8 @@ async function Preview({ tool }: { tool: ProjectTool }) {
       return <ChatPreview lines={(await listChat(tool.id, 6)).lines} />;
     case "cards":
       return <CardsPreview columns={await getBoard(tool.id)} />;
+    case "roadmap":
+      return <RoadmapPreview objectives={await listObjectives(tool.id, 3)} />;
   }
 }
 
@@ -107,6 +111,7 @@ const ADD: Partial<
   messages: { label: "Add a message", path: "/new" },
   schedule: { label: "Add an event", path: "?add=1" },
   cards: { label: "Add a card", path: "?add=1" },
+  roadmap: { label: "Add an objective", path: "?add=1" },
 };
 
 // Basecamp's small outlined button: 24px tall, 12px text, no icon (44px on a phone).

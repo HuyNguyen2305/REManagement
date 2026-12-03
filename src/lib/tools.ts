@@ -30,6 +30,11 @@ export const TOOLS = [
     name: "Card Table",
     description: "Track work with cards and columns",
   },
+  {
+    id: "roadmap",
+    name: "Roadmap",
+    description: "Set goals and track their progress",
+  },
 ] as const;
 
 export type ToolKind = (typeof TOOLS)[number]["id"];
