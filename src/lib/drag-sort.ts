@@ -1,7 +1,7 @@
 import { slotAt, type Box } from "@/lib/cards";
 
-export const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
-export const still = () =>
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const still = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const HOLD_MS = 350; // a finger must rest this long before an item lifts (a quicker swipe scrolls the page)
