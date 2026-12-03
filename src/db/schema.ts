@@ -714,3 +714,46 @@ export const roadmapLinks = pgTable(
     ),
   ],
 ).enableRLS();
+
+// A recurring question of a Check-ins tool. frequency: daily | weekly | biweekly | monthly. weekdays: 0 = Sunday to 6 = Saturday
+// (several for daily; one for the others; monthly means the first such weekday of the month). at_time is "HH:MM" in the team's
+// time. start_on anchors "every other week". pausedAt: stops asking, keeps the question.
+export const checkinQuestions = pgTable(
+  "checkin_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    text: text("text").notNull(),
+    frequency: text("frequency").notNull(),
+    weekdays: integer("weekdays").array().notNull(),
+    atTime: text("at_time").notNull(),
+    startOn: date("start_on", { mode: "string" }).notNull(),
+    pausedAt: timestamp("paused_at", { withTimezone: true }),
+    createdById: uuid("created_by_id")
+      .notNull()
+      .references(() => users.id),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.toolId, t.createdAt)],
+).enableRLS();
+
+// The people a question is asked of.
+export const checkinAskees = pgTable(
+  "checkin_askees",
+  {
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => checkinQuestions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.questionId, t.userId] })],
+).enableRLS();

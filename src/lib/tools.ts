@@ -35,6 +35,11 @@ export const TOOLS = [
     name: "Roadmap",
     description: "Set goals and track their progress",
   },
+  {
+    id: "checkins",
+    name: "Check-ins",
+    description: "Automatically ask recurring questions",
+  },
 ] as const;
 
 export type ToolKind = (typeof TOOLS)[number]["id"];
