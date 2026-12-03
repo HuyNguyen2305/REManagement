@@ -4,6 +4,7 @@ import {
   FolderOpen,
   ListTodo,
   MessageCircle,
+  MessageCircleQuestion,
   MessagesSquare,
   Target,
   type LucideIcon,
@@ -18,6 +19,7 @@ const ICONS: Record<ToolKind, LucideIcon> = {
   chat: MessageCircle,
   cards: Columns3,
   roadmap: Target,
+  checkins: MessageCircleQuestion,
 };
 
 export function ToolIcon({
