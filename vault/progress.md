@@ -727,3 +727,9 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 - Removed the now-unused `dot` and `stroke` class fields of `STATUSES`.
 - Checked in Chrome on the project home (data present). Not checked: empty card, phone width.
 - 141 unit tests, 59 database tests, lint, format, build pass. Steps since last review: 3 of 3, so Review 16 (3a to 3c) is next.
+
+## Review 16 fixes (2026-12-03, branch `claude/review-16-fixes`)
+
+- Fixed: dead `formatDueYear`, Collapse all label, tiny donut slice, Today pill, list hover from `ROW_HOVER`, needless `useMemo`.
+- Timeline: whole-row hover tint, bar outline, a date guide that follows the mouse; legend and long empty-state text removed.
+- Home Roadmap card: kept the name-column layout; short month labels, even weekly grid lines only, rows stretch to fill the card height. A rewrite with names beside the bars was tried and dropped (owner preferred the earlier one).

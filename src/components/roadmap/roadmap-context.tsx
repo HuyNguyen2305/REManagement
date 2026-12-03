@@ -2,13 +2,7 @@
 
 import { ChevronsDownUp, ChevronsUpDown, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  useTransition,
-} from "react";
+import { createContext, useContext, useState, useTransition } from "react";
 import { ItemDialog, type ItemValues } from "@/components/roadmap/item-dialog";
 import { LinksDialog } from "@/components/roadmap/links-dialog";
 import { TOOLBAR_NEW } from "@/components/toolbar";
@@ -58,7 +52,7 @@ export function useRoadmap() {
   return r;
 }
 
-// Holds what the Objectives and Timeline views share: the New / Edit dialog, the Links dialog, which objectives are folded, the last error.
+// Shared by the Objectives and Timeline views: dialogs, folded objectives, zoom, last error.
 export function RoadmapProvider({
   projectId,
   toolId,
@@ -84,7 +78,7 @@ export function RoadmapProvider({
   const [zoom, setZoom] = useState<Zoom>("month");
   const [todayTick, setTodayTick] = useState(0);
   const [, start] = useTransition();
-  const objectiveIds = useMemo(() => objectives.map((o) => o.id), [objectives]);
+  const objectiveIds = objectives.map((o) => o.id);
 
   const api: Roadmap = {
     newObjective: () => setDialog({ type: "new-objective" }),
@@ -179,7 +173,7 @@ export function NewObjectiveButton() {
 export function CollapseAllButton() {
   const { collapsed, objectiveIds, setAllCollapsed } = useRoadmap();
   if (objectiveIds.length === 0) return null;
-  const all = collapsed.size >= objectiveIds.length;
+  const all = objectiveIds.every((id) => collapsed.has(id));
   const Icon = all ? ChevronsUpDown : ChevronsDownUp;
   return (
     <button

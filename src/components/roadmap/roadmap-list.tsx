@@ -30,6 +30,7 @@ import {
   statusOf,
   STATUSES,
 } from "@/lib/roadmap";
+import { ROW_HOVER } from "@/components/row";
 import { cn } from "@/lib/utils";
 import {
   deleteKeyResult,
@@ -40,13 +41,11 @@ import {
 } from "@/server/roadmap/actions";
 import type { KeyResultRow, ObjectiveRow } from "@/server/roadmap/queries";
 
-// One row, as a grid on a wide screen (icon, title, status, owner and dates, progress, links, menu) and wrapping lines on a narrow one.
-const ROW =
-  "group/row relative -mx-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-xl px-2.5 transition-colors hover:bg-foreground/[0.04] focus-within:bg-foreground/[0.04] lg:grid lg:grid-cols-[22px_minmax(0,1fr)_120px_212px_180px_72px_34px]";
+const OBJ_ROW = `${ROW_HOVER} group/row relative -mx-2.5 flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-xl px-2.5 focus-within:bg-foreground/[0.04] lg:grid lg:grid-cols-[22px_minmax(0,1fr)_120px_212px_180px_72px_34px]`;
 // The "..." menu button shows on hover or focus; a touch screen has no hover, so it always shows there.
 const MENU_SHOWN =
   "max-lg:order-1 opacity-0 transition-opacity duration-150 group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-[details[open]]:opacity-100 max-lg:opacity-100 [@media(hover:none)]:opacity-100 motion-reduce:transition-none";
-// On a narrow screen the title line ends after the menu; this forces the rest onto the next line.
+// Narrow screens: forces the rest of the row onto its own line.
 const BREAK = "order-2 basis-full lg:hidden";
 const REST = "max-lg:order-3";
 
@@ -86,8 +85,7 @@ function Owner({ name, text }: { name: string | null; text: string | null }) {
   );
 }
 
-// The Objectives view: each objective is a group with its key results under it as hairline rows. Status, progress and dates are on the
-// row; Edit, Links, Move and Delete are in the "..." menu (shown on hover); a key result's status changes from its icon.
+// The Objectives view: objectives as groups, key results as hairline rows.
 export function RoadmapList({
   projectId,
   toolId,
@@ -162,13 +160,7 @@ export function RoadmapList({
     </span>
   );
 
-  if (objectives.length === 0)
-    return (
-      <EmptyState
-        title="No objectives yet"
-        text="Set a goal, then add the key results that show it is done."
-      />
-    );
+  if (objectives.length === 0) return <EmptyState title="No objectives yet" />;
 
   return (
     <>
@@ -201,7 +193,7 @@ export function RoadmapList({
               data-name={`${o.title} ${o.keyResults.map((k) => k.title).join(" ")}`}
               className="border-b py-2"
             >
-              <div className={cn(ROW, "min-h-14")}>
+              <div className={cn(OBJ_ROW, "min-h-14")}>
                 <button
                   type="button"
                   aria-expanded={!folded}
@@ -333,7 +325,7 @@ function KeyResult({
     <li
       id={`k-${k.id}`}
       className={cn(
-        ROW,
+        OBJ_ROW,
         "ml-6 min-h-12 border-t border-border/40 first:border-t-0",
       )}
     >
