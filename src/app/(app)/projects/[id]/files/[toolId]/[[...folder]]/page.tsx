@@ -107,7 +107,7 @@ export default async function FilesPage({
           </>
         }
         triggerClassName={TOOLBAR_SELECT}
-        panelClassName="left-0 w-44 p-1"
+        panelClassName="left-0 w-44 p-1.5"
       >
         {(
           [

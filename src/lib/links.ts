@@ -26,6 +26,24 @@ export const LINK_SERVICES = [
     placeholder: "https://docs.google.com/presentation/d/…",
   },
   {
+    id: "google-meet",
+    name: "Google Meet",
+    hosts: ["meet.google.com"],
+    placeholder: "https://meet.google.com/…",
+  },
+  {
+    id: "youtube",
+    name: "YouTube",
+    hosts: ["youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"],
+    placeholder: "https://www.youtube.com/watch?v=…",
+  },
+  {
+    id: "gamevui",
+    name: "GameVui.vn",
+    hosts: ["gamevui.vn", "www.gamevui.vn"],
+    placeholder: "https://gamevui.vn/…",
+  },
+  {
     id: "link",
     name: "External Service",
     hosts: null,

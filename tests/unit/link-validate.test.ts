@@ -80,3 +80,18 @@ test("a Google link in Docs & Files must be Google, a known kind, titled and not
   bad({ title: "  " });
   bad({ notes: "x".repeat(5001) });
 });
+
+test("Google Meet, YouTube and GameVui.vn links only accept their own sites", () => {
+  const ok = (service: string, url: string) =>
+    expect(parseLinkInput(service, form("x", url))).toHaveProperty("url");
+  const bad = (service: string, url: string) =>
+    expect(parseLinkInput(service, form("x", url))).toHaveProperty("error");
+  ok("google-meet", "https://meet.google.com/abc-defg-hij");
+  ok("youtube", "https://www.youtube.com/watch?v=1");
+  ok("youtube", "https://youtu.be/1");
+  ok("youtube", "youtube.com/watch?v=1");
+  ok("gamevui", "https://gamevui.vn/game-hay/");
+  bad("google-meet", "https://example.com/abc");
+  bad("youtube", "https://youtube.com.evil.com/x");
+  bad("gamevui", "https://gamevui.com/x");
+});

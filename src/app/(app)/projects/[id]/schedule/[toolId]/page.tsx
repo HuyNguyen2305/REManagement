@@ -109,6 +109,24 @@ export default async function SchedulePage({
               Agenda
             </Link>
           </div>
+          {grid && (
+            <div className="flex items-center">
+              <Link
+                href={`${base}?from=${addDays(rangeStart, -42)}`}
+                aria-label="Earlier weeks"
+                className="flex size-9 items-center justify-center rounded-full outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:size-11"
+              >
+                <ChevronLeft aria-hidden className="size-4" />
+              </Link>
+              <Link
+                href={`${base}?from=${addDays(rangeStart, 42)}`}
+                aria-label="Later weeks"
+                className="flex size-9 items-center justify-center rounded-full outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:size-11"
+              >
+                <ChevronRight aria-hidden className="size-4" />
+              </Link>
+            </div>
+          )}
           {!grid && <FilterBox target={ITEMS} label="Filter events" />}
         </>
       }
@@ -116,23 +134,6 @@ export default async function SchedulePage({
       {clearAdd}
       {grid ? (
         <section aria-label="Calendar">
-          <div className="mb-3 flex items-center justify-center gap-4">
-            <Link
-              href={`${base}?from=${addDays(rangeStart, -42)}`}
-              aria-label="Previous 6 weeks"
-              className="flex size-11 items-center justify-center rounded-full outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <ChevronLeft aria-hidden className="size-4" />
-            </Link>
-            <span className="text-sm font-semibold">Next 6 weeks</span>
-            <Link
-              href={`${base}?from=${addDays(rangeStart, 42)}`}
-              aria-label="Next 6 weeks"
-              className="flex size-11 items-center justify-center rounded-full outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <ChevronRight aria-hidden className="size-4" />
-            </Link>
-          </div>
           <div className="overflow-x-auto">
             <div className="grid grid-cols-7 sm:min-w-[44rem] border-t border-l">
               {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (

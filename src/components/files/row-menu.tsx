@@ -1,3 +1,4 @@
+import { MENU_ROW } from "@/components/tool-menu";
 import { MoreVertical } from "lucide-react";
 import { Popover } from "@/components/popover";
 
@@ -16,7 +17,7 @@ export function RowMenu({
         label={`Options for ${name}`}
         trigger={<MoreVertical aria-hidden className="size-4" />}
         triggerClassName="size-11 justify-center rounded-full text-foreground/70 opacity-0 transition-opacity duration-150 hover:bg-muted hover:text-foreground group-focus-within:opacity-100 group-hover:opacity-100 pointer-coarse:opacity-100 motion-reduce:transition-none sm:size-9 [[open]>&]:opacity-100"
-        panelClassName="left-0 w-48 p-1"
+        panelClassName="left-0 w-48 p-1.5"
       >
         {children}
       </Popover>
@@ -36,10 +37,7 @@ export function RowMenuItem({
 }) {
   return (
     <form action={action}>
-      <button
-        type="submit"
-        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm outline-none hover:bg-muted focus-visible:bg-muted sm:min-h-9"
-      >
+      <button type="submit" className={MENU_ROW}>
         {icon}
         {children}
       </button>

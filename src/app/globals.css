@@ -302,10 +302,89 @@
   min-height: 12rem;
 }
 
-/* Menus open from their trigger: a short fade and a slight grow, never from nothing (scale starts at .96). */
+/* Motion: one curve and a few durations for the whole app; change the speed here. Menus open in 180ms and close faster (120ms). */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --dur-menu-in: 180ms;
+  --dur-menu-out: 120ms;
+  --dur-dialog-in: 220ms;
+  --dur-dialog-out: 140ms;
+  --dur-fold: 220ms;
+  interpolate-size: allow-keywords;
+}
+
+/* Menus open from their trigger: a short fade and a slight grow, never from nothing (scale starts at .96). They leave the same way, a little quicker. */
 @keyframes pop-in {
   from {
     opacity: 0;
     transform: scale(0.96);
+  }
+}
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pop-panel {
+    animation: pop-in var(--dur-menu-in) var(--ease-out);
+  }
+  details[data-closing] > .pop-panel {
+    animation: pop-out var(--dur-menu-out) var(--ease-out) forwards;
+  }
+
+  /* Dialogs: a soft rise and fade, the dark backdrop fades with them; leaving takes less time than arriving. */
+  dialog {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.98);
+    transition:
+      opacity var(--dur-dialog-out) var(--ease-out),
+      transform var(--dur-dialog-out) var(--ease-out),
+      overlay var(--dur-dialog-out) allow-discrete,
+      display var(--dur-dialog-out) allow-discrete;
+  }
+  dialog[open] {
+    opacity: 1;
+    transform: none;
+    transition:
+      opacity var(--dur-dialog-in) var(--ease-out),
+      transform var(--dur-dialog-in) var(--ease-out),
+      overlay var(--dur-dialog-in) allow-discrete,
+      display var(--dur-dialog-in) allow-discrete;
+  }
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      transform: translateY(0.5rem) scale(0.98);
+    }
+  }
+  dialog::backdrop {
+    opacity: 0;
+    transition:
+      opacity var(--dur-dialog-out) var(--ease-out),
+      overlay var(--dur-dialog-out) allow-discrete,
+      display var(--dur-dialog-out) allow-discrete;
+  }
+  dialog[open]::backdrop {
+    opacity: 1;
+    transition-duration: var(--dur-dialog-in);
+  }
+  @starting-style {
+    dialog[open]::backdrop {
+      opacity: 0;
+    }
+  }
+
+  /* A <details> with class "fold" opens and closes its content smoothly (Chrome and Edge; elsewhere it just switches). */
+  details.fold::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition:
+      block-size var(--dur-fold) var(--ease-out),
+      content-visibility var(--dur-fold) allow-discrete;
+  }
+  details.fold[open]::details-content {
+    block-size: auto;
   }
 }

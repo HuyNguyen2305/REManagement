@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { useRoadmap } from "@/components/roadmap/roadmap-context";
+import { StatusBadge } from "@/components/roadmap/status-badge";
 import { StatusIcon } from "@/components/roadmap/status-icon";
 import { addDays, daysBetween } from "@/lib/calendar";
 import {
@@ -100,10 +101,12 @@ export function RoadmapTimeline({
     const el = scroller.current;
     if (!el) return;
     // offsetWidth, not clientWidth: a scrollbar appearing must not change the answer, or the chart resizes forever.
+    // The room inside the borders: not clientWidth (a scrollbar appearing would change it) and not the border box (that is 2px too wide).
     const measure = () => {
-      const names = el.offsetWidth < 600 ? LABEL_PX_PHONE : LABEL_PX;
+      const room = el.offsetWidth - el.clientLeft * 2;
+      const names = room < 600 ? LABEL_PX_PHONE : LABEL_PX;
       setLabelPx(names);
-      setAvail(Math.max(0, el.offsetWidth - names));
+      setAvail(Math.max(0, room - names));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -410,7 +413,9 @@ export function RoadmapTimeline({
           </p>
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <dt className="text-muted-foreground">Status</dt>
-            <dd className="text-right">{statusOf(hover.row.status).name}</dd>
+            <dd className="flex justify-end">
+              <StatusBadge status={hover.row.status} />
+            </dd>
             <dt className="text-muted-foreground">Dates</dt>
             <dd className="text-right">
               {datesText(

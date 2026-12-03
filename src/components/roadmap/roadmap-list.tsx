@@ -12,13 +12,16 @@ import {
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { DeleteItem } from "@/components/delete-item";
+import { Collapse } from "@/components/collapse";
 import { EmptyState } from "@/components/empty-state";
 import { Popover } from "@/components/popover";
 import { useRoadmap } from "@/components/roadmap/roadmap-context";
+import { StatusBadge } from "@/components/roadmap/status-badge";
 import { StatusIcon } from "@/components/roadmap/status-icon";
 import {
   MENU_ITEM,
   MENU_PANEL,
+  MENU_ROW,
   MENU_TRIGGER,
   MenuDots,
 } from "@/components/tool-menu";
@@ -185,7 +188,6 @@ export function RoadmapList({
         {objectives.map((o) => {
           const p = progress(o.keyResults);
           const folded = r.collapsed.has(o.id);
-          const status = statusOf(o.status);
           return (
             <li
               key={o.id}
@@ -220,15 +222,10 @@ export function RoadmapList({
                   )}
                 </div>
                 <span className={BREAK} />
-                <span
-                  className={cn(
-                    REST,
-                    "inline-flex h-7 items-center gap-1.5 justify-self-start rounded-full border bg-card pr-2.5 pl-2 text-xs font-medium whitespace-nowrap",
-                  )}
-                >
-                  <StatusIcon status={o.status} />
-                  {status.name}
-                </span>
+                <StatusBadge
+                  status={o.status}
+                  className={cn(REST, "justify-self-start")}
+                />
                 <Owner
                   name={o.ownerName}
                   text={datesText(o.startOn, o.endOn, today)}
@@ -264,30 +261,28 @@ export function RoadmapList({
                   ),
                 })}
               </div>
-              {!folded && (
-                <>
-                  <ul>
-                    {o.keyResults.map((k) => (
-                      <KeyResult
-                        key={k.id}
-                        k={k}
-                        projectId={projectId}
-                        here={here}
-                        today={today}
-                        menu={menu}
-                      />
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    onClick={() => r.newKeyResult(o.id)}
-                    className="mt-0.5 ml-9 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
-                  >
-                    <Plus aria-hidden className="size-4" />
-                    Add a key result
-                  </button>
-                </>
-              )}
+              <Collapse open={!folded}>
+                <ul>
+                  {o.keyResults.map((k) => (
+                    <KeyResult
+                      key={k.id}
+                      k={k}
+                      projectId={projectId}
+                      here={here}
+                      today={today}
+                      menu={menu}
+                    />
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => r.newKeyResult(o.id)}
+                  className="mt-0.5 ml-9 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
+                >
+                  <Plus aria-hidden className="size-4" />
+                  Add a key result
+                </button>
+              </Collapse>
             </li>
           );
         })}
@@ -329,12 +324,22 @@ function KeyResult({
         "ml-6 min-h-12 border-t border-border/40 first:border-t-0",
       )}
     >
-      <span className="flex justify-center">
+      <span aria-hidden className="max-lg:hidden" />
+      <span
+        className={cn(
+          "min-w-0 py-2 text-[0.85rem] leading-snug break-words max-lg:flex-1 max-lg:basis-48",
+          k.status === "done" && "text-muted-foreground line-through",
+        )}
+      >
+        {k.title}
+      </span>
+      <span className={BREAK} />
+      <span className={cn(REST, "justify-self-start")}>
         <Popover
           label={`Status of ${k.title}: ${status.name}`}
-          trigger={<StatusIcon status={k.status} className="size-[1.15rem]" />}
-          triggerClassName="min-h-8 min-w-8 justify-center rounded-md hover:bg-foreground/10"
-          panelClassName="left-0 w-44 p-1"
+          trigger={<StatusBadge status={k.status} />}
+          triggerClassName="min-h-6 rounded-full transition-[filter] hover:brightness-95 max-lg:min-h-9"
+          panelClassName="left-0 w-44 p-1.5"
         >
           {STATUSES.map((s) => (
             <button
@@ -345,25 +350,16 @@ function KeyResult({
               onClick={() =>
                 r.run(() => setKeyResultStatus(projectId, k.id, s.id))
               }
-              className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current]:bg-muted aria-[current]:font-semibold sm:min-h-9"
+              className={cn(
+                MENU_ROW,
+                "aria-[current]:bg-muted aria-[current]:font-semibold",
+              )}
             >
               <StatusIcon status={s.id} />
               {s.name}
             </button>
           ))}
         </Popover>
-      </span>
-      <span
-        className={cn(
-          "min-w-0 py-2 text-[0.85rem] leading-snug break-words max-lg:flex-1 max-lg:basis-48",
-          k.status === "done" && "text-muted-foreground line-through",
-        )}
-      >
-        {k.title}
-      </span>
-      <span className={BREAK} />
-      <span className={cn(REST, "text-xs text-muted-foreground")}>
-        {status.name}
       </span>
       <Owner name={k.ownerName} text={datesText(k.startOn, k.endOn, today)} />
       <span className={cn(REST, "flex items-center gap-2.5")}>
@@ -387,10 +383,7 @@ function KeyResult({
             <ul>
               {k.links.map((l) => (
                 <li key={l.id}>
-                  <Link
-                    href={l.href}
-                    className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
-                  >
+                  <Link href={l.href} className={MENU_ROW}>
                     {l.done ? (
                       <Check
                         aria-label="Done"

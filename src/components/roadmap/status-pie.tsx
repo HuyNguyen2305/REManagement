@@ -1,4 +1,4 @@
-import { StatusIcon } from "@/components/roadmap/status-icon";
+import { StatusBadge } from "@/components/roadmap/status-badge";
 import { overallShare, statusShares } from "@/lib/roadmap";
 import { cn } from "@/lib/utils";
 import type { ObjectiveRow } from "@/server/roadmap/queries";
@@ -65,9 +65,11 @@ export function StatusPie({
       </div>
       <ul className="flex w-full flex-col gap-1 text-xs">
         {used.map((s) => (
-          <li key={s.id} className="flex items-center gap-1.5">
-            <StatusIcon status={s.id} className="size-3.5" />
-            <span className="min-w-0 flex-1 truncate">{s.name}</span>
+          <li key={s.id} className="flex items-center justify-between gap-1.5">
+            <StatusBadge
+              status={s.id}
+              className="h-5 pr-2 pl-1 text-[0.7rem]"
+            />
             <span className="shrink-0 tabular-nums">{s.count}</span>
           </li>
         ))}

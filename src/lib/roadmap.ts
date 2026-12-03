@@ -4,6 +4,7 @@
 export const STATUSES = [
   {
     id: "not_started",
+    tint: "bg-[color-mix(in_oklch,var(--d-not)_14%,transparent)]",
     soft: "bg-[var(--s-not)]",
     deep: "bg-[var(--d-not)]",
     ink: "text-[var(--d-not)]",
@@ -12,6 +13,7 @@ export const STATUSES = [
   },
   {
     id: "on_track",
+    tint: "bg-[color-mix(in_oklch,var(--d-on)_14%,transparent)]",
     soft: "bg-[var(--s-on)]",
     deep: "bg-[var(--d-on)]",
     ink: "text-[var(--d-on)]",
@@ -20,6 +22,7 @@ export const STATUSES = [
   },
   {
     id: "at_risk",
+    tint: "bg-[color-mix(in_oklch,var(--d-risk)_14%,transparent)]",
     soft: "bg-[var(--s-risk)]",
     deep: "bg-[var(--d-risk)]",
     ink: "text-[var(--d-risk)]",
@@ -28,6 +31,7 @@ export const STATUSES = [
   },
   {
     id: "blocked",
+    tint: "bg-[color-mix(in_oklch,var(--d-block)_14%,transparent)]",
     soft: "bg-[var(--s-block)]",
     deep: "bg-[var(--d-block)]",
     ink: "text-[var(--d-block)]",
@@ -36,6 +40,7 @@ export const STATUSES = [
   },
   {
     id: "done",
+    tint: "bg-[color-mix(in_oklch,var(--d-done)_14%,transparent)]",
     soft: "bg-[var(--s-done)]",
     deep: "bg-[var(--d-done)]",
     ink: "text-[var(--d-done)]",

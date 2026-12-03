@@ -93,7 +93,7 @@ export default async function TodosPage({
                 ))}
               </ul>
               {list.completed.length > 0 && (
-                <details className="group/done mt-2">
+                <details className="fold group/done mt-2">
                   <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-lg px-1 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
                     <ChevronRight
                       aria-hidden
