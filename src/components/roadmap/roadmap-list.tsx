@@ -12,6 +12,7 @@ import {
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { DeleteItem } from "@/components/delete-item";
+import { Collapse } from "@/components/collapse";
 import { EmptyState } from "@/components/empty-state";
 import { Popover } from "@/components/popover";
 import { useRoadmap } from "@/components/roadmap/roadmap-context";
@@ -19,6 +20,7 @@ import { StatusIcon } from "@/components/roadmap/status-icon";
 import {
   MENU_ITEM,
   MENU_PANEL,
+  MENU_ROW,
   MENU_TRIGGER,
   MenuDots,
 } from "@/components/tool-menu";
@@ -264,30 +266,28 @@ export function RoadmapList({
                   ),
                 })}
               </div>
-              {!folded && (
-                <>
-                  <ul>
-                    {o.keyResults.map((k) => (
-                      <KeyResult
-                        key={k.id}
-                        k={k}
-                        projectId={projectId}
-                        here={here}
-                        today={today}
-                        menu={menu}
-                      />
-                    ))}
-                  </ul>
-                  <button
-                    type="button"
-                    onClick={() => r.newKeyResult(o.id)}
-                    className="mt-0.5 ml-9 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
-                  >
-                    <Plus aria-hidden className="size-4" />
-                    Add a key result
-                  </button>
-                </>
-              )}
+              <Collapse open={!folded}>
+                <ul>
+                  {o.keyResults.map((k) => (
+                    <KeyResult
+                      key={k.id}
+                      k={k}
+                      projectId={projectId}
+                      here={here}
+                      today={today}
+                      menu={menu}
+                    />
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => r.newKeyResult(o.id)}
+                  className="mt-0.5 ml-9 inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
+                >
+                  <Plus aria-hidden className="size-4" />
+                  Add a key result
+                </button>
+              </Collapse>
             </li>
           );
         })}
@@ -334,7 +334,7 @@ function KeyResult({
           label={`Status of ${k.title}: ${status.name}`}
           trigger={<StatusIcon status={k.status} className="size-[1.15rem]" />}
           triggerClassName="min-h-8 min-w-8 justify-center rounded-md hover:bg-foreground/10"
-          panelClassName="left-0 w-44 p-1"
+          panelClassName="left-0 w-44 p-1.5"
         >
           {STATUSES.map((s) => (
             <button
@@ -345,7 +345,10 @@ function KeyResult({
               onClick={() =>
                 r.run(() => setKeyResultStatus(projectId, k.id, s.id))
               }
-              className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current]:bg-muted aria-[current]:font-semibold sm:min-h-9"
+              className={cn(
+                MENU_ROW,
+                "aria-[current]:bg-muted aria-[current]:font-semibold",
+              )}
             >
               <StatusIcon status={s.id} />
               {s.name}
@@ -387,10 +390,7 @@ function KeyResult({
             <ul>
               {k.links.map((l) => (
                 <li key={l.id}>
-                  <Link
-                    href={l.href}
-                    className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"
-                  >
+                  <Link href={l.href} className={MENU_ROW}>
                     {l.done ? (
                       <Check
                         aria-label="Done"

@@ -796,3 +796,14 @@ Branches: only `main` and `backup/main-before-rewrite`, plus `claude/work` while
 - Calendar grid: no 44rem minimum on phones; seven columns fit, events are small dots, "Today" and the month-start label are short. Desktop unchanged.
 - Consistency: the line under a page title is the same everywhere (`mt-2 text-sm text-muted-foreground`) on Trash, Tools, New link, Categories, File and Link pages. Titles and back links were already the same.
 - Checked in Chrome (390px frames): Calendar, Timeline, Trash. Not checked: a real phone or touch, the other changed pages at 390px. Steps since last review: 1 of 3.
+
+## Redesign list, step A: motion foundation (2026-12-03, branch `claude/work`, off main)
+
+Owner's list (2026-12-03): drag home cards (1), same smooth menus everywhere (2), native Docs (3), one status design (4), drag Timeline rows (5), Gantt scrollbar (6), smoother effects everywhere (7), Google Meet, YouTube and GameVui.vn links (8), To-dos grid view (later). This step is 2 and 7.
+
+- `globals.css`: one curve and the durations as variables (`--ease-out`, `--dur-menu-in` 180ms, `--dur-menu-out` 120ms, `--dur-dialog-in` 220ms, `--dur-dialog-out` 140ms, `--dur-fold` 220ms). Change the speed there. All of it is off under reduced motion.
+- Menus: the shared `Popover` grows in (180ms) and fades out (120ms) on trigger click, outside click, Escape and after a link or form inside. Closes on `animationend` with a safety timer. One item look for every menu (`MENU_ITEM` with a gutter, new `MENU_ROW` without), one panel padding (`p-1.5`); the bottom bar menu opens upward from its bottom edge.
+- Dialogs: one CSS rule for all 8 native dialogs (rise and fade, backdrop fades, leaves quicker; Safari before 17.4 just switches).
+- Folds: new `Collapse` (grid-rows 0fr to 1fr, inert when shut, clipped only while moving) for an objective's key results; `details.fold` for the To-dos "completed" row (Chrome and Edge animate it, other browsers switch).
+- Calendar: the earlier and later arrows moved onto the toolbar line, the "Next 6 weeks" text is gone, so the grid fits without scrolling.
+- Checked in Chrome (opacity and height sampled): menu open and both closes, dialog open and close, objective fold and unfold. Not checked: the To-dos fold, phone width, every menu by hand. Steps since last review: 2 of 3.

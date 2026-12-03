@@ -6,7 +6,11 @@ import { Popover } from "@/components/popover";
 
 // Menu rows, like Basecamp's: text indented so an icon can sit in the left margin; items that open something end in "…".
 export const MENU_ITEM =
-  "relative flex min-h-11 w-full items-center rounded-md py-2 pr-3 pl-9 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9";
+  "relative flex min-h-11 w-full items-center rounded-md py-2 pr-3 pl-9 text-left text-sm transition-colors duration-100 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none sm:min-h-9";
+
+// The same item for menus whose rows carry their own icon (no gutter on the left).
+export const MENU_ROW =
+  "flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm transition-colors duration-100 outline-none hover:bg-muted focus-visible:bg-muted motion-reduce:transition-none sm:min-h-9";
 
 export function MenuDivider() {
   return <hr role="separator" className="my-1 border-t border-border" />;

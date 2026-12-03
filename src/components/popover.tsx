@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
-// A native <details> that also closes on an outside tap and on Escape (plain <details> does neither).
+// A native <details> that also closes on an outside tap and on Escape (plain <details> does neither). It grows in and fades out
+// (timing: --dur-menu-in and --dur-menu-out in globals.css); every menu and popover in the app goes through here.
 export function Popover({
   trigger,
   label,
@@ -29,23 +30,47 @@ export function Popover({
     if (defaultOpen && ref.current) ref.current.open = true;
   }, [defaultOpen]);
 
+  // Close with the fade-out; with reduced motion, at once.
+  const close = useCallback(() => {
+    const el = ref.current;
+    if (!el?.open || el.dataset.closing !== undefined) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.open = false;
+      return;
+    }
+    el.dataset.closing = "";
+    // Done when the fade-out ends; the timer is only a safety net (a hidden tab never ends the animation).
+    const panel = el.querySelector(":scope > .pop-panel");
+    const v = getComputedStyle(el).getPropertyValue("--dur-menu-out").trim();
+    const ms = (v.endsWith("ms") ? parseFloat(v) : parseFloat(v) * 1000) || 120;
+    const onEnd = (e: Event) => e.target === panel && done();
+    const done = () => {
+      clearTimeout(timer);
+      panel?.removeEventListener("animationend", onEnd);
+      el.open = false;
+      delete el.dataset.closing;
+    };
+    const timer = setTimeout(done, ms * 3);
+    panel?.addEventListener("animationend", onEnd);
+  }, []);
+
   useEffect(() => {
-    const close = (e: Event) => {
+    const onEvent = (e: Event) => {
       const el = ref.current;
       if (!el?.open) return;
       const outside =
         e instanceof KeyboardEvent
           ? e.key === "Escape"
           : !el.contains(e.target as Node);
-      if (outside) el.open = false;
+      if (outside) close();
     };
-    document.addEventListener("pointerdown", close);
-    document.addEventListener("keydown", close);
+    document.addEventListener("pointerdown", onEvent);
+    document.addEventListener("keydown", onEvent);
     return () => {
-      document.removeEventListener("pointerdown", close);
-      document.removeEventListener("keydown", close);
+      document.removeEventListener("pointerdown", onEvent);
+      document.removeEventListener("keydown", onEvent);
     };
-  }, []);
+  }, [close]);
 
   return (
     <details
@@ -59,6 +84,13 @@ export function Popover({
     >
       <summary
         aria-label={label}
+        // A click on the trigger of an open menu closes it with the fade-out, not instantly.
+        onClick={(e) => {
+          if (ref.current?.open) {
+            e.preventDefault();
+            close();
+          }
+        }}
         className={cn(
           "flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden",
           triggerClassName,
@@ -68,16 +100,12 @@ export function Popover({
       </summary>
       <div
         // Close after a form inside is sent or a link inside is followed (plain <details> stays open).
-        onSubmit={() =>
-          closeOnSubmit && ref.current && (ref.current.open = false)
-        }
+        onSubmit={() => closeOnSubmit && close()}
         onClick={(e) =>
-          ref.current &&
-          (e.target as HTMLElement).closest("a, [data-close]") &&
-          (ref.current.open = false)
+          (e.target as HTMLElement).closest("a, [data-close]") && close()
         }
         className={cn(
-          "absolute z-20 mt-2 origin-top-left rounded-xl border bg-card p-3 text-card-foreground shadow-md motion-safe:animate-[pop-in_150ms_cubic-bezier(0.23,1,0.32,1)]",
+          "pop-panel absolute z-20 mt-2 origin-top-left rounded-xl border bg-card p-3 text-card-foreground shadow-md",
           panelClassName,
         )}
       >

@@ -1,5 +1,6 @@
 "use client";
 
+import { MENU_ROW } from "@/components/tool-menu";
 import { FolderPlus, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
@@ -57,12 +58,7 @@ export function NewMenu({
       triggerClassName={TOOLBAR_NEW}
       panelClassName="left-0 w-72"
     >
-      <button
-        type="button"
-        data-close
-        onClick={onUpload}
-        className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:bg-muted sm:min-h-9"
-      >
+      <button type="button" data-close onClick={onUpload} className={MENU_ROW}>
         <Upload aria-hidden className="size-4" />
         Upload files
       </button>
@@ -105,7 +101,7 @@ export function NewMenu({
         </p>
         <Link
           href={`/projects/${projectId}/files/${toolId}/link/new${parentId ? `?in=${parentId}` : ""}`}
-          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left text-sm font-medium outline-none hover:bg-muted focus-visible:bg-muted sm:min-h-9"
+          className={MENU_ROW}
         >
           <LinkIcon service="google-drive" className="size-5" />
           Google Drive

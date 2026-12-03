@@ -17,7 +17,7 @@ export function BottomBar({ name, hue }: { name: string; hue: number }) {
           label={`Account: ${name}`}
           trigger={<Avatar name={name} className="size-8" />}
           triggerClassName="min-h-8 rounded-full hover:opacity-80"
-          panelClassName="bottom-full -left-1 mt-0 mb-3 w-[270px] p-2"
+          panelClassName="bottom-full -left-1 mt-0 mb-3 w-[270px] origin-bottom-left p-2"
         >
           <div className={ROW}>
             <Palette aria-hidden className="size-4 shrink-0" />

@@ -1,3 +1,4 @@
+import { MENU_ROW } from "@/components/tool-menu";
 import { Check, ChevronDown, Plus } from "lucide-react";
 import Link from "next/link";
 import { FilterBox } from "@/components/files/filter-box";
@@ -11,8 +12,6 @@ const SORTS: [MessageSort, string][] = [
   ["comment", "Latest comment"],
   ["alpha", "Alphabetically (A-Z)"],
 ];
-const ITEM =
-  "flex min-h-11 w-full items-center gap-2 rounded-md px-3 text-left text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9";
 const SEGMENT =
   "flex h-9 items-center px-3 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11";
 
@@ -75,15 +74,15 @@ export function MessageToolbar({
             </span>
           }
           triggerClassName="min-h-0"
-          panelClassName="left-0 w-56 p-1"
+          panelClassName="left-0 w-56 p-1.5"
         >
           {categories.map((c) => (
-            <Link key={c.id} href={href(c.id)} className={ITEM}>
+            <Link key={c.id} href={href(c.id)} className={MENU_ROW}>
               <span aria-hidden>{c.emoji}</span>
               {c.name}
             </Link>
           ))}
-          <Link href={`${base}/categories`} className={ITEM}>
+          <Link href={`${base}/categories`} className={MENU_ROW}>
             Edit categories…
           </Link>
         </Popover>
@@ -97,11 +96,11 @@ export function MessageToolbar({
           </>
         }
         triggerClassName={TOOLBAR_SELECT}
-        panelClassName="left-0 w-56 p-1"
+        panelClassName="left-0 w-56 p-1.5"
       >
         <p className="px-3 py-1.5 text-sm font-semibold">Sort by…</p>
         {SORTS.map(([s, name]) => (
-          <Link key={s} href={href(categoryId, s)} className={ITEM}>
+          <Link key={s} href={href(categoryId, s)} className={MENU_ROW}>
             <span className="min-w-0 flex-1">{name}</span>
             {s === sort && <Check aria-hidden className="size-4" />}
           </Link>
