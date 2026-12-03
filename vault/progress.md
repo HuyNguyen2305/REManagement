@@ -670,3 +670,10 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
   3. Tests for the every-other-week anchor reset on a frequency change, replacing the people asked, deactivated askees, pause then resume.
   4. `ROADMAP_CARD` no longer exported (knip).
 - 129 unit tests, 58 database tests. Steps since last review: 0.
+
+## Tool-card redesign, step 0: project home hang (2026-12-03, branch `claude/redesign-step-0`, off `claude/review-14-fixes`)
+
+- The redesign of every tool card and page starts (owner: "do the redesign", Basecamp walkthrough plus the design skills). Plan agreed: one page frame, chat bubbles right for the viewer, a new Roadmap Objectives and Timeline, new cards on the home, then Files, Calendar and Cards. Files default order: **oldest first** (owner, 2026-12-03), on the home card and on the Files page.
+- Found while looking at the pages: the project home loaded once and then hung on every later request (and one database test had hit "statement timeout" earlier). Cause: `postgres.js` pipelines a second query onto a busy connection by default, and Supabase's pooler never answers it, so any page with more queries than connections never finishes. The home runs 25+ queries. Fix: `max_pipeline: 1` in `src/db/index.ts`. Measured: 30 queries on 10 connections hang with the default, 260 ms with the fix; the home now loads 5 times in a row in 0.5-0.9 s.
+- `PRODUCT.md` added at the project root for the Impeccable design skill (product truth only, from this vault; the owner can correct it). Not committed: the design tool's files are git-ignored.
+- 129 unit tests, 58 database tests, lint, format and build pass. Steps since last review: 1 of 3.
