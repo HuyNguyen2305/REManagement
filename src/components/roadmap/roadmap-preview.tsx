@@ -72,7 +72,7 @@ export function RoadmapPreview({
       className={cn(
         PREVIEW_CARD,
         ROADMAP_CARD,
-        "grid gap-4 p-4 sm:grid-cols-[2fr_1fr] sm:items-center",
+        "grid gap-4 p-4 sm:grid-cols-[2fr_1fr]",
       )}
     >
       {rows.length === 0 ? (
@@ -98,7 +98,7 @@ export function RoadmapPreview({
             return (
               <div
                 key={r.key}
-                className="flex h-9 shrink-0 items-center border-b border-border/40"
+                className="flex min-h-9 flex-1 items-center border-b border-border/40"
               >
                 <span
                   className={cn(
@@ -117,10 +117,10 @@ export function RoadmapPreview({
                       className={cn(
                         "absolute overflow-hidden",
                         r.span.marker
-                          ? "top-3 size-3 rotate-45 rounded-[2px]"
+                          ? "top-1/2 size-3 -translate-y-1/2 rotate-45 rounded-[2px]"
                           : r.child
-                            ? "top-[13px] h-2.5 rounded"
-                            : "top-2 h-5 rounded-md",
+                            ? "top-1/2 h-2.5 -translate-y-1/2 rounded"
+                            : "top-1/2 h-5 -translate-y-1/2 rounded-md",
                         r.span.derived
                           ? "border border-dashed border-foreground/50"
                           : look.soft,
@@ -160,13 +160,6 @@ export function RoadmapPreview({
                 key={d}
                 className="absolute top-5 bottom-0 w-px bg-border/50"
                 style={{ left: pct(d) }}
-              />
-            ))}
-            {monthBands(range.from, range.to).map((m) => (
-              <div
-                key={m.left}
-                className="absolute top-0 bottom-0 w-px bg-border"
-                style={{ left: pct(m.left) }}
               />
             ))}
             <div

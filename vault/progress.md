@@ -732,4 +732,4 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 
 - Fixed: dead `formatDueYear`, Collapse all label, tiny donut slice, Today pill, list hover from `ROW_HOVER`, needless `useMemo`.
 - Timeline: whole-row hover tint, bar outline, a date guide that follows the mouse; legend and long empty-state text removed.
-- Home Roadmap card: kept the name-column layout; short month labels, weekly and monthly grid lines, six rows, centred. A rewrite with names beside the bars was tried and dropped (owner preferred the earlier one).
+- Home Roadmap card: kept the name-column layout; short month labels, even weekly grid lines only, rows stretch to fill the card height. A rewrite with names beside the bars was tried and dropped (owner preferred the earlier one).
