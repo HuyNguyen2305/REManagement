@@ -41,6 +41,17 @@ export const dayOf = (d: Date) =>
 export const formatDue = (day: string) =>
   dueDay.format(new Date(`${day}T00:00:00Z`));
 
+// Same with the year, for ranges that can cross one ("Wed 20 Jan 2027").
+const dueDayYear = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+export const formatDueYear = (day: string) =>
+  dueDayYear.format(new Date(`${day}T00:00:00Z`));
+
 // "Nguyễn Văn An" -> "Nguyễn A.", "An" -> "An": first word and the initial of the last.
 export function shortName(name: string) {
   const words = name.trim().split(/\s+/);

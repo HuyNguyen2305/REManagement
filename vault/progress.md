@@ -593,3 +593,13 @@ Steps since last review: 0 of 3.
 - Test data left in Test Project: a Roadmap tool with one objective and one key result. Delete it from the tool's "..." menu (Admin, type the name).
 - Left out (Later): comments, quarters, owner or effort roll-ups, exports, notifications, drag ordering, the year on date labels ("Wed 20 Jan").
 - Steps since last review: 2 of 3. Next: Roadmap step 2 (Timeline), then Review 13.
+
+## Roadmap step 2: Timeline (2026-12-03, branch `claude/roadmap-timeline`, stacked on `claude/roadmap-objectives`)
+
+- The Roadmap page now has two real tabs, Objectives and Timeline (`?view=timeline`, `roadmap-tabs.tsx`). The Timeline is a read-only Gantt of the same dates, no migration, no new query, no Activity rows: objectives and their key results down a pinned left column, bars on a fixed 10 px a day scale (month headings, week lines, a red today line), horizontal scroll, bars coloured by status, Done dimmed with a check, dashed bar for an objective with no dates that borrows the span of its key results, a diamond for an item with one date, a "No dates yet" list with "Add dates" links, every bar a link to its row on the Objectives tab (`#o-id`, `#k-id`). Each bar has a text label with status and dates.
+- Date maths in `src/lib/roadmap-timeline.ts` (range with a week of air and at least four weeks, bar place and width, month bands across a year boundary); `daysBetween` is now exported from `src/lib/calendar.ts`. Date labels on the Objectives tab now carry the year (`formatDueYear`).
+- Tests: `tests/unit/roadmap-timeline.test.ts`. 116 unit tests, 54 database tests (unchanged).
+- Checked in Chrome on a production build, by reading the page (screenshots time out in this tab): 4 objectives added (a 120-character Vietnamese title across the year end, one with no dates whose key result has dates, one with nothing, one with a one-date key result); every bar's left and width matched the maths (for example 10 Dec at 140 px, 42 days at 420 px, the 10 Jan marker centred), month bands Nov to Feb, the undated item in its list, the tabs. Not checked: how it looks (no screenshot), phone width and the pinned label column while scrolling, keyboard focus on a bar, a roadmap longer than two years.
+- Test data left in Test Project's Roadmap: 4 objectives and 3 key results (delete the tool from its "..." menu as Admin, or each item from its menu).
+- Left out (Later): drag to reschedule, dependencies, zoom, a "jump to today" button, export, quarters.
+- Steps since last review: 3 of 3. Review 13 is due before step 3 (Links).
