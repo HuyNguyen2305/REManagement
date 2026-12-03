@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { chunk } from "@/lib/chunk";
 import {
+  datesText,
+  dayLabel,
   isEffort,
   isEventDone,
   isStatus,
@@ -174,4 +176,25 @@ test("an event is done once its last day is before today", () => {
   expect(isEventDone("2026-12-02", "2026-12-03")).toBe(true);
   expect(isEventDone("2026-12-03", "2026-12-03")).toBe(false);
   expect(isEventDone("2027-01-01", "2026-12-03")).toBe(false);
+});
+
+test("a day reads as '18 Dec', with the year only when it is not this year's", () => {
+  expect(dayLabel("2026-12-18", "2026-12-03")).toBe("18 Dec");
+  expect(dayLabel("2027-01-20", "2026-12-03")).toBe("20 Jan 2027");
+});
+
+test("dates text: a range, only an end (Due), only a start (From), or nothing", () => {
+  const t = "2026-12-03";
+  expect(datesText("2026-12-18", "2027-01-20", t)).toBe("18 Dec – 20 Jan 2027");
+  expect(datesText(null, "2026-12-28", t)).toBe("Due 28 Dec");
+  expect(datesText("2026-12-05", null, t)).toBe("From 5 Dec");
+  expect(datesText(null, null, t)).toBeNull();
+});
+
+test("every status has its own soft fill, deep ink and icon colour classes", () => {
+  for (const s of STATUSES) {
+    expect(s.soft).toMatch(/^bg-\[var\(--s-/);
+    expect(s.deep).toMatch(/^bg-\[var\(--d-/);
+    expect(s.ink).toMatch(/^text-\[var\(--d-/);
+  }
 });

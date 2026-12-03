@@ -79,6 +79,17 @@
   --paper: oklch(0.965 0.012 85);
   --paper-foreground: oklch(0.2 0.04 265);
   --radius: 0.5rem;
+  /* Roadmap statuses: a soft fill for bars and a deep ink for icons, text and progress. */
+  --s-not: oklch(0.82 0.02 250);
+  --s-on: oklch(0.74 0.12 165);
+  --s-risk: oklch(0.82 0.15 78);
+  --s-block: oklch(0.68 0.17 15);
+  --s-done: oklch(0.5 0.15 264);
+  --d-not: oklch(0.62 0.03 250);
+  --d-on: oklch(0.52 0.12 165);
+  --d-risk: oklch(0.62 0.15 70);
+  --d-block: oklch(0.5 0.19 15);
+  --d-done: oklch(0.38 0.15 264);
   --sidebar: oklch(0.955 0.002 200);
   --sidebar-foreground: oklch(0.2 0.04 265);
   --sidebar-primary: oklch(0.42 0.17 264);

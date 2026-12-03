@@ -4,6 +4,9 @@
 export const STATUSES = [
   {
     id: "not_started",
+    soft: "bg-[var(--s-not)]",
+    deep: "bg-[var(--d-not)]",
+    ink: "text-[var(--d-not)]",
     name: "Not started",
     dot: "bg-slate-400",
     stroke: "stroke-slate-400",
@@ -11,6 +14,9 @@ export const STATUSES = [
   },
   {
     id: "on_track",
+    soft: "bg-[var(--s-on)]",
+    deep: "bg-[var(--d-on)]",
+    ink: "text-[var(--d-on)]",
     name: "On track",
     dot: "bg-green-500",
     stroke: "stroke-green-500",
@@ -18,6 +24,9 @@ export const STATUSES = [
   },
   {
     id: "at_risk",
+    soft: "bg-[var(--s-risk)]",
+    deep: "bg-[var(--d-risk)]",
+    ink: "text-[var(--d-risk)]",
     name: "At risk",
     dot: "bg-amber-500",
     stroke: "stroke-amber-500",
@@ -25,6 +34,9 @@ export const STATUSES = [
   },
   {
     id: "blocked",
+    soft: "bg-[var(--s-block)]",
+    deep: "bg-[var(--d-block)]",
+    ink: "text-[var(--d-block)]",
     name: "Blocked",
     dot: "bg-red-500",
     stroke: "stroke-red-500",
@@ -32,6 +44,9 @@ export const STATUSES = [
   },
   {
     id: "done",
+    soft: "bg-[var(--s-done)]",
+    deep: "bg-[var(--d-done)]",
+    ink: "text-[var(--d-done)]",
     name: "Done",
     dot: "bg-blue-500",
     stroke: "stroke-blue-500",
@@ -136,4 +151,32 @@ export function statusShares(objectives: { status: string }[]) {
       }
     });
   return rows;
+}
+
+const shortDay = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+});
+const shortDayYear = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+// A plain day ("2026-12-18") as "18 Dec"; the year is added when it is not this year's.
+export function dayLabel(day: string, today: string) {
+  const d = new Date(`${day}T00:00:00Z`);
+  return day.slice(0, 4) === today.slice(0, 4)
+    ? shortDay.format(d)
+    : shortDayYear.format(d);
+}
+
+// Start and end of an objective or key result as short text: "18 Dec – 20 Jan", "Due 8 Jan", "From 5 Jan", or null.
+export function datesText(a: string | null, b: string | null, today: string) {
+  if (a && b) return `${dayLabel(a, today)} – ${dayLabel(b, today)}`;
+  if (b) return `Due ${dayLabel(b, today)}`;
+  if (a) return `From ${dayLabel(a, today)}`;
+  return null;
 }
