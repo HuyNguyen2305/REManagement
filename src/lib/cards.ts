@@ -6,6 +6,7 @@ export const COLUMN_COLORS = [
     id: "none",
     name: "No colour",
     top: "border-t-foreground/25",
+    bar: "bg-foreground/25",
     left: "border-l-foreground/25",
     tint: "bg-muted/50",
     swatch: "bg-card",
@@ -14,6 +15,7 @@ export const COLUMN_COLORS = [
     id: "yellow",
     name: "Yellow",
     top: "border-t-yellow-400",
+    bar: "bg-yellow-400",
     left: "border-l-yellow-400",
     tint: "bg-yellow-50",
     swatch: "bg-yellow-400",
@@ -22,6 +24,7 @@ export const COLUMN_COLORS = [
     id: "orange",
     name: "Orange",
     top: "border-t-orange-400",
+    bar: "bg-orange-400",
     left: "border-l-orange-400",
     tint: "bg-orange-50",
     swatch: "bg-orange-400",
@@ -30,6 +33,7 @@ export const COLUMN_COLORS = [
     id: "red",
     name: "Red",
     top: "border-t-red-400",
+    bar: "bg-red-400",
     left: "border-l-red-400",
     tint: "bg-red-50",
     swatch: "bg-red-400",
@@ -38,6 +42,7 @@ export const COLUMN_COLORS = [
     id: "pink",
     name: "Pink",
     top: "border-t-pink-400",
+    bar: "bg-pink-400",
     left: "border-l-pink-400",
     tint: "bg-pink-50",
     swatch: "bg-pink-400",
@@ -46,6 +51,7 @@ export const COLUMN_COLORS = [
     id: "purple",
     name: "Purple",
     top: "border-t-purple-400",
+    bar: "bg-purple-400",
     left: "border-l-purple-400",
     tint: "bg-purple-50",
     swatch: "bg-purple-400",
@@ -54,6 +60,7 @@ export const COLUMN_COLORS = [
     id: "blue",
     name: "Blue",
     top: "border-t-blue-400",
+    bar: "bg-blue-400",
     left: "border-l-blue-400",
     tint: "bg-blue-50",
     swatch: "bg-blue-400",
@@ -62,6 +69,7 @@ export const COLUMN_COLORS = [
     id: "green",
     name: "Green",
     top: "border-t-green-500",
+    bar: "bg-green-500",
     left: "border-l-green-500",
     tint: "bg-green-50",
     swatch: "bg-green-500",
@@ -70,6 +78,7 @@ export const COLUMN_COLORS = [
     id: "brown",
     name: "Brown",
     top: "border-t-amber-700",
+    bar: "bg-amber-700",
     left: "border-l-amber-700",
     tint: "bg-amber-50",
     swatch: "bg-amber-700",
@@ -122,4 +131,74 @@ export function placeAt(ids: string[], id: string, index: number) {
     ? Math.max(0, Math.min(rest.length, Math.trunc(index)))
     : rest.length;
   return [...rest.slice(0, at), id, ...rest.slice(at)];
+}
+
+// Live drag on the board: where a dragged card or column lands, worked out from the pointer. Pure, so it is tested without a browser.
+export type Box = { left: number; top: number; width: number; height: number };
+type Col = { id: string; kind: string; cards: { id: string }[] };
+
+// The index among the other cards (those in `rects`, in order) where a card dropped at the pointer would go:
+// next to the nearest card, before or after it by which half the pointer is in. `row` lays cards left to right.
+export function slotIndex(
+  rects: Box[],
+  at: { x: number; y: number },
+  row: boolean,
+) {
+  let best = -1;
+  let bestDist = Infinity;
+  rects.forEach((r, i) => {
+    const d =
+      (at.x - (r.left + r.width / 2)) ** 2 +
+      (at.y - (r.top + r.height / 2)) ** 2;
+    if (d < bestDist) {
+      bestDist = d;
+      best = i;
+    }
+  });
+  if (best < 0) return 0;
+  const r = rects[best];
+  const after = row ? at.x > r.left + r.width / 2 : at.y > r.top + r.height / 2;
+  return best + (after ? 1 : 0);
+}
+
+// The columns with one card moved to `index` of another (or the same) column. Returns the same array when nothing changes.
+export function moveCardIn<C extends Col>(
+  cols: C[],
+  cardId: string,
+  toId: string,
+  index: number,
+): C[] {
+  const from = cols.find((c) => c.cards.some((x) => x.id === cardId));
+  const to = cols.find((c) => c.id === toId);
+  if (!from || !to) return cols;
+  const card = from.cards.find((x) => x.id === cardId)!;
+  const rest = (to === from ? from : to).cards.filter((x) => x.id !== cardId);
+  const at = Math.max(0, Math.min(index, rest.length));
+  if (from === to && from.cards[at]?.id === cardId) return cols;
+  return cols.map((c) => {
+    if (c === to) {
+      const next = rest.slice();
+      next.splice(at, 0, card);
+      return { ...c, cards: next };
+    }
+    if (c === from)
+      return { ...c, cards: c.cards.filter((x) => x.id !== cardId) };
+    return c;
+  });
+}
+
+// The columns people added, with one moved to `index` among the others; Triage, Not now and Done keep their places.
+export function moveColumnIn<C extends Col>(
+  cols: C[],
+  columnId: string,
+  index: number,
+): C[] {
+  const added = cols.filter((c) => c.kind === "column");
+  const moving = added.find((c) => c.id === columnId);
+  if (!moving) return cols;
+  const next = added.filter((c) => c !== moving);
+  next.splice(Math.max(0, Math.min(index, next.length)), 0, moving);
+  if (next.every((c, i) => c === added[i])) return cols;
+  let i = 0;
+  return cols.map((c) => (c.kind === "column" ? next[i++] : c));
 }

@@ -3,7 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MessageCircle } from "lucide-react";
-import { Fragment, useState, useTransition } from "react";
+import {
+  Fragment,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { AddCardDialog } from "@/components/cards/add-card-dialog";
 import { Avatar } from "@/components/avatar";
 import { FilterBox } from "@/components/files/filter-box";
@@ -11,25 +17,23 @@ import { Button } from "@/components/ui/button";
 import { AddColumnDialog } from "@/components/cards/add-column-dialog";
 import { CardMoveMenu } from "@/components/cards/move-menu";
 import { ColumnMenu } from "@/components/cards/column-menu";
-import { columnColor } from "@/lib/cards";
+import { columnColor, moveCardIn, moveColumnIn, slotIndex } from "@/lib/cards";
 import { formatDue, formatShortDate, shortName } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { moveCard, moveColumn } from "@/server/cards/actions";
 import type { BoardColumn } from "@/server/cards/queries";
 
 type Drag = { type: "card" | "column"; id: string } | null;
+type Target = { columnId: string; index: number };
 
-// True when the pointer is in the lower (or right) half of the element it is over.
-function inSecondHalf(e: React.DragEvent, vertical: boolean) {
-  const r = e.currentTarget.getBoundingClientRect();
-  return vertical
-    ? e.clientY > r.top + r.height / 2
-    : e.clientX > r.left + r.width / 2;
-}
+const EASE = "cubic-bezier(0.23, 1, 0.32, 1)";
+const still = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// The board: Triage across the top, then the columns side by side. Cards and the columns people added are dragged with the
-// browser's own drag and drop (desktop); every card also has a "Move to…" menu, which is what works on a phone and by keyboard.
-// shortcut: no live drag preview of the new order (the drop line shows it); a refresh after the drop shows the saved order.
+// The board: Triage across the top, then the columns side by side. With a mouse, a card or a column is lifted and the others
+// slide aside to make room while it follows the pointer; the new order is saved on drop. Every card also has a "Move to…"
+// menu, which is what works on a phone and by keyboard.
+// shortcut: touch has no drag (use the menu) and the board does not scroll by itself while dragging; add both if the team asks.
 export function Board({
   projectId,
   toolId,
@@ -42,46 +46,252 @@ export function Board({
   addOpen?: boolean; // a project card's "Add a card" link opens the board with the dialog open
 }) {
   const router = useRouter();
+  const [local, setLocal] = useState(columns); // what is drawn: the server's columns, reordered live while dragging
+  const [seen, setSeen] = useState(columns);
+  if (seen !== columns) {
+    setSeen(columns);
+    setLocal(columns);
+  }
   const [drag, setDrag] = useState<Drag>(null);
-  const [over, setOver] = useState<string | null>(null); // "card:<id>:before|after" or "column:<id>:before|after" or "end:<columnId>"
+  const [railOver, setRailOver] = useState<string | null>(null);
   const [adding, setAdding] = useState<{ open: boolean; columnId: string }>({
     open: addOpen,
     columnId: columns[0]?.id ?? "",
   });
   const [error, setError] = useState("");
   const [, start] = useTransition();
+  const root = useRef<HTMLDivElement>(null);
+  const live = useRef(local);
+  const dragging = useRef(false);
+  const rects = useRef(new Map<string, DOMRect>());
 
-  const triage = columns.filter((c) => c.kind === "triage");
-  const rails = columns.filter(
-    (c) => c.kind === "not_now" || c.kind === "done",
-  );
-  const added = columns.filter((c) => c.kind === "column");
-  const pick = columns.map((c) => ({ id: c.id, name: c.name }));
+  const triage = local.filter((c) => c.kind === "triage");
+  const notNow = local.find((c) => c.kind === "not_now");
+  const done = local.find((c) => c.kind === "done");
+  const added = local.filter((c) => c.kind === "column");
+  const pick = local.map((c) => ({ id: c.id, name: c.name }));
   const boardHref = `/projects/${projectId}/cards/${toolId}`;
 
   const finish = (result: { error?: string }) => {
     setError(result.error ?? "");
     router.refresh();
   };
-  const clear = () => {
-    setDrag(null);
-    setOver(null);
-  };
 
-  function dropCard(columnId: string, index: number) {
-    if (drag?.type !== "card") return;
-    const id = drag.id;
-    clear();
-    start(async () => finish(await moveCard(projectId, id, columnId, index)));
-  }
+  // Slide whatever changed place to its new spot (FLIP), only while dragging.
+  useLayoutEffect(() => {
+    live.current = local;
+    const next = new Map<string, DOMRect>();
+    const animate = dragging.current && !still();
+    root.current?.querySelectorAll<HTMLElement>("[data-flip]").forEach((el) => {
+      const id = el.dataset.flip!;
+      const r = el.getBoundingClientRect();
+      next.set(id, r);
+      const was = rects.current.get(id);
+      if (
+        animate &&
+        was &&
+        (Math.abs(was.left - r.left) > 1 || Math.abs(was.top - r.top) > 1)
+      )
+        el.animate(
+          [
+            {
+              transform: `translate(${was.left - r.left}px, ${was.top - r.top}px)`,
+            },
+            { transform: "none" },
+          ],
+          { duration: 160, easing: EASE },
+        );
+    });
+    rects.current = next;
+  });
 
-  function dropColumn(targetId: string, after: boolean) {
-    if (drag?.type !== "column" || drag.id === targetId) return clear();
-    const id = drag.id;
-    const ids = added.map((c) => c.id).filter((x) => x !== id);
-    const at = ids.indexOf(targetId) + (after ? 1 : 0);
-    clear();
-    start(async () => finish(await moveColumn(projectId, id, at)));
+  // Start a drag on pointer down; it begins after 5px of movement, so a plain click still opens the card.
+  function begin(
+    e: React.PointerEvent,
+    type: "card" | "column",
+    id: string,
+    el: HTMLElement,
+  ) {
+    if (e.button !== 0 || e.pointerType === "touch") return;
+    if ((e.target as HTMLElement).closest("button")) return;
+    const from = { x: e.clientX, y: e.clientY };
+    const box = el.getBoundingClientRect();
+    const origin: Target | null =
+      type === "card"
+        ? (() => {
+            for (const c of live.current) {
+              const i = c.cards.findIndex((x) => x.id === id);
+              if (i >= 0) return { columnId: c.id, index: i };
+            }
+            return null;
+          })()
+        : {
+            columnId: id,
+            index: live.current
+              .filter((c) => c.kind === "column")
+              .findIndex((c) => c.id === id),
+          };
+    let ghost: HTMLElement | null = null;
+    let lastMove = "";
+    let target: Target | null = null;
+
+    const hit = (x: number, y: number) =>
+      Array.from(
+        root.current?.querySelectorAll<HTMLElement>("[data-col]") ?? [],
+      ).find((s) => {
+        const r = s.getBoundingClientRect();
+        return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      });
+
+    const over = (x: number, y: number) => {
+      if (type === "card") {
+        const section = hit(x, y);
+        if (!section) return;
+        const columnId = section.dataset.col!;
+        if (section.dataset.rail) {
+          target = { columnId, index: Infinity };
+          setRailOver(columnId);
+          return;
+        }
+        setRailOver(null);
+        const others = Array.from(
+          section.querySelectorAll<HTMLElement>("[data-card]"),
+        )
+          .filter((c) => c.dataset.flip !== id)
+          .map((c) => c.getBoundingClientRect());
+        const index = slotIndex(others, { x, y }, !!section.dataset.row);
+        target = { columnId, index };
+        setLocal((cur) => moveCardIn(cur, id, columnId, index));
+      } else {
+        const others = Array.from(
+          root.current?.querySelectorAll<HTMLElement>("[data-col-move]") ?? [],
+        ).filter((c) => c.dataset.col !== id);
+        const index = others.filter((c) => {
+          const r = c.getBoundingClientRect();
+          return r.left + r.width / 2 < x;
+        }).length;
+        target = { columnId: id, index };
+        setLocal((cur) => moveColumnIn(cur, id, index));
+      }
+    };
+
+    const move = (ev: PointerEvent) => {
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < 5) return;
+        ghost = el.cloneNode(true) as HTMLElement;
+        ghost.removeAttribute("data-flip");
+        Object.assign(ghost.style, {
+          position: "fixed",
+          left: `${box.left}px`,
+          top: `${box.top}px`,
+          width: `${box.width}px`,
+          height: `${box.height}px`,
+          margin: "0",
+          zIndex: "60",
+          pointerEvents: "none",
+          boxShadow: "0 12px 28px rgb(0 0 0 / 0.18)",
+          transition: "none",
+          cursor: "grabbing",
+        });
+        document.body.append(ghost);
+        document.body.style.userSelect = "none";
+        dragging.current = true;
+        setDrag({ type, id });
+      }
+      lastMove = `translate(${ev.clientX - from.x}px, ${ev.clientY - from.y}px) rotate(1.5deg)`;
+      ghost.style.transform = lastMove;
+      over(ev.clientX, ev.clientY);
+    };
+
+    const stop = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("keydown", key);
+    };
+    const end = () => {
+      ghost?.remove();
+      document.body.style.userSelect = "";
+      dragging.current = false;
+      setDrag(null);
+      setRailOver(null);
+    };
+    const cancel = () => {
+      stop();
+      if (!ghost) return;
+      setLocal(columns);
+      end();
+    };
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") cancel();
+    };
+    const up = () => {
+      stop();
+      const g = ghost;
+      if (!g) return;
+      // The click that ends a drag must not open the card.
+      const swallow = (ev: Event) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+      };
+      window.addEventListener("click", swallow, { capture: true, once: true });
+      setTimeout(
+        () => window.removeEventListener("click", swallow, { capture: true }),
+        0,
+      );
+
+      const t = target;
+      const railId =
+        t &&
+        live.current.find(
+          (c) =>
+            c.id === t.columnId && c.kind !== "column" && c.kind !== "triage",
+        )?.id;
+      let count = 0;
+      if (type === "card" && t && railId) {
+        count = live.current.find((c) => c.id === railId)?.cards.length ?? 0;
+        setLocal((cur) => moveCardIn(cur, id, railId, count));
+      }
+      const spot = root.current
+        ?.querySelector<HTMLElement>(`[data-flip="${id}"]`)
+        ?.getBoundingClientRect();
+      const ms = still() ? 0 : 160;
+      const settle =
+        railId || !spot
+          ? [
+              { transform: lastMove, opacity: 1 },
+              { transform: `${lastMove} scale(0.95)`, opacity: 0 },
+            ]
+          : [
+              { transform: lastMove },
+              {
+                transform: `translate(${spot.left - box.left}px, ${spot.top - box.top}px)`,
+              },
+            ];
+      const anim = g.animate(settle, {
+        duration: ms,
+        easing: EASE,
+        fill: "forwards",
+      });
+      anim.onfinish = end;
+      anim.oncancel = end;
+
+      if (!t || !origin) return;
+      if (type === "card") {
+        const index = railId ? count : t.index;
+        if (t.columnId === origin.columnId && index === origin.index) return;
+        start(async () =>
+          finish(await moveCard(projectId, id, t.columnId, index)),
+        );
+      } else if (t.index !== origin.index) {
+        start(async () => finish(await moveColumn(projectId, id, t.index)));
+      }
+    };
+
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("keydown", key);
   }
 
   // Not now and Done: a narrow strip at the right edge. A card dropped on it goes to the end; a click opens its page.
@@ -91,32 +301,24 @@ export function Board({
       <section
         key={c.id}
         aria-label={c.name}
-        onDragOver={(e) => {
-          if (drag?.type !== "card") return;
-          e.preventDefault();
-          setOver(`end:${c.id}`);
-        }}
-        onDragLeave={() => setOver(null)}
-        onDrop={(e) => {
-          e.preventDefault();
-          dropCard(c.id, c.cards.length);
-        }}
+        data-col={c.id}
+        data-rail
         className={cn(
-          "w-12 shrink-0 self-stretch rounded-lg border border-t-4",
-          look.top,
+          "overflow-hidden rounded-lg border transition-shadow",
           look.tint,
-          over === `end:${c.id}` && "ring-2 ring-primary/40",
+          railOver === c.id && "ring-2 ring-primary/50",
         )}
       >
+        <span aria-hidden className={cn("block h-1", look.bar)} />
         <Link
           href={`${boardHref}/col/${c.id}`}
           aria-label={`${c.name}, ${c.cards.length} cards`}
-          className="flex h-full min-h-48 flex-col items-center gap-3 rounded-lg px-1 py-3 text-sm font-semibold outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex h-full min-h-24 flex-col items-center gap-3 px-1 py-3 text-sm font-semibold outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:min-h-0 max-sm:flex-row max-sm:justify-center"
         >
           <span className="font-normal text-muted-foreground">
             {c.cards.length}
           </span>
-          <span className="[writing-mode:vertical-rl]">{c.name}</span>
+          <span className="sm:[writing-mode:vertical-rl]">{c.name}</span>
         </Link>
       </section>
     );
@@ -125,47 +327,31 @@ export function Board({
   function renderColumn(c: BoardColumn, row: boolean) {
     const look = columnColor(c.color);
     const draggable = c.kind === "column";
-    const key = `column:${c.id}`;
     return (
       <section
         key={c.id}
         aria-label={c.name}
-        draggable={draggable}
-        onDragStart={(e) => {
-          if (!draggable || (e.target as HTMLElement).closest("[data-card]"))
-            return;
-          e.dataTransfer.effectAllowed = "move";
-          e.dataTransfer.setData("text/plain", c.id);
-          setDrag({ type: "column", id: c.id });
-        }}
-        onDragEnd={clear}
-        onDragOver={(e) => {
-          if (!drag) return;
-          e.preventDefault();
-          if (drag.type === "column" && draggable)
-            setOver(`${key}:${inSecondHalf(e, false) ? "after" : "before"}`);
-          else if (drag.type === "card") setOver(`end:${c.id}`);
-        }}
-        onDrop={(e) => {
-          e.preventDefault();
-          if (drag?.type === "column" && draggable)
-            dropColumn(c.id, inSecondHalf(e, false));
-          else if (drag?.type === "card") dropCard(c.id, c.cards.length);
-        }}
+        data-col={c.id}
+        data-flip={`col:${c.id}`}
+        data-row={row ? "" : undefined}
+        data-col-move={draggable ? "" : undefined}
         className={cn(
-          "group/col flex flex-col gap-2 rounded-lg border border-t-4 p-2",
-          look.top,
+          "group/col flex flex-col gap-2 overflow-hidden rounded-lg border pb-2",
           look.tint,
-          row ? "w-full" : "w-72 shrink-0 max-sm:w-[85vw]",
-          drag?.id === c.id && "opacity-50",
-          over?.startsWith(`${key}:before`) &&
-            "outline-2 outline-primary -outline-offset-2",
-          over === `end:${c.id}` && "ring-2 ring-primary/40",
+          row ? "w-full" : "min-w-64 flex-1 basis-0 max-sm:min-w-[85vw]",
+          drag?.type === "column" && drag.id === c.id && "opacity-50",
         )}
       >
+        <span aria-hidden className={cn("block h-1 shrink-0", look.bar)} />
         <header
+          onPointerDown={
+            draggable
+              ? (e) =>
+                  begin(e, "column", c.id, e.currentTarget.closest("section")!)
+              : undefined
+          }
           className={cn(
-            "flex items-center justify-between gap-2 px-1",
+            "flex items-center justify-between gap-2 px-3",
             draggable && "cursor-grab active:cursor-grabbing",
           )}
         >
@@ -184,7 +370,7 @@ export function Board({
         </header>
         <ul
           className={cn(
-            "flex gap-2",
+            "flex gap-2 px-2",
             row ? "flex-row flex-wrap" : "min-h-16 flex-col",
           )}
         >
@@ -209,44 +395,15 @@ export function Board({
                 )}
               <li
                 data-card
+                data-flip={card.id}
                 data-name={card.title}
-                draggable
-                onDragStart={(e) => {
-                  e.stopPropagation();
-                  e.dataTransfer.effectAllowed = "move";
-                  e.dataTransfer.setData("text/plain", card.id);
-                  setDrag({ type: "card", id: card.id });
-                }}
-                onDragEnd={clear}
-                onDragOver={(e) => {
-                  if (drag?.type !== "card") return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setOver(
-                    `card:${card.id}:${inSecondHalf(e, !row) ? "after" : "before"}`,
-                  );
-                }}
-                onDrop={(e) => {
-                  if (drag?.type !== "card") return;
-                  e.preventDefault();
-                  e.stopPropagation();
-                  if (drag.id === card.id) return clear();
-                  const ids = c.cards
-                    .map((x) => x.id)
-                    .filter((x) => x !== drag.id);
-                  dropCard(
-                    c.id,
-                    ids.indexOf(card.id) + (inSecondHalf(e, !row) ? 1 : 0),
-                  );
-                }}
+                onPointerDown={(e) =>
+                  begin(e, "card", card.id, e.currentTarget)
+                }
                 className={cn(
                   "group/card relative rounded-md border bg-card p-2.5 shadow-xs transition-[box-shadow,opacity] duration-150 hover:shadow-md motion-reduce:transition-none",
                   row && "w-60 max-sm:w-full",
-                  drag?.id === card.id && "opacity-40",
-                  over === `card:${card.id}:before` &&
-                    "shadow-[0_-3px_0_0_var(--color-primary)]",
-                  over === `card:${card.id}:after` &&
-                    "shadow-[0_3px_0_0_var(--color-primary)]",
+                  drag?.type === "card" && drag.id === card.id && "opacity-40",
                 )}
               >
                 <Link
@@ -313,7 +470,7 @@ export function Board({
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-4">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
@@ -329,13 +486,18 @@ export function Board({
         </Button>
         <FilterBox target="board-cards" label="Filter cards" />
       </div>
-      <div id="board-cards" className="flex flex-col gap-4">
+      <div
+        ref={root}
+        id="board-cards"
+        className="grid grid-cols-[minmax(0,1fr)_3rem] gap-x-3 gap-y-4 max-sm:grid-cols-1"
+      >
         {triage.map((c) => renderColumn(c, true))}
+        {notNow && renderRail(notNow)}
         <div className="-mx-1 flex min-h-[26rem] items-start gap-3 overflow-x-auto px-1 pb-3">
           {added.map((c) => renderColumn(c, false))}
           <AddColumnDialog projectId={projectId} toolId={toolId} />
-          {rails.map((c) => renderRail(c))}
         </div>
+        {done && renderRail(done)}
       </div>
       {error && (
         <p role="alert" className="text-sm text-destructive">
