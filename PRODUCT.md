@@ -25,6 +25,6 @@ Layout and behaviour follow Basecamp (project home with live tool cards, one too
 - Every server action checks project membership; every create, complete, comment or upload writes an Activity row.
 - Dates and times are shown in Vietnam time.
 
-## Open decisions
+## Decisions
 
-- Whether the redesign keeps the REM Studio look unchanged or refines it (proposed: keep the identity, redesign layout, hierarchy and density).
+- The redesign (2026-12-03) keeps the REM Studio look and redoes layout, hierarchy and density. Files list oldest first (the order added).
