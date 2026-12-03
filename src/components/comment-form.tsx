@@ -10,7 +10,11 @@ import type { CommentState } from "@/server/files/comments";
 // Posts to whichever action it is given (a file's or a to-do's), already bound to its ids.
 export function CommentForm({
   post,
+  label = "Add a comment",
+  button = "Post comment",
 }: {
+  label?: string;
+  button?: string;
   post: (prev: CommentState, formData: FormData) => Promise<CommentState>;
 }) {
   const [state, action, pending] = useActionState(post, {});
@@ -22,7 +26,7 @@ export function CommentForm({
       action={action}
       className="mt-4 flex flex-col gap-2"
     >
-      <Label htmlFor="comment-body">Add a comment</Label>
+      <Label htmlFor="comment-body">{label}</Label>
       <Textarea
         id="comment-body"
         name="body"
@@ -41,7 +45,7 @@ export function CommentForm({
         disabled={pending}
         className="self-start max-sm:h-11"
       >
-        {pending ? "Posting…" : "Post comment"}
+        {pending ? "Posting…" : button}
       </Button>
     </form>
   );

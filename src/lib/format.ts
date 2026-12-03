@@ -38,6 +38,18 @@ export const todayDay = () =>
 export const dayOf = (d: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 
+// A moment as the team's wall clock: the day ("2026-12-03") and the time ("16:30").
+export function zoneParts(d: Date) {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+  const time = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(d);
+  return { day, time };
+}
+
 export const formatDue = (day: string) =>
   dueDay.format(new Date(`${day}T00:00:00Z`));
 

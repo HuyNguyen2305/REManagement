@@ -130,7 +130,7 @@ d(
     expect(
       await c.createQuestion(projectId, toolId, {}, ask({ text: " " })),
     ).toHaveProperty("error");
-    const [first] = await q.listQuestions(toolId);
+    const [first] = await q.listQuestions(toolId, ids.an);
     expect(first).toMatchObject({
       text: "Hôm nay bạn làm gì?",
       frequency: "daily",
@@ -159,7 +159,7 @@ d(
     expect(
       await c.updateQuestion(otherProjectId, first.id, {}, ask()),
     ).toHaveProperty("error"); // wrong project
-    const [edited] = await q.listQuestions(toolId);
+    const [edited] = await q.listQuestions(toolId, ids.an);
     expect(edited).toMatchObject({
       text: "Tuần này có gì khó?",
       frequency: "weekly",
@@ -174,7 +174,7 @@ d(
     expect(await c.setQuestionPaused(projectId, first.id, true)).toEqual({
       ok: true,
     });
-    expect((await q.listQuestions(toolId))[0].paused).toBe(true);
+    expect((await q.listQuestions(toolId, ids.an))[0].paused).toBe(true);
     expect(await c.setQuestionPaused(projectId, first.id, false)).toEqual({
       ok: true,
     });
@@ -184,7 +184,7 @@ d(
     );
     expect(await c.deleteQuestion(projectId, first.id)).toEqual({ ok: true });
     expect(await c.deleteQuestion(projectId, first.id)).toHaveProperty("error"); // already gone
-    expect(await q.listQuestions(toolId)).toHaveLength(0);
+    expect(await q.listQuestions(toolId, ids.an)).toHaveLength(0);
     expect(await db.select().from(s.checkinAskees)).not.toContainEqual(
       expect.objectContaining({ questionId: first.id }),
     );
@@ -199,7 +199,7 @@ d(
     ).rejects.toThrow("NOT_FOUND");
     as(ids.an);
     await c.createQuestion(projectId, toolId, {}, ask());
-    const [left] = await q.listQuestions(toolId);
+    const [left] = await q.listQuestions(toolId, ids.an);
     await db
       .update(s.projectTools)
       .set({ removedAt: new Date() })
@@ -211,5 +211,139 @@ d(
       await c.updateQuestion(projectId, left.id, {}, ask()),
     ).toHaveProperty("error");
     expect(await c.deleteQuestion(projectId, left.id)).toHaveProperty("error");
+  },
+);
+
+d(
+  "answers: only the people asked, once per asking, only when one is due, logged, grouped by day",
+  async () => {
+    const { zoneParts } = await import("@/lib/format");
+    as(ids.an);
+    const [tool] = await db
+      .insert(s.projectTools)
+      .values({ projectId, kind: "checkins", name: "Check-ins answers" })
+      .returning({ id: s.projectTools.id });
+    const old = new Date(Date.now() - 5 * 86_400_000);
+    const make = async (
+      text: string,
+      o: Record<string, unknown>,
+      asked: string[],
+    ) => {
+      const [row] = await db
+        .insert(s.checkinQuestions)
+        .values({
+          projectId,
+          toolId: tool.id,
+          text,
+          frequency: "daily",
+          weekdays: [0, 1, 2, 3, 4, 5, 6],
+          atTime: "00:00", // every day's time has passed, so the latest asking is today
+          startOn: "2020-01-01",
+          createdById: ids.an,
+          createdAt: old,
+          ...o,
+        })
+        .returning({ id: s.checkinQuestions.id });
+      await db
+        .insert(s.checkinAskees)
+        .values(asked.map((userId) => ({ questionId: row.id, userId })));
+      return row.id;
+    };
+    const both = await make("Hôm nay bạn làm gì?", {}, [ids.an, ids.binh]);
+    const onlyAn = await make("Chỉ An", {}, [ids.an]);
+    const paused = await make("Tạm dừng", { pausedAt: new Date() }, [ids.an]);
+    const notYet = await make(
+      "Chưa đến giờ",
+      { atTime: "23:59", createdAt: new Date() },
+      [ids.an],
+    );
+    const today = zoneParts(new Date()).day;
+    const say = (body: string) => form({ body });
+
+    let list = await q.listQuestions(tool.id, ids.an);
+    expect(list.find((x) => x.id === both)).toMatchObject({
+      latest: today,
+      open: true,
+      answered: 0,
+    });
+    expect(list.find((x) => x.id === paused)).toMatchObject({ open: false });
+    expect(list.find((x) => x.id === notYet)).toMatchObject({
+      latest: null,
+      open: false,
+    });
+
+    expect(
+      await c.answerQuestion(projectId, both, {}, say("Lắp đèn")),
+    ).toMatchObject({ posted: 1 });
+    expect(await c.answerQuestion(projectId, both, {}, say("Lần nữa"))).toEqual(
+      { error: "You already answered this one." },
+    );
+    expect(
+      await c.answerQuestion(projectId, both, {}, say("  ")),
+    ).toHaveProperty("error");
+    expect(
+      await c.answerQuestion(otherProjectId, both, {}, say("x")),
+    ).toHaveProperty("error"); // wrong project
+    expect(await c.answerQuestion(projectId, paused, {}, say("x"))).toEqual({
+      error: "There is nothing to answer right now.",
+    });
+    expect(await c.answerQuestion(projectId, notYet, {}, say("x"))).toEqual({
+      error: "There is nothing to answer right now.",
+    });
+
+    as(ids.binh); // a member who was not asked this one
+    expect(await c.answerQuestion(projectId, onlyAn, {}, say("x"))).toEqual({
+      error: "This question wasn't asked of you.",
+    });
+    expect(
+      await c.answerQuestion(projectId, both, {}, say("Đo mặt bằng")),
+    ).toMatchObject({ posted: 1 });
+    as(ids.an);
+
+    list = await q.listQuestions(tool.id, ids.an);
+    expect(list.find((x) => x.id === both)).toMatchObject({
+      answered: 2,
+      open: false,
+    });
+    const page = await q.getQuestion(projectId, both, ids.binh);
+    expect(page?.days).toHaveLength(1);
+    expect(page?.days[0].day).toBe(today);
+    expect(page?.days[0].answers.map((a) => [a.name, a.body])).toEqual([
+      ["An", "Lắp đèn"],
+      ["Bình", "Đo mặt bằng"],
+    ]);
+    expect(page?.waiting).toEqual([]);
+    expect(await q.getQuestion(otherProjectId, both, ids.an)).toBeNull();
+
+    expect((await acts()).filter((a) => a.verb === "answered")).toHaveLength(2); // the refused ones wrote nothing
+
+    // a stranger is turned away; a removed tool is read-only; deleting the question deletes its answers
+    as(ids.stranger);
+    await expect(
+      c.answerQuestion(projectId, onlyAn, {}, say("x")),
+    ).rejects.toThrow("NOT_FOUND");
+    as(ids.an);
+    expect(
+      await c.answerQuestion(projectId, onlyAn, {}, say("Của An")),
+    ).toMatchObject({ posted: 1 });
+    const fresh = await make("Mới", {}, [ids.an]);
+    await db
+      .update(s.projectTools)
+      .set({ removedAt: new Date() })
+      .where(eq(s.projectTools.id, tool.id));
+    expect(await c.answerQuestion(projectId, fresh, {}, say("x"))).toEqual({
+      error: "That question no longer exists.",
+    });
+    await db
+      .update(s.projectTools)
+      .set({ removedAt: null })
+      .where(eq(s.projectTools.id, tool.id));
+    await db.delete(s.checkinQuestions).where(eq(s.checkinQuestions.id, both));
+    expect(
+      await db
+        .select()
+        .from(s.checkinAnswers)
+        .where(eq(s.checkinAnswers.questionId, both)),
+    ).toHaveLength(0);
   },
 );

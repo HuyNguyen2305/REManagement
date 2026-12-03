@@ -3,11 +3,14 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { checkinAskees, checkinQuestions } from "@/db/schema";
-import { todayDay } from "@/lib/format";
+import { checkinAnswers, checkinAskees, checkinQuestions } from "@/db/schema";
+import { latestAsking } from "@/lib/checkins";
+import { parseComment } from "@/lib/comment";
+import { todayDay, zoneParts } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
+import type { CommentState } from "@/server/files/comments";
 import { allMembers } from "@/server/members";
 import { inActiveTool } from "@/server/tool-lookup";
 import { parseQuestion } from "./validate";
@@ -169,4 +172,69 @@ export async function deleteQuestion(
   if (!found) return { error: GONE };
   refresh(projectId);
   return { ok: true };
+}
+
+// Answer the question's latest asking. Only the people asked can; each answers each asking once. Plain text, like a comment.
+export async function answerQuestion(
+  projectId: string,
+  questionId: string,
+  prev: CommentState,
+  formData: FormData,
+): Promise<CommentState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(questionId)) return { error: GONE };
+  const parsed = parseComment(formData.get("body"));
+  if ("error" in parsed) return parsed;
+  const error = await db.transaction(async (tx) => {
+    const [q] = await tx
+      .select()
+      .from(checkinQuestions)
+      .where(
+        and(
+          eq(checkinQuestions.id, questionId),
+          eq(checkinQuestions.projectId, projectId),
+          inActiveTool(checkinQuestions.toolId),
+        ),
+      );
+    if (!q) return GONE;
+    const [asked] = await tx
+      .select({ userId: checkinAskees.userId })
+      .from(checkinAskees)
+      .where(
+        and(
+          eq(checkinAskees.questionId, questionId),
+          eq(checkinAskees.userId, user.id),
+        ),
+      );
+    if (!asked) return "This question wasn't asked of you.";
+    const day = q.pausedAt
+      ? null
+      : latestAsking(q, zoneParts(new Date()), zoneParts(q.createdAt));
+    if (!day) return "There is nothing to answer right now.";
+    const [row] = await tx
+      .insert(checkinAnswers)
+      .values({
+        projectId,
+        toolId: q.toolId,
+        questionId,
+        userId: user.id,
+        forDate: day,
+        body: parsed.body,
+      })
+      .onConflictDoNothing()
+      .returning({ id: checkinAnswers.id });
+    if (!row) return "You already answered this one.";
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "answered",
+      subjectType: "checkin_question",
+      subjectId: questionId,
+      summary: `answered the check-in question ${q.text}`,
+    });
+    return null;
+  });
+  if (error) return { error };
+  refresh(projectId);
+  return { posted: (prev.posted ?? 0) + 1 };
 }

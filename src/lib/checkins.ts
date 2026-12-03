@@ -1,4 +1,4 @@
-import { formatClock } from "@/lib/calendar";
+import { addDays, daysBetween, formatClock, weekday } from "@/lib/calendar";
 
 // Check-ins rules shared by the server and the pages.
 export const FREQUENCIES = [
@@ -52,4 +52,49 @@ export function scheduleText(q: {
     default:
       return `On the first ${one} of each month at ${at}`;
   }
+}
+
+// --- When is a question asked? Pure maths on the team's wall clock (day "2026-12-03", time "16:30"). ---
+
+export type Moment = { day: string; time: string };
+type Schedule = {
+  frequency: string;
+  weekdays: number[];
+  atTime: string;
+  startOn: string;
+};
+
+// Is this day one of the days the question is asked? Every other week counts 14 days from the first matching
+// weekday on or after the day it was set up; monthly is the first such weekday of the month (day 1 to 7).
+export function isAskingDay(q: Schedule, day: string) {
+  const dow = weekday(day);
+  switch (q.frequency) {
+    case "daily":
+      return q.weekdays.includes(dow);
+    case "weekly":
+      return dow === q.weekdays[0];
+    case "biweekly": {
+      let first = q.startOn;
+      for (let i = 0; i < 7 && weekday(first) !== q.weekdays[0]; i++)
+        first = addDays(first, 1);
+      const apart = daysBetween(first, day);
+      return apart >= 0 && apart % 14 === 0;
+    }
+    default:
+      return dow === q.weekdays[0] && Number(day.slice(8, 10)) <= 7;
+  }
+}
+
+// The day of the question's latest asking that has already happened (its time has passed) and came after the question was
+// set up; null when it has not been asked yet. This is the one asking people can still answer.
+export function latestAsking(q: Schedule, now: Moment, since: Moment) {
+  for (let i = 0; i <= 45; i++) {
+    const day = addDays(now.day, -i);
+    if (day < since.day) return null;
+    if (!isAskingDay(q, day)) continue;
+    if (day === now.day && q.atTime > now.time) continue; // today's time has not come yet
+    if (day === since.day && q.atTime <= since.time) return null; // it was set up after that time
+    return day;
+  }
+  return null;
 }

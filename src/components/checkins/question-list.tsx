@@ -1,6 +1,7 @@
 "use client";
 
 import { Pause, Pencil, Play, Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
@@ -65,6 +66,12 @@ export function QuestionList({
           {error}
         </p>
       )}
+      {questions.some((q) => q.open) && (
+        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          You have {questions.filter((q) => q.open).length} check-in
+          {questions.filter((q) => q.open).length === 1 ? "" : "s"} to answer.
+        </p>
+      )}
       {questions.length === 0 ? (
         <div className="rounded-xl border border-dashed p-6 text-center">
           <p className="font-medium">No questions yet</p>
@@ -82,9 +89,29 @@ export function QuestionList({
               className="flex items-start gap-3 rounded-xl border bg-card p-4"
             >
               <div className="min-w-0 flex-1">
-                <h2 className="text-lg font-semibold break-words">{q.text}</h2>
+                <h2 className="text-lg font-semibold break-words">
+                  <Link
+                    href={`${here}/q/${q.id}`}
+                    className="rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    {q.text}
+                  </Link>
+                </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {scheduleText(q)}
+                  {q.latest && !q.paused && (
+                    <span className="ml-2">
+                      {q.answered} of {q.asked.length} answered
+                    </span>
+                  )}
+                  {q.open && (
+                    <Link
+                      href={`${here}/q/${q.id}`}
+                      className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-900"
+                    >
+                      Waiting for your answer
+                    </Link>
+                  )}
                   {q.paused && (
                     <span className="ml-2 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground">
                       Paused

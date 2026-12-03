@@ -757,3 +757,33 @@ export const checkinAskees = pgTable(
   },
   (t) => [primaryKey({ columns: [t.questionId, t.userId] })],
 ).enableRLS();
+
+// One person's answer to one asking of a question. for_date is the scheduled day it answers (the question's latest asking
+// when they answered), so each person answers each asking once.
+export const checkinAnswers = pgTable(
+  "checkin_answers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    questionId: uuid("question_id")
+      .notNull()
+      .references(() => checkinQuestions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    forDate: date("for_date", { mode: "string" }).notNull(),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique().on(t.questionId, t.userId, t.forDate),
+    index().on(t.questionId, t.forDate),
+  ],
+).enableRLS();

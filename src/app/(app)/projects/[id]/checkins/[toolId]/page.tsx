@@ -8,7 +8,7 @@ import { requireTool } from "@/server/access";
 import { listQuestions } from "@/server/checkins/queries";
 import { listMembers } from "@/server/projects/queries";
 
-// Check-ins: recurring questions for the team. This page lists and manages the questions; answering comes in the next step.
+// Check-ins: recurring questions for the team. This page lists and manages the questions; each opens its own page to answer and read answers.
 export default async function CheckinsPage({
   params,
   searchParams,
@@ -18,9 +18,9 @@ export default async function CheckinsPage({
 }) {
   const { id, toolId } = await params;
   const { add } = await searchParams;
-  const { project, tool } = await requireTool(id, toolId, "checkins");
+  const { project, tool, user } = await requireTool(id, toolId, "checkins");
   const [questions, members] = await Promise.all([
-    listQuestions(tool.id),
+    listQuestions(tool.id, user.id),
     listMembers(project.id),
   ]);
 
