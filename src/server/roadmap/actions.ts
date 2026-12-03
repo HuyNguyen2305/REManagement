@@ -1,10 +1,19 @@
 "use server";
 
-import { and, asc, eq, max } from "drizzle-orm";
+import { and, asc, desc, eq, max } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { keyResults, objectives } from "@/db/schema";
-import { isStatus, shift } from "@/lib/roadmap";
+import {
+  cards,
+  events,
+  keyResults,
+  objectives,
+  roadmapLinks,
+  todoLists,
+  todos,
+} from "@/db/schema";
+import { foldAccents } from "@/lib/fold-accents";
+import { isLinkKind, isStatus, LINK_LABEL, shift } from "@/lib/roadmap";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
@@ -393,6 +402,165 @@ export async function moveKeyResult(
     return true;
   });
   if (!ok) return { error: GONE };
+  refresh(projectId);
+  return { ok: true };
+}
+
+const LINK_GONE = "That item no longer exists.";
+
+// The picker's search: up to 20 to-dos, cards or events of this project, newest first, matching the typed words
+// (accents and case ignored). Only items in tools that are still on.
+export async function searchLinkTargets(
+  projectId: string,
+  kind: string,
+  query: string,
+): Promise<{ id: string; title: string }[]> {
+  await requireMember(projectId);
+  if (!isLinkKind(kind)) return [];
+  const rows =
+    kind === "todo"
+      ? await db
+          .select({ id: todos.id, title: todos.title })
+          .from(todos)
+          .innerJoin(todoLists, eq(todoLists.id, todos.listId))
+          .where(
+            and(eq(todos.projectId, projectId), inActiveTool(todoLists.toolId)),
+          )
+          .orderBy(desc(todos.createdAt))
+          .limit(300)
+      : kind === "card"
+        ? await db
+            .select({ id: cards.id, title: cards.title })
+            .from(cards)
+            .where(
+              and(eq(cards.projectId, projectId), inActiveTool(cards.toolId)),
+            )
+            .orderBy(desc(cards.createdAt))
+            .limit(300)
+        : await db
+            .select({ id: events.id, title: events.title })
+            .from(events)
+            .where(
+              and(eq(events.projectId, projectId), inActiveTool(events.toolId)),
+            )
+            .orderBy(desc(events.createdAt))
+            .limit(300);
+  const words = foldAccents(query.trim()).split(/\s+/).filter(Boolean);
+  return rows
+    .filter((r) => {
+      const t = foldAccents(r.title);
+      return words.every((w) => t.includes(w));
+    })
+    .slice(0, 20);
+}
+
+// Link a key result to a to-do, card or event of the same project (in a tool that is on). Linking twice is refused.
+export async function addLink(
+  projectId: string,
+  keyResultId: string,
+  kind: string,
+  targetId: string,
+): Promise<RoadmapState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(keyResultId) || !isUuid(targetId) || !isLinkKind(kind))
+    return { error: LINK_GONE };
+  const error = await db.transaction(async (tx) => {
+    const [kr] = await tx
+      .select({
+        toolId: keyResults.toolId,
+        title: keyResults.title,
+      })
+      .from(keyResults)
+      .where(
+        and(
+          eq(keyResults.id, keyResultId),
+          eq(keyResults.projectId, projectId),
+          inActiveTool(keyResults.toolId),
+        ),
+      );
+    if (!kr) return GONE;
+    const [target] =
+      kind === "todo"
+        ? await tx
+            .select({ title: todos.title })
+            .from(todos)
+            .innerJoin(todoLists, eq(todoLists.id, todos.listId))
+            .where(
+              and(
+                eq(todos.id, targetId),
+                eq(todos.projectId, projectId),
+                inActiveTool(todoLists.toolId),
+              ),
+            )
+        : kind === "card"
+          ? await tx
+              .select({ title: cards.title })
+              .from(cards)
+              .where(
+                and(
+                  eq(cards.id, targetId),
+                  eq(cards.projectId, projectId),
+                  inActiveTool(cards.toolId),
+                ),
+              )
+          : await tx
+              .select({ title: events.title })
+              .from(events)
+              .where(
+                and(
+                  eq(events.id, targetId),
+                  eq(events.projectId, projectId),
+                  inActiveTool(events.toolId),
+                ),
+              );
+    if (!target) return LINK_GONE;
+    const [row] = await tx
+      .insert(roadmapLinks)
+      .values({
+        projectId,
+        toolId: kr.toolId,
+        keyResultId,
+        todoId: kind === "todo" ? targetId : null,
+        cardId: kind === "card" ? targetId : null,
+        eventId: kind === "event" ? targetId : null,
+        createdById: user.id,
+      })
+      .onConflictDoNothing()
+      .returning({ id: roadmapLinks.id });
+    if (!row) return "That is already linked.";
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "linked",
+      subjectType: "key_result",
+      subjectId: keyResultId,
+      summary: `linked the ${LINK_LABEL[kind].toLowerCase()} ${target.title} to the key result ${kr.title}`,
+    });
+    return null;
+  });
+  if (error) return { error };
+  refresh(projectId);
+  return { ok: true };
+}
+
+// Unlinking leaves no Activity row, like reopening a to-do.
+export async function removeLink(
+  projectId: string,
+  linkId: string,
+): Promise<RoadmapState> {
+  await requireMember(projectId);
+  if (!isUuid(linkId)) return { error: LINK_GONE };
+  const rows = await db
+    .delete(roadmapLinks)
+    .where(
+      and(
+        eq(roadmapLinks.id, linkId),
+        eq(roadmapLinks.projectId, projectId),
+        inActiveTool(roadmapLinks.toolId),
+      ),
+    )
+    .returning({ id: roadmapLinks.id });
+  if (!rows.length) return { error: LINK_GONE };
   refresh(projectId);
   return { ok: true };
 }

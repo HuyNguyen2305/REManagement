@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Pencil, Plus } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Link2, Pencil, Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Avatar } from "@/components/avatar";
@@ -8,6 +9,7 @@ import { DeleteItem } from "@/components/delete-item";
 import { FilterBox } from "@/components/files/filter-box";
 import { Popover } from "@/components/popover";
 import { ItemDialog, type ItemValues } from "@/components/roadmap/item-dialog";
+import { LinksDialog } from "@/components/roadmap/links-dialog";
 import { StatusChip } from "@/components/roadmap/status-chip";
 import {
   MENU_ITEM,
@@ -16,7 +18,7 @@ import {
   MenuDots,
 } from "@/components/tool-menu";
 import { TOOLBAR_NEW } from "@/components/toolbar";
-import { EFFORTS, progress, STATUSES } from "@/lib/roadmap";
+import { EFFORTS, LINK_LABEL, progress, STATUSES } from "@/lib/roadmap";
 import { formatDueYear } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import {
@@ -69,6 +71,7 @@ export function RoadmapList({
     addOpen ? { type: "new-objective" } : null,
   );
   const [error, setError] = useState("");
+  const [linksFor, setLinksFor] = useState<string | null>(null); // a key result id; its links come from the saved data
   const [, start] = useTransition();
   const here = `/projects/${projectId}/roadmap/${toolId}`;
 
@@ -108,6 +111,7 @@ export function RoadmapList({
   const menu = (
     label: string,
     items: {
+      links?: () => void;
       edit: () => void;
       up: () => void;
       down: () => void;
@@ -129,6 +133,17 @@ export function RoadmapList({
         <Pencil aria-hidden className="absolute left-3 size-4" />
         Edit…
       </button>
+      {items.links && (
+        <button
+          type="button"
+          data-close
+          onClick={items.links}
+          className={MENU_ITEM}
+        >
+          <Link2 aria-hidden className="absolute left-3 size-4" />
+          Links…
+        </button>
+      )}
       <button type="button" data-close onClick={items.up} className={MENU_ITEM}>
         <ArrowUp aria-hidden className="absolute left-3 size-4" />
         Move up
@@ -240,7 +255,7 @@ export function RoadmapList({
                   </div>
                   <span className="shrink-0 text-xs text-muted-foreground">
                     {p.total
-                      ? `${p.done} of ${p.total} done`
+                      ? `${p.percent}% · ${p.done} of ${p.total} key results done`
                       : "No key results"}
                   </span>
                 </div>
@@ -299,6 +314,7 @@ export function RoadmapList({
                         </span>
                       )}
                       {menu(`Menu for ${k.title}`, {
+                        links: () => setLinksFor(k.id),
                         edit: () => setDialog({ type: "edit-kr", kr: k }),
                         up: () =>
                           run(() => moveKeyResult(projectId, k.id, "up")),
@@ -317,6 +333,34 @@ export function RoadmapList({
                           />
                         ),
                       })}
+                      {k.links.length > 0 && (
+                        <ul className="flex basis-full flex-wrap gap-1.5 pb-1">
+                          {k.links.map((l) => (
+                            <li key={l.id}>
+                              <Link
+                                href={l.href}
+                                title={`${LINK_LABEL[l.kind]}: ${l.title}`}
+                                className={cn(
+                                  "inline-flex max-w-56 items-center gap-1 rounded-full border px-2 py-0.5 text-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50",
+                                  l.done && "text-muted-foreground",
+                                )}
+                              >
+                                {l.done ? (
+                                  <Check
+                                    aria-label="Done"
+                                    className="size-3 shrink-0 text-green-600"
+                                  />
+                                ) : (
+                                  <span className="shrink-0 text-muted-foreground">
+                                    {LINK_LABEL[l.kind]}
+                                  </span>
+                                )}
+                                <span className="truncate">{l.title}</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -335,6 +379,15 @@ export function RoadmapList({
           })}
         </ul>
       )}
+      <LinksDialog
+        projectId={projectId}
+        keyResult={
+          objectives
+            .flatMap((o) => o.keyResults)
+            .find((k) => k.id === linksFor) ?? null
+        }
+        onClose={() => setLinksFor(null)}
+      />
       <ItemDialog
         kind={kind}
         heading={heading || "New objective"}

@@ -25,7 +25,13 @@ import { plainText } from "@/server/messages/text";
 import { listTodoPreview } from "@/server/todos/queries";
 
 // What a card shows depends on the kind of tool; each kind loads only its own tool's data.
-async function Preview({ tool }: { tool: ProjectTool }) {
+async function Preview({
+  projectId,
+  tool,
+}: {
+  projectId: string;
+  tool: ProjectTool;
+}) {
   switch (tool.kind) {
     case "files": {
       // The top level of this tool, 9 tiles: folders first, then files and Google links (newest first); images get their picture.
@@ -99,7 +105,7 @@ async function Preview({ tool }: { tool: ProjectTool }) {
     case "roadmap":
       return (
         <RoadmapPreview
-          objectives={await listObjectives(tool.id)}
+          objectives={await listObjectives(projectId, tool.id)}
           today={todayDay()}
         />
       );
@@ -163,7 +169,7 @@ export function ToolCard({
           </Link>
         </div>
       )}
-      <Preview tool={tool} />
+      <Preview projectId={projectId} tool={tool} />
       {isAdmin && (
         <div className={`absolute right-1 bottom-1 z-10 ${SHOWN}`}>
           <DeleteToolButton projectId={projectId} tool={tool} />

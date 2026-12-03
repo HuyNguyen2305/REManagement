@@ -131,7 +131,7 @@ d(
       {},
       form({ title: "Mở showroom" }),
     );
-    const [first, second] = await q.listObjectives(toolId);
+    const [first, second] = await q.listObjectives(projectId, toolId);
     expect([first.title, first.ownerName, second.title]).toEqual([
       "Ra mắt đèn",
       "Bình",
@@ -163,7 +163,7 @@ d(
         form({ title: "x", owner: ids.stranger }),
       ),
     ).toHaveProperty("error");
-    let [obj] = await q.listObjectives(toolId);
+    let [obj] = await q.listObjectives(projectId, toolId);
     const [k1, k2] = obj.keyResults;
     expect([k1.title, k1.effort, k2.title]).toEqual(["Đủ mẫu", "M", "Có giá"]);
 
@@ -192,9 +192,9 @@ d(
     await r.moveKeyResult(projectId, k2.id, "up");
     await r.moveObjective(projectId, second.id, "up");
     await r.moveObjective(projectId, second.id, "up"); // already first: stays
-    [obj] = await q.listObjectives(toolId);
+    [obj] = await q.listObjectives(projectId, toolId);
     expect(obj.id).toBe(second.id);
-    const [again] = (await q.listObjectives(toolId)).filter(
+    const [again] = (await q.listObjectives(projectId, toolId)).filter(
       (o) => o.id === first.id,
     );
     expect(again.keyResults.map((k) => k.title)).toEqual(["Có giá", "Đủ mẫu"]);
@@ -248,9 +248,178 @@ d(
     expect(
       await r.createObjective(projectId, toolId, {}, form({ title: "x" })),
     ).toHaveProperty("error");
-    const [left] = await q.listObjectives(toolId);
+    const [left] = await q.listObjectives(projectId, toolId);
     expect(
       await r.updateObjective(projectId, left.id, {}, form({ title: "y" })),
     ).toHaveProperty("error");
+  },
+);
+
+d(
+  "links: to-dos, cards and events of this project only, once each, cascade, one Activity row",
+  async () => {
+    as(ids.an);
+    const [{ id: rmId }] = await db
+      .insert(s.projectTools)
+      .values({ projectId, kind: "roadmap", name: "Roadmap links" })
+      .returning({ id: s.projectTools.id });
+    const [todoTool, cardTool, eventTool] = await db
+      .insert(s.projectTools)
+      .values([
+        { projectId, kind: "todos", name: "To-dos" },
+        { projectId, kind: "cards", name: "Card Table" },
+        { projectId, kind: "schedule", name: "Calendar" },
+      ])
+      .returning({ id: s.projectTools.id });
+    const [otherTodoTool] = await db
+      .insert(s.projectTools)
+      .values({ projectId: otherProjectId, kind: "todos", name: "To-dos" })
+      .returning({ id: s.projectTools.id });
+    const mk = async (pid: string, tid: string) => {
+      const [list] = await db
+        .insert(s.todoLists)
+        .values({ projectId: pid, toolId: tid, name: "L", createdById: ids.an })
+        .returning({ id: s.todoLists.id });
+      const [todo] = await db
+        .insert(s.todos)
+        .values({
+          listId: list.id,
+          projectId: pid,
+          title: "Lắp đèn",
+          createdById: ids.an,
+        })
+        .returning({ id: s.todos.id });
+      return todo.id;
+    };
+    const todoId = await mk(projectId, todoTool.id);
+    const foreignTodo = await mk(otherProjectId, otherTodoTool.id);
+    const [open, done] = await db
+      .insert(s.cardColumns)
+      .values([
+        { projectId, toolId: cardTool.id, name: "Doing", kind: "column" },
+        { projectId, toolId: cardTool.id, name: "Done", kind: "done" },
+      ])
+      .returning({ id: s.cardColumns.id });
+    const [card, doneCard] = await db
+      .insert(s.cards)
+      .values([
+        {
+          projectId,
+          toolId: cardTool.id,
+          columnId: open.id,
+          title: "Chọn đèn",
+          createdById: ids.an,
+        },
+        {
+          projectId,
+          toolId: cardTool.id,
+          columnId: done.id,
+          title: "Đã xong",
+          createdById: ids.an,
+        },
+      ])
+      .returning({ id: s.cards.id });
+    const [pastEvent] = await db
+      .insert(s.events)
+      .values({
+        projectId,
+        toolId: eventTool.id,
+        title: "Họp cũ",
+        startOn: "2020-01-01",
+        endOn: "2020-01-02",
+        createdById: ids.an,
+      })
+      .returning({ id: s.events.id });
+
+    await r.createObjective(projectId, rmId, {}, form({ title: "Mục tiêu" }));
+    const [obj] = await q.listObjectives(projectId, rmId);
+    await r.createKeyResult(projectId, obj.id, {}, form({ title: "Kết quả" }));
+    const kr = (await q.listObjectives(projectId, rmId))[0].keyResults[0];
+
+    expect(await r.addLink(projectId, kr.id, "todo", todoId)).toEqual({
+      ok: true,
+    });
+    expect(await r.addLink(projectId, kr.id, "todo", todoId)).toEqual({
+      error: "That is already linked.",
+    });
+    expect(
+      await r.addLink(projectId, kr.id, "todo", foreignTodo),
+    ).toHaveProperty("error"); // another project's to-do
+    expect(
+      await r.addLink(otherProjectId, kr.id, "todo", todoId),
+    ).toHaveProperty("error"); // wrong project for the key result
+    expect(await r.addLink(projectId, kr.id, "task", todoId)).toHaveProperty(
+      "error",
+    ); // unknown kind
+    expect(await r.addLink(projectId, kr.id, "card", todoId)).toHaveProperty(
+      "error",
+    ); // a to-do id is not a card
+    expect(await r.addLink(projectId, kr.id, "card", card.id)).toEqual({
+      ok: true,
+    });
+    await r.addLink(projectId, kr.id, "card", doneCard.id);
+    await r.addLink(projectId, kr.id, "event", pastEvent.id);
+
+    const links = (await q.listObjectives(projectId, rmId))[0].keyResults[0]
+      .links;
+    expect(links.map((l) => [l.kind, l.title, l.done])).toEqual([
+      ["todo", "Lắp đèn", false],
+      ["card", "Chọn đèn", false],
+      ["card", "Đã xong", true], // a card in the Done column
+      ["event", "Họp cũ", true], // an event in the past
+    ]);
+    expect(links[0].href).toBe(
+      `/projects/${projectId}/todos/${todoTool.id}/${todoId}`,
+    );
+
+    // search finds this project's items, accents ignored, and not the other project's
+    expect(
+      (await r.searchLinkTargets(projectId, "todo", "lap den")).map(
+        (x) => x.id,
+      ),
+    ).toEqual([todoId]);
+    expect(await r.searchLinkTargets(projectId, "task", "x")).toEqual([]);
+
+    const verbs = (await acts()).filter((a) => a.verb === "linked");
+    expect(verbs).toHaveLength(4); // the refused ones wrote nothing
+
+    // finishing the to-do changes the link's state; deleting an item removes its link
+    await db
+      .update(s.todos)
+      .set({ completedAt: new Date() })
+      .where(eq(s.todos.id, todoId));
+    expect(
+      (await q.listObjectives(projectId, rmId))[0].keyResults[0].links[0].done,
+    ).toBe(true);
+    await db.delete(s.cards).where(eq(s.cards.id, card.id));
+    expect(
+      (await q.listObjectives(projectId, rmId))[0].keyResults[0].links,
+    ).toHaveLength(3);
+
+    // remove: another project cannot, the project can, nothing is logged
+    const [first] = (await q.listObjectives(projectId, rmId))[0].keyResults[0]
+      .links;
+    expect(await r.removeLink(otherProjectId, first.id)).toHaveProperty(
+      "error",
+    );
+    expect(await r.removeLink(projectId, first.id)).toEqual({ ok: true });
+    expect((await acts()).filter((a) => a.verb === "linked")).toHaveLength(4);
+
+    // a stranger is turned away; a removed Roadmap tool is read-only
+    as(ids.stranger);
+    await expect(
+      r.addLink(projectId, kr.id, "event", pastEvent.id),
+    ).rejects.toThrow("NOT_FOUND");
+    as(ids.an);
+    await db
+      .update(s.projectTools)
+      .set({ removedAt: new Date() })
+      .where(eq(s.projectTools.id, rmId));
+    expect(
+      await r.addLink(projectId, kr.id, "event", pastEvent.id),
+    ).toHaveProperty("error");
+    const [rest] = (await q.listObjectives(projectId, rmId))[0].keyResults[0]
+      .links;
+    expect(await r.removeLink(projectId, rest.id)).toHaveProperty("error");
   },
 );
