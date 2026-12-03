@@ -12,6 +12,8 @@ import {
 import { ItemDialog, type ItemValues } from "@/components/roadmap/item-dialog";
 import { LinksDialog } from "@/components/roadmap/links-dialog";
 import { TOOLBAR_NEW } from "@/components/toolbar";
+import { ZOOMS, type Zoom } from "@/lib/roadmap-timeline";
+import { cn } from "@/lib/utils";
 import {
   createKeyResult,
   createObjective,
@@ -42,6 +44,11 @@ type Roadmap = {
   toggle: (objectiveId: string) => void;
   setAllCollapsed: (collapsed: boolean) => void;
   objectiveIds: string[];
+  // The Timeline's zoom, and a counter its Today button bumps so the chart scrolls to today.
+  zoom: Zoom;
+  setZoom: (zoom: Zoom) => void;
+  todayTick: number;
+  goToday: () => void;
 };
 
 const Ctx = createContext<Roadmap | null>(null);
@@ -74,6 +81,8 @@ export function RoadmapProvider({
   const [error, setError] = useState("");
   const [linksFor, setLinksFor] = useState<string | null>(null); // a key result id; its links come from the saved data
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
+  const [zoom, setZoom] = useState<Zoom>("month");
+  const [todayTick, setTodayTick] = useState(0);
   const [, start] = useTransition();
   const objectiveIds = useMemo(() => objectives.map((o) => o.id), [objectives]);
 
@@ -99,6 +108,10 @@ export function RoadmapProvider({
       }),
     setAllCollapsed: (all) => setCollapsed(new Set(all ? objectiveIds : [])),
     objectiveIds,
+    zoom,
+    setZoom,
+    todayTick,
+    goToday: () => setTodayTick((n) => n + 1),
   };
 
   // Values and action for the dialog that is open.
@@ -177,5 +190,44 @@ export function CollapseAllButton() {
       <Icon aria-hidden className="size-4" />
       {all ? "Expand all" : "Collapse all"}
     </button>
+  );
+}
+
+// The Timeline's toolbar: Week | Month | Quarter, and a button that scrolls the chart to today.
+export function TimelineControls() {
+  const { zoom, setZoom, goToday } = useRoadmap();
+  return (
+    <>
+      <span className="ml-auto" />
+      <div
+        role="group"
+        aria-label="Zoom"
+        className="flex items-center rounded-lg border bg-card"
+      >
+        {ZOOMS.map((z) => (
+          <button
+            key={z.id}
+            type="button"
+            aria-pressed={zoom === z.id}
+            onClick={() => setZoom(z.id)}
+            className={cn(
+              "flex h-9 items-center px-3 text-sm outline-none first:rounded-l-lg last:rounded-r-lg focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11",
+              zoom === z.id
+                ? "bg-card font-semibold"
+                : "bg-muted/60 text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {z.name}
+          </button>
+        ))}
+      </div>
+      <button
+        type="button"
+        onClick={goToday}
+        className="inline-flex h-9 min-h-0 items-center rounded-lg border border-input bg-card px-3 text-sm font-medium outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:h-11"
+      >
+        Today
+      </button>
+    </>
   );
 }

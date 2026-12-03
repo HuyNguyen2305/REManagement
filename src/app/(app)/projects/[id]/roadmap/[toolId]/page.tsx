@@ -4,6 +4,7 @@ import {
   CollapseAllButton,
   NewObjectiveButton,
   RoadmapProvider,
+  TimelineControls,
 } from "@/components/roadmap/roadmap-context";
 import { RoadmapList } from "@/components/roadmap/roadmap-list";
 import { RoadmapSwitch } from "@/components/roadmap/roadmap-switch";
@@ -51,7 +52,9 @@ export default async function RoadmapPage({
               view={timeline ? "timeline" : "objectives"}
             />
             <NewObjectiveButton />
-            {!timeline && (
+            {timeline ? (
+              <TimelineControls />
+            ) : (
               <>
                 <FilterBox
                   target="roadmap-objectives"
@@ -65,7 +68,7 @@ export default async function RoadmapPage({
         }
       >
         {timeline ? (
-          <RoadmapTimeline base={base} objectives={objectives} today={today} />
+          <RoadmapTimeline objectives={objectives} today={today} />
         ) : (
           <>
             {add === "1" && <ClearAddParam />}

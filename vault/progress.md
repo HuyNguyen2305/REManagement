@@ -711,3 +711,11 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 - New: five status icons (a shape each, never colour alone), status colour tokens `--s-*` (soft fill) and `--d-*` (deep ink) in `globals.css`, `RoadmapProvider` (dialogs, fold state, errors, shared with the coming Timeline), `dayLabel` and `datesText` (short dates). Removed: `RoadmapTabs`, `StatusChip`.
 - Checked in Chrome on a production build: the page matches the mockup; the status picker changed a key result's status (set back to Blocked after); Collapse all and Expand all work; Messages on the wider panel looks right. Not checked: phone width; New/Edit dialogs after the move (the dialog code is unchanged, wiring only).
 - 138 unit tests, 59 database tests, lint, format, build pass. Steps since last review: 1 of 3.
+
+## Tool-card redesign, step 3b: Roadmap Timeline (2026-12-03, branch `claude/redesign-step-3b`, off 3a)
+
+- The Timeline is a Gantt that fills the panel: a pinned 300px name column, a day scale that stretches to the panel width (no more fixed 10px a day), Week | Month | Quarter zoom (scrolls sideways when zoomed in), a Today button, weekly lines, and a red "Today · 3 Dec" line and pill.
+- Bars: soft status colour with a darker progress part; key results slimmer than objectives; objectives without dates borrow their key results' span (dashed outline); a one-date item is a diamond; the name sits inside the bar when it fits, else beside it (right, then left). Hover or focus shows a card (status, dates, progress, linked count, owner); click a bar or a name to open the Edit dialog. "Not scheduled" rows have an "Add dates" button that opens the same dialog.
+- Code: `chartPx`, `placeLabel`, `mondays`, `ZOOMS` in `lib/roadmap-timeline.ts` (`PX_PER_DAY` removed), `TimelineControls` in `roadmap-context.tsx`. Page toolbar carries the switch, New objective and the zoom.
+- Checked in Chrome (production build): fit-to-width, Week and Quarter zoom, hover card, Edit dialog. Not checked: phone width; bars cannot be dragged (a `shortcut:` comment says so).
+- 140 unit tests, lint, build pass. Steps since last review: 2 of 3.
