@@ -733,3 +733,9 @@ Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Time
 - Fixed: dead `formatDueYear`, Collapse all label, tiny donut slice, Today pill, list hover from `ROW_HOVER`, needless `useMemo`.
 - Timeline: whole-row hover tint, bar outline, a date guide that follows the mouse; legend and long empty-state text removed.
 - Home Roadmap card: kept the name-column layout; short month labels, even weekly grid lines only, rows stretch to fill the card height. A rewrite with names beside the bars was tried and dropped (owner preferred the earlier one).
+
+## Tool-card redesign, step 4: project home (2026-12-03, branch `claude/redesign-step-4`, off review-16-fixes)
+
+- Gaps 16px sideways, 20px down; title rows 30px, 6px under; + tile cell `pt-9`; + tile border darkens on hover.
+- Card Table card: vertical strips (colour bar on top, count, name written downward, up to 3 mini cards), up to 6 columns.
+- Checked in Chrome at desktop width. Not checked: phone width, the + tile opened, an empty Card Table. Steps since last review: 1 of 3.

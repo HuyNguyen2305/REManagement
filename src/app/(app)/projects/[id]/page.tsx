@@ -120,7 +120,7 @@ export default async function ProjectPage({
         </header>
 
         <section aria-label="Tools" className="mt-10">
-          <ul className="grid grid-cols-1 items-start gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid grid-cols-1 items-start gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
             {enabled.map((t) => (
               <ToolCard
                 key={t.id}
@@ -129,8 +129,8 @@ export default async function ProjectPage({
                 isAdmin={user.role === "admin"}
               />
             ))}
-            {/* pt-11 = the heading row above the cards (min-h-9 + mb-2 in tool-card.tsx), so the tile and its square start level with them. */}
-            <li className="pt-11">
+            {/* pt-9 = the heading row above the cards (h-[30px] + mb-1.5 in tool-card.tsx), so the tile and its square start level with them. */}
+            <li className="pt-9">
               <AddToolTile
                 projectId={project.id}
                 tools={TOOLS.map((t) => ({

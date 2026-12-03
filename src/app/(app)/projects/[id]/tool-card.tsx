@@ -173,11 +173,11 @@ export function ToolCard({
         aria-label={`Open ${tool.name}`}
         className="absolute inset-0 z-[1] rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       />
-      <h2 className="display-title mb-2 flex min-h-9 items-center truncate pr-28 text-lg text-primary">
+      <h2 className="display-title mb-1.5 flex h-[30px] items-center truncate pr-28 text-lg text-primary">
         {tool.name}
       </h2>
       {add && (
-        <div className="pointer-events-none absolute top-0 right-0 z-10 flex h-9 items-center">
+        <div className="pointer-events-none absolute top-0 right-0 z-10 flex h-[30px] items-center">
           <Link
             href={`${href}${add.path}`}
             className={`${ADD_BUTTON} ${SHOWN} pointer-events-auto`}
