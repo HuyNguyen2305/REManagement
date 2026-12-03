@@ -574,3 +574,10 @@ Steps since last review: 0 of 3.
 - Tests: DB test (member refused, wrong/empty name, wrong project, files + version keys sent to Storage, cards and messages tools cascade, Activity row) and unit test for `nameMatches`. 107 unit tests pass. No migration.
 - Not done: no item count in the dialog (says "everything in it"). Browser check on a throwaway tool waits for the owner's OK (production data).
 - Steps since last review: 1 of 3.
+
+## Tool delete cleanup (2026-12-03, branch `claude/tool-delete-cleanup`, off main)
+
+- Found when re-checking the merged tool delete: thumbnail copies (`thumb_key` of files and of older versions) were not removed from Storage, and a tool switched off could not be deleted because Delete was only on the card and the tool page. Both fixed: the thumbnail keys are sent to Storage too, and every row of Customize tools has an Admin-only "Delete…" that opens the same type-the-name dialog (`delete-tool-link.tsx`).
+- Test: the tool delete database test now has thumbnails on a file and an older version and expects all four keys to reach Storage. 107 unit tests, 53 database tests.
+- Left as it was: Storage failures are still ignored (stray files only) and the deletes still go one request each; fine for five people. Browser check on a throwaway tool still waits for the owner's OK (production data).
+- Steps since last review: 1 of 3 (a fix to the last step, not a new step).
