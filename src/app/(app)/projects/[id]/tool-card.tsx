@@ -97,7 +97,12 @@ async function Preview({ tool }: { tool: ProjectTool }) {
     case "cards":
       return <CardsPreview columns={await getBoard(tool.id)} />;
     case "roadmap":
-      return <RoadmapPreview objectives={await listObjectives(tool.id, 3)} />;
+      return (
+        <RoadmapPreview
+          objectives={await listObjectives(tool.id)}
+          today={todayDay()}
+        />
+      );
   }
 }
 
@@ -137,7 +142,9 @@ export function ToolCard({
   const href = toolHref(projectId, tool);
   const add = ADD[tool.kind];
   return (
-    <li className="group relative min-w-0 transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] motion-reduce:transition-none">
+    <li
+      className={`group relative min-w-0 ${tool.kind === "roadmap" ? "sm:col-span-2" : ""} transition-[translate,scale] duration-150 ease-out hover:-translate-y-0.5 active:scale-[0.985] motion-reduce:transition-none`}
+    >
       <Link
         href={href}
         aria-label={`Open ${tool.name}`}

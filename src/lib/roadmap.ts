@@ -6,30 +6,35 @@ export const STATUSES = [
     id: "not_started",
     name: "Not started",
     dot: "bg-slate-400",
+    stroke: "stroke-slate-400",
     chip: "bg-muted text-muted-foreground",
   },
   {
     id: "on_track",
     name: "On track",
     dot: "bg-green-500",
+    stroke: "stroke-green-500",
     chip: "bg-green-100 text-green-800",
   },
   {
     id: "at_risk",
     name: "At risk",
     dot: "bg-amber-500",
+    stroke: "stroke-amber-500",
     chip: "bg-amber-100 text-amber-900",
   },
   {
     id: "blocked",
     name: "Blocked",
     dot: "bg-red-500",
+    stroke: "stroke-red-500",
     chip: "bg-red-100 text-red-800",
   },
   {
     id: "done",
     name: "Done",
     dot: "bg-blue-500",
+    stroke: "stroke-blue-500",
     chip: "bg-blue-100 text-blue-800",
   },
 ] as const;
@@ -68,4 +73,41 @@ export function shift(ids: string[], id: string, direction: "up" | "down") {
   );
   const rest = ids.filter((x) => x !== id);
   return [...rest.slice(0, to), id, ...rest.slice(to)];
+}
+
+// How many objectives sit in each status and their share. Percentages are whole numbers that add up to 100
+// (largest remainder), so a legend never reads 99% or 101%. All five statuses are listed, in order.
+export function statusShares(objectives: { status: string }[]) {
+  const total = objectives.length;
+  const rows: {
+    id: Status;
+    name: string;
+    dot: string;
+    stroke: string;
+    count: number;
+    percent: number;
+  }[] = STATUSES.map((s) => ({
+    id: s.id,
+    name: s.name,
+    dot: s.dot,
+    stroke: s.stroke,
+    count: objectives.filter((o) => o.status === s.id).length,
+    percent: 0,
+  }));
+  if (total === 0) return rows;
+  const exact = rows.map((r) => (r.count / total) * 100);
+  rows.forEach((r, i) => (r.percent = Math.floor(exact[i])));
+  let left = 100 - rows.reduce((n, r) => n + r.percent, 0);
+  [...rows.keys()]
+    .sort(
+      (a, b) =>
+        exact[b] - Math.floor(exact[b]) - (exact[a] - Math.floor(exact[a])),
+    )
+    .forEach((i) => {
+      if (left > 0 && rows[i].count > 0) {
+        rows[i].percent += 1;
+        left -= 1;
+      }
+    });
+  return rows;
 }

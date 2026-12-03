@@ -1,6 +1,13 @@
 import { expect, test } from "vitest";
 import { chunk } from "@/lib/chunk";
-import { isEffort, isStatus, progress, shift, STATUSES } from "@/lib/roadmap";
+import {
+  isEffort,
+  isStatus,
+  progress,
+  shift,
+  statusShares,
+  STATUSES,
+} from "@/lib/roadmap";
 import { parseKeyResult, parseObjective } from "@/server/roadmap/validate";
 
 const form = (o: Record<string, string>) => {
@@ -103,4 +110,34 @@ test("chunk cuts a list into groups of at most the size", () => {
   expect(chunk(Array(2500).fill(0), 1000).map((g) => g.length)).toEqual([
     1000, 1000, 500,
   ]);
+});
+
+test("status shares list all five statuses and add up to 100", () => {
+  const none = statusShares([]);
+  expect(none.map((s) => s.id)).toEqual(STATUSES.map((s) => s.id));
+  expect(none.every((s) => s.count === 0 && s.percent === 0)).toBe(true);
+
+  const three = statusShares([
+    { status: "done" },
+    { status: "blocked" },
+    { status: "on_track" },
+  ]);
+  expect(three.map((s) => s.percent).sort()).toEqual([0, 0, 33, 33, 34].sort());
+  expect(three.reduce((n, s) => n + s.percent, 0)).toBe(100);
+
+  const mixed = statusShares([
+    { status: "on_track" },
+    { status: "on_track" },
+    { status: "at_risk" },
+    { status: "done" },
+  ]);
+  expect(mixed.find((s) => s.id === "on_track")).toMatchObject({
+    count: 2,
+    percent: 50,
+  });
+  expect(mixed.find((s) => s.id === "blocked")).toMatchObject({
+    count: 0,
+    percent: 0,
+  });
+  expect(mixed.reduce((n, s) => n + s.percent, 0)).toBe(100);
 });

@@ -616,3 +616,12 @@ Ran `/ponytail-review` and a dead-code check (knip: only the old shadcn `CardAct
 Skipped: nothing. Not checked: how the Timeline looks (screenshots time out), phone width, the pinned label column while scrolling.
 Checks: lint, format, typecheck, 119 unit tests, 55 database tests.
 Steps since last review: 0 of 3. PR order: card-full, then Objectives, then Timeline. Next: Roadmap step 3 (Links), after the two ideas the owner raised (see below).
+
+## Roadmap on the project front page: wide card with timeline and status pie (2026-12-03, branch `claude/roadmap-front-page`, stacked on `claude/roadmap-timeline`)
+
+- The Roadmap card on the project home is now two cards wide (`sm:col-span-2`, one column full width and taller on a phone). Left: a small read-only timeline of the first 5 dated rows (objectives, each followed by its key results; undated ones skipped; dashed bar for an objective that borrows its key results' span; a diamond for a one-date item; month headings; red today line), positions as percentages of the shown range so it never scrolls. Right: a donut of the objectives by status with a legend (count and whole-number percent, all five statuses, adding up to 100). Empty states: "No objectives yet", and "Add dates to see the timeline" when nothing has dates. The whole card is still one link to the Roadmap; hover "Add an objective" and the Admin trash icon are unchanged. Owner's choice: the wide Roadmap card itself, not a separate Timeline tool.
+- New: `statusShares` in `src/lib/roadmap.ts` (largest-remainder rounding), `status-pie.tsx` (plain SVG, no chart library), `ROADMAP_CARD` sizing in `roadmap-preview.tsx`; `CardEmpty` takes a `className`. `listObjectives` lost its unused `limit` argument (the card now needs all objectives for the pie). No migration.
+- Test: `statusShares` (all five statuses, adds up to 100, empty). 120 unit tests, 55 database tests.
+- Checked in Chrome on a production build, by measuring the page (no screenshots): the Roadmap card is 663 px wide beside 320 px cards (exactly two cards plus the gap), pie label and arcs 50 / 25 / 25 for 2 not started, 1 on track, 1 at risk, legend text, mini-timeline bars at the expected percentages (for example 10 Dec at 15.9%, 42 days at 47.7%), month bands, today line at 8.52%. Not checked: how it looks, phone width and stacking, a project with two Roadmap tools, a long list of rows being cut at five.
+- Left out: clicking a pie slice to filter, the pie on the Objectives tab (owner did not ask), a separate Timeline tool.
+- Steps since last review: 1 of 3.

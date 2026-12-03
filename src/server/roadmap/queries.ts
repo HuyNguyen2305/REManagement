@@ -26,10 +26,7 @@ export type ObjectiveRow = {
 };
 
 // A Roadmap tool's objectives in order, each with its key results in order. Call only after requireMember.
-export async function listObjectives(
-  toolId: string,
-  limit?: number,
-): Promise<ObjectiveRow[]> {
+export async function listObjectives(toolId: string): Promise<ObjectiveRow[]> {
   const rows = await db
     .select({
       id: objectives.id,
@@ -45,7 +42,7 @@ export async function listObjectives(
     .leftJoin(users, eq(users.id, objectives.ownerId))
     .where(eq(objectives.toolId, toolId))
     .orderBy(asc(objectives.position), asc(objectives.createdAt))
-    .limit(limit ?? 500);
+    .limit(500);
   if (rows.length === 0) return [];
   const krs = await db
     .select({
