@@ -1,7 +1,9 @@
-// What a person can bookmark: a whole tool, or one doc, message, event, to-do or card.
+// What a person can bookmark: a whole tool, or one doc, file, Google link, message, event, to-do or card.
 const BOOKMARK_KINDS = [
   "tool",
   "doc",
+  "file",
+  "link",
   "message",
   "event",
   "todo",
@@ -23,6 +25,10 @@ export function bookmarkHref(
       return `${base}/${p.toolKind}/${p.toolId}`;
     case "doc":
       return `${base}/files/${p.toolId}/d/${p.itemId}`;
+    case "file":
+      return `${base}/files/${p.toolId}/f/${p.itemId}`;
+    case "link":
+      return `${base}/files/${p.toolId}/l/${p.itemId}`;
     case "message":
       return `${base}/messages/${p.toolId}/${p.itemId}`;
     case "event":

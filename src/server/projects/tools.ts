@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -8,6 +8,8 @@ import {
   cardColumns,
   chatAttachments,
   chatMessages,
+  documentImages,
+  documents,
   fileVersions,
   files,
   messageCategories,
@@ -121,7 +123,7 @@ export async function deleteTool(
       );
     if (!tool) return null;
     if (!nameMatches(typedName, tool.name)) return "name" as const;
-    const [current, older, chatFiles] = await Promise.all([
+    const [current, older, chatFiles, docImages] = await Promise.all([
       tx
         .select({ key: files.storageKey, thumb: files.thumbKey })
         .from(files)
@@ -142,6 +144,11 @@ export async function deleteTool(
         .from(chatAttachments)
         .innerJoin(chatMessages, eq(chatMessages.id, chatAttachments.messageId))
         .where(eq(chatMessages.toolId, toolId)),
+      tx
+        .select({ key: documentImages.storageKey, thumb: sql<null>`null` })
+        .from(documentImages)
+        .innerJoin(documents, eq(documents.id, documentImages.documentId))
+        .where(eq(documents.toolId, toolId)),
     ]);
     await tx.delete(projectTools).where(eq(projectTools.id, toolId));
     await logActivity(tx, {
@@ -152,10 +159,10 @@ export async function deleteTool(
       subjectId: toolId,
       summary: `deleted the tool ${tool.name}`,
     });
-    // The file, its older versions, chat files, and the thumbnail copies of all.
+    // The file, its older versions, chat files, doc pictures, and the thumbnail copies of all.
     return [
       ...new Set(
-        [...current, ...older, ...chatFiles].flatMap((r) =>
+        [...current, ...older, ...chatFiles, ...docImages].flatMap((r) =>
           r.thumb ? [r.key, r.thumb] : [r.key],
         ),
       ),

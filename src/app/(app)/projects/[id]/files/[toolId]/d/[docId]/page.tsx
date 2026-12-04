@@ -1,4 +1,5 @@
 import { BookmarkToggle } from "@/components/bookmark-toggle";
+import { withImageLinks } from "@/server/docs/image-links";
 import { isBookmarked } from "@/server/bookmarks/queries";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -97,7 +98,9 @@ export default async function DocPage({
           <div
             className="rich mt-6"
             // Safe: cleaned by sanitize-html on every save (src/server/messages/validate.ts).
-            dangerouslySetInnerHTML={{ __html: doc.body }}
+            dangerouslySetInnerHTML={{
+              __html: await withImageLinks(doc.id, doc.body),
+            }}
           />
           <section aria-label="Comments" className="mt-10 border-t pt-4">
             <Boosts

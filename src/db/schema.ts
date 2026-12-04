@@ -556,6 +556,27 @@ export const documents = pgTable(
   (t) => [index().on(t.toolId, t.folderId)],
 ).enableRLS();
 
+// A picture inside a doc's body. The body holds <img data-image="id"> and never an address; the page swaps the id for a
+// short-lived signed link, and only for ids of this doc. The object lives in Storage under storageKey.
+export const documentImages = pgTable(
+  "document_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull().unique(),
+    size: bigint("size", { mode: "number" }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.documentId)],
+).enableRLS();
+
 // Plain-text comments on a posted doc.
 export const documentComments = pgTable(
   "document_comments",

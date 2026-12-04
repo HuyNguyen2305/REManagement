@@ -1,4 +1,5 @@
 import { makeThumbnail } from "@/lib/thumbnail";
+import { addDocImage, startDocImage } from "@/server/docs/images";
 import { abortUpload, startUpload } from "@/server/files/uploads";
 
 const TRIES = 3;
@@ -72,5 +73,32 @@ export async function uploadFile(
   } catch (error) {
     await abortUpload(projectId, key).catch(() => {});
     throw error;
+  }
+}
+
+// A picture for a doc's body (up to 10 MB). Returns the id the body will hold, or a message to show.
+export async function uploadDocImage(
+  projectId: string,
+  docId: string,
+  file: File,
+): Promise<{ id: string } | { error: string }> {
+  try {
+    const started = await startDocImage(projectId, docId, {
+      size: file.size,
+      type: file.type,
+    });
+    if ("error" in started) return started;
+    try {
+      await put(started.url, file, () => {});
+    } catch {
+      await abortUpload(projectId, started.key).catch(() => {});
+      return { error: "The picture didn't upload. Try again." };
+    }
+    const added = await addDocImage(projectId, docId, started.key, file.size);
+    if ("error" in added)
+      await abortUpload(projectId, started.key).catch(() => {});
+    return added;
+  } catch {
+    return { error: "The picture didn't upload. Try again." };
   }
 }

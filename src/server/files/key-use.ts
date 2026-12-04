@@ -1,9 +1,14 @@
 import "server-only";
 import { inArray, or } from "drizzle-orm";
 import { db } from "@/db";
-import { chatAttachments, fileVersions, files } from "@/db/schema";
+import {
+  chatAttachments,
+  documentImages,
+  fileVersions,
+  files,
+} from "@/db/schema";
 
-// True when any of these storage keys is already a file, a file version or a chat file (as the file itself or its thumbnail).
+// True when any of these storage keys is already a file, a file version, a chat file or a doc picture (as the file itself or its thumbnail).
 // A key must belong to one record only: deleting that record deletes the stored object, so a shared key would break the other.
 export async function keysInUse(keys: string[]) {
   if (keys.length === 0) return false;
@@ -22,6 +27,11 @@ export async function keysInUse(keys: string[]) {
           inArray(fileVersions.thumbKey, keys),
         ),
       )
+      .limit(1),
+    db
+      .select({ id: documentImages.id })
+      .from(documentImages)
+      .where(inArray(documentImages.storageKey, keys))
       .limit(1),
     db
       .select({ id: chatAttachments.id })

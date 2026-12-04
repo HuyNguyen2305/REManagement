@@ -15,7 +15,9 @@ export function parseDocInput(
     return { error: `Keep the title under ${TITLE_MAX} characters.` };
   if (body.length > BODY_MAX) return { error: "That doc is too long." };
   if (post && !title) return { error: "Give the doc a title." };
-  if (post && !plainText(body)) return { error: "Write something in the doc." };
+  // A picture counts as content, so a doc of one picture is not blank.
+  const blank = !plainText(body) && !body.includes("<img ");
+  if (post && blank) return { error: "Write something in the doc." };
   // Text-less HTML ("<p> </p>") is stored as nothing, so "title = '' and body = ''" is exactly "a blank draft".
-  return { title, body: plainText(body) ? body : "" };
+  return { title, body: blank ? "" : body };
 }

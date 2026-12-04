@@ -4,6 +4,7 @@ import { DocForm } from "@/components/docs/doc-form";
 import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
 import { requireTool } from "@/server/access";
 import { saveDoc } from "@/server/docs/actions";
+import { withImageLinks } from "@/server/docs/image-links";
 import { getDoc } from "@/server/files/queries";
 
 // The doc editor. Opening "Start a new doc" lands here on an empty draft.
@@ -37,7 +38,10 @@ export default async function EditDocPage({
           action={saveDoc.bind(null, project.id, doc.id)}
           projectId={project.id}
           docId={doc.id}
-          initial={{ title: doc.title, body: doc.body }}
+          initial={{
+            title: doc.title,
+            body: await withImageLinks(doc.id, doc.body),
+          }}
           posted={!!doc.postedAt}
           docHref={docHref}
           backHref={folder}

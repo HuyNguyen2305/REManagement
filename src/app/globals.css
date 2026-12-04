@@ -267,6 +267,7 @@
 
 /* Message bodies and the editor: only the tags the sanitiser keeps. */
 .rich {
+  overflow-x: auto; /* a wide table scrolls on a phone */
   overflow-wrap: anywhere;
   line-height: 1.7;
 }
@@ -315,6 +316,29 @@
   background: none;
   padding: 0;
   font-size: 0.875rem;
+}
+.rich table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rich th,
+.rich td {
+  min-width: 5rem;
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.6rem;
+  text-align: left;
+  vertical-align: top;
+}
+.rich th {
+  background: var(--muted);
+  font-weight: 600;
+}
+.rich td > p,
+.rich th > p {
+  margin: 0;
+}
+.rich .selectedCell {
+  background: var(--muted);
 }
 .rich hr {
   border: 0;

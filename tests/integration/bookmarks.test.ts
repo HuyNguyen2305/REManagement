@@ -167,3 +167,55 @@ d(
     expect(await mine()).toHaveLength(before - 1);
   },
 );
+
+d(
+  "a file and a Google link can be saved; trashed ones are hidden",
+  async () => {
+    const [{ id: filesTool }] = await db
+      .insert(s.projectTools)
+      .values({ projectId, kind: "files", name: "Docs & Files" })
+      .returning({ id: s.projectTools.id });
+    const [{ id: fileId }] = await db
+      .insert(s.files)
+      .values({
+        projectId,
+        toolId: filesTool,
+        name: "plan.pdf",
+        size: 1,
+        mimeType: "application/pdf",
+        storageKey: `bm-${crypto.randomUUID()}`,
+        uploadedById: ids.me,
+      })
+      .returning({ id: s.files.id });
+    const [{ id: linkId }] = await db
+      .insert(s.driveLinks)
+      .values({
+        projectId,
+        toolId: filesTool,
+        kind: "doc",
+        title: "Sheet",
+        url: "https://docs.google.com/x",
+        createdById: ids.me,
+      })
+      .returning({ id: s.driveLinks.id });
+    expect(await act.setBookmark(projectId, "file", fileId, true)).toEqual({});
+    expect(await act.setBookmark(projectId, "link", linkId, true)).toEqual({});
+    const rows = await q.listMyBookmarks({ id: ids.me, role: "member" });
+    expect(rows.find((r) => r.kind === "file")?.href).toBe(
+      `/projects/${projectId}/files/${filesTool}/f/${fileId}`,
+    );
+    expect(rows.find((r) => r.kind === "link")?.href).toBe(
+      `/projects/${projectId}/files/${filesTool}/l/${linkId}`,
+    );
+    await db
+      .update(s.files)
+      .set({ deletedAt: new Date() })
+      .where(eq(s.files.id, fileId));
+    expect(await mine()).not.toContain("plan.pdf");
+    expect(await mine()).toContain("Sheet");
+    // A trashed file can't be newly saved.
+    expect(
+      await act.setBookmark(projectId, "file", fileId, true),
+    ).toHaveProperty("error");
+  },
+);

@@ -114,3 +114,23 @@ test("My Notes: cleaned like a message, empty text is nothing, too long is refus
     "error",
   );
 });
+
+test("a table keeps its cells and spans, but not scripts or styles", () => {
+  const out = cleanBody(
+    '<table style="width:1px"><tbody><tr><th colspan="2" onclick="x()"><p>Tên</p></th></tr><tr><td><p>Đèn</p></td><td><script>x</script></td></tr></tbody></table>',
+  );
+  expect(out).toBe(
+    '<table><tbody><tr><th colspan="2"><p>Tên</p></th></tr><tr><td><p>Đèn</p></td><td></td></tr></tbody></table>',
+  );
+});
+
+test("a picture keeps only its id: no address, no other attributes, and none without a real id", () => {
+  const id = "0b6f0c1e-9a53-4c6e-8f0e-3a9d3b1f2c11";
+  expect(
+    cleanBody(
+      `<p>x</p><img data-image="${id}" src="https://evil.test/a.png" onerror="x()" alt="a">`,
+    ),
+  ).toBe(`<p>x</p><img data-image="${id}" />`);
+  expect(cleanBody('<img src="https://evil.test/a.png">')).toBe("");
+  expect(cleanBody('<img data-image="../../etc">')).toBe("");
+});

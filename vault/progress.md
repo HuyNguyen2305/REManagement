@@ -1085,3 +1085,42 @@ Fixes, all done:
 Not checked: the Bookmark button on to-dos, messages, docs and cards in the browser (only the Calendar), phone width of the six-button strip, the My Drafts delete buttons with a real draft.
 
 Counter: 0 of 3. Next step: not yet chosen.
+
+## Step 2a: bookmark files and Google links (2026-12-04)
+
+- Kinds `file` and `link` (Google link) added to bookmarks; Bookmark button on the file page and the Google link page; My Bookmarks lists them (trashed ones hidden, row kept). No migration (`kind` is text). External links on the project home have no page, so they are not bookmarkable.
+- Tests: unit (href, kinds) and integration (save, href, trashed hidden). Review counter: 1 of 3.
+
+## Step 2b: Admin clean-up (sweep) (2026-12-04)
+
+- `src/server/sweep.ts` `runSweep(apply)`, Admin only: purges trash older than 30 days (files, folders, Google links, docs; then their Storage files after commit) and boosts and bookmarks whose item is gone. Dry run runs the same deletes in a transaction and rolls back, so counts match the real run.
+- Button: "Clean-up" card at the bottom of `/admin/users` (Check, then Delete for good).
+- Not done: stray Storage files with no row (needs a bucket listing); a daily cron (needs a secret in Vercel); blank doc drafts older than a day.
+- Tests: integration dry run + Admin-only. The real run is not in tests because it would purge production data. Review counter: 2 of 3.
+
+## Step 3a: tables in Docs (2026-12-04)
+
+- `@tiptap/extension-table` added. Docs editor (`tables` prop on `RichEditor`) has a Table button (3x3, header row) and Add/Delete row, column, table. `cleanBody` keeps table, thead, tbody, tr, th, td and colspan/rowspan; messages and card notes get no button but would show a table. Wide tables scroll sideways (`.rich` overflow-x).
+- Checked in the browser: insert, type, 3x3 at full width. Unit test for the sanitiser. Review counter: 3 of 3, so Review 25 next, then 3b (images, migration 0038 approved) and 3c.
+
+## Review 25 (2026-12-04)
+
+Diff e09b90c..1eb8b7b. Fixed: (1) a draft doc inside a purged folder is moved to the top level, not deleted with the folder; the sweep's deletes moved to `src/server/sweep-core.ts` (`purge(tx)`) so a test can run the real deletes in a rolled-back transaction; (2) the boost and bookmark table lists are typed by kind, so a new kind must be added; (3) `exists()` in bookmarks is a `switch`. Counter: 0 of 3. Next: 3b images (migration 0038 approved), 3c blank drafts.
+
+## Step 3b: pictures in Docs (2026-12-04)
+
+- Migration 0038 (`document_images`) applied to production with the owner's OK. Image button in the Docs editor (PNG, JPEG, WebP, GIF, up to 10 MB), straight to Storage on a signed link (`startDocImage`, `addDocImage`, `uploadDocImage`). The body holds `<img data-image="id">` only (sanitiser drops src and everything else); `withImageLinks` gives each id of that doc a signed link on the doc page and the editor. A doc of only a picture counts as content (was stored as blank: found in the browser).
+- Cleanup: Delete draft and Never mind, deleting a tool, and the sweep (docs purged, pictures no body uses after one day) remove the Storage files; `keysInUse` knows the table so an aborted upload can't delete a live picture.
+- Checked in the browser: upload, save draft, reload (signed link shows), Delete draft (rows gone). Not checked: a posted doc page, Storage object really gone, phone width. Review counter: 1 of 3. Next: 3c blank drafts in the sweep.
+
+## Step 3c: blank drafts in the sweep (2026-12-04)
+
+- The sweep (`purge`) also deletes drafts with no title and no text that are over a day old, with their pictures' Storage files; a new "blank drafts older than a day" line in the Clean-up card. Test: a blank old draft with a picture, in the rolled-back run. Section 3 (Docs) is done. Review counter: 2 of 3. Next: section 4 (Calendar and Message board).
+
+## Step 4a: multi-day event bars in the Calendar grid (2026-12-04)
+
+- `weekBars(events, week)` in `src/lib/calendar.ts` (bar start column, span, lane, cut at the week's edges); the grid is now one row per week with the bars in a layer under the day numbers; chips sit below the bars (`--lanes`). One-day events stay chips; on a phone, bars are hidden and multi-day events stay dots. Unit tests for bars, cuts and lanes; checked in the browser with a 3-day and a 9-day event (deleted after). Review counter: 3 of 3, Review 26 next.
+
+## Review 26 (2026-12-04)
+
+Diff 1eb8b7b..54340cd. Fixed: (1) `addDocImage` refuses a key that a file, version, chat file or picture already uses (`keysInUse`); (2) integration tests for that and for `deleteDraft` removing picture rows and asking Storage to delete the keys; (3) the editor only accepts pictures with an id (`img[data-image]`), so a web picture pasted in is not shown and then lost. Counter: 0 of 3. Idea noted in memory: the 404 page look for dark mode. Next: section 4 (Repeat events, Link and Circle event, scheduled posting) after the pause to push and merge.

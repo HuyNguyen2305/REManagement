@@ -26,6 +26,17 @@ describe("parseDocInput", () => {
       body: "",
     });
   });
+  it("counts a picture as content, so a doc of one picture can be saved and posted", () => {
+    const img = '<img data-image="0b6f0c1e-9a53-4c6e-8f0e-3a9d3b1f2c11" />';
+    expect(parseDocInput(form("", img), false)).toEqual({
+      title: "",
+      body: img,
+    });
+    expect(parseDocInput(form("Hi", img), true)).toEqual({
+      title: "Hi",
+      body: img,
+    });
+  });
   it("strips scripts and keeps Vietnamese", () => {
     const r = parseDocInput(
       form("Đèn  chiếu sáng", "<p>Ánh sáng</p><script>x()</script>"),

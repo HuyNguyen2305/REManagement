@@ -5,7 +5,9 @@ import {
   bookmarks,
   cards,
   documents,
+  driveLinks,
   events,
+  files,
   messages,
   projectTools,
   projects,
@@ -66,6 +68,24 @@ async function lookUp(kind: BookmarkKind, ids: string[]) {
             isNull(documents.deletedAt),
             live,
           ),
+        ),
+    );
+  if (kind === "file")
+    put(
+      await db
+        .select({ id: files.id, title: files.name, ...tool })
+        .from(files)
+        .innerJoin(projectTools, eq(projectTools.id, files.toolId))
+        .where(and(inArray(files.id, ids), isNull(files.deletedAt), live)),
+    );
+  if (kind === "link")
+    put(
+      await db
+        .select({ id: driveLinks.id, title: driveLinks.title, ...tool })
+        .from(driveLinks)
+        .innerJoin(projectTools, eq(projectTools.id, driveLinks.toolId))
+        .where(
+          and(inArray(driveLinks.id, ids), isNull(driveLinks.deletedAt), live),
         ),
     );
   if (kind === "message")

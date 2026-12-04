@@ -1,11 +1,17 @@
 "use server";
 
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, type SQL } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { documentComments, documents, folders } from "@/db/schema";
+import {
+  documentComments,
+  documentImages,
+  documents,
+  folders,
+} from "@/db/schema";
 import { parseComment } from "@/lib/comment";
+import { deleteObjects } from "@/lib/storage";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
@@ -114,19 +120,32 @@ const ownDraft = (projectId: string, docId: string, userId: string) =>
     isNull(documents.postedAt),
   );
 
+// Deletes the matching docs for good, then their pictures in Storage (after the commit: a Storage failure leaves stray
+// files, never a half-deleted doc).
+async function deleteDocs(where: SQL | undefined) {
+  const keys = await db.transaction(async (tx) => {
+    const rows = await tx
+      .select({ key: documentImages.storageKey })
+      .from(documentImages)
+      .innerJoin(documents, eq(documents.id, documentImages.documentId))
+      .where(where);
+    await tx.delete(documents).where(where);
+    return rows.map((r) => r.key);
+  });
+  await deleteObjects(keys);
+}
+
 // "Never mind" on a draft: a blank one (nothing typed and saved) is thrown away; one with saved work is kept.
 export async function discardDraft(projectId: string, docId: string) {
   const { user } = await requireMember(projectId);
   if (!isUuid(docId)) return;
-  await db
-    .delete(documents)
-    .where(
-      and(
-        ownDraft(projectId, docId, user.id),
-        eq(documents.title, ""),
-        eq(documents.body, ""),
-      ),
-    );
+  await deleteDocs(
+    and(
+      ownDraft(projectId, docId, user.id),
+      eq(documents.title, ""),
+      eq(documents.body, ""),
+    ),
+  );
   refresh(projectId);
 }
 
@@ -134,7 +153,7 @@ export async function discardDraft(projectId: string, docId: string) {
 export async function deleteDraft(projectId: string, docId: string) {
   const { user } = await requireMember(projectId);
   if (!isUuid(docId)) return;
-  await db.delete(documents).where(ownDraft(projectId, docId, user.id));
+  await deleteDocs(ownDraft(projectId, docId, user.id));
   refresh(projectId);
 }
 
