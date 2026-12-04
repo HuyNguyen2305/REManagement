@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
+import { AnswerItem } from "@/components/checkins/answer-item";
 import { BackLink } from "@/components/back-link";
 import { CommentForm } from "@/components/comment-form";
 import { ToolMenu } from "@/components/tool-menu";
@@ -90,9 +91,13 @@ export default async function QuestionPage({
                             · {formatTime(a.createdAt)}
                           </span>
                         </p>
-                        <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-wrap">
-                          {a.body}
-                        </p>
+                        <AnswerItem
+                          projectId={project.id}
+                          id={a.id}
+                          body={a.body}
+                          edited={a.edited}
+                          mine={a.userId === user.id}
+                        />
                       </div>
                     </li>
                   ))}

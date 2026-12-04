@@ -309,6 +309,13 @@
       "when": 1796378238326,
       "tag": "0043_wise_victor_mancha",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796379526645,
+      "tag": "0044_giant_boomer",
+      "breakpoints": true
     }
   ]
 }

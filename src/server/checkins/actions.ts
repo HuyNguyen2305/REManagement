@@ -3,7 +3,12 @@
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { checkinAnswers, checkinAskees, checkinQuestions } from "@/db/schema";
+import {
+  checkinAnswerHides,
+  checkinAnswers,
+  checkinAskees,
+  checkinQuestions,
+} from "@/db/schema";
 import { latestAsking } from "@/lib/checkins";
 import { parseComment } from "@/lib/comment";
 import { todayDay, zoneParts } from "@/lib/format";
@@ -18,6 +23,7 @@ import { parseQuestion } from "./validate";
 export type CheckinState = { error?: string; ok?: boolean };
 
 const GONE = "That question no longer exists.";
+const GONE_ANSWER = "That answer no longer exists.";
 const WHO = "Pick people who are on this project.";
 const refresh = (projectId: string) =>
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -245,4 +251,72 @@ export async function answerQuestion(
   if (error) return { error };
   refresh(projectId);
   return { posted: (prev.posted ?? 0) + 1 };
+}
+
+// Edit your own answer. The same text is not an edit.
+export async function editAnswer(
+  projectId: string,
+  answerId: string,
+  _prev: CommentState,
+  formData: FormData,
+): Promise<CommentState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(answerId)) return { error: GONE_ANSWER };
+  const parsed = parseComment(formData.get("body"));
+  if ("error" in parsed) return parsed;
+  const [a] = await db
+    .select({ userId: checkinAnswers.userId, body: checkinAnswers.body })
+    .from(checkinAnswers)
+    .where(
+      and(
+        eq(checkinAnswers.id, answerId),
+        eq(checkinAnswers.projectId, projectId),
+        inActiveTool(checkinAnswers.toolId),
+      ),
+    );
+  if (!a) return { error: GONE_ANSWER };
+  if (a.userId !== user.id)
+    return { error: "You can only edit your own answers." };
+  if (parsed.body !== a.body) {
+    await db
+      .update(checkinAnswers)
+      .set({ body: parsed.body, editedAt: new Date() })
+      .where(eq(checkinAnswers.id, answerId));
+    refresh(projectId);
+  }
+  return { posted: 1 };
+}
+
+// Your own answer goes for everyone, for good; the question is then open for you again. Its "answered" Activity row stays.
+// Anyone else's answer is only hidden from your own view, for good (nobody else loses it).
+export async function removeAnswer(
+  projectId: string,
+  answerId: string,
+): Promise<CheckinState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(answerId)) return { error: GONE_ANSWER };
+  const error = await db.transaction(async (tx) => {
+    const [a] = await tx
+      .select({ userId: checkinAnswers.userId })
+      .from(checkinAnswers)
+      .where(
+        and(
+          eq(checkinAnswers.id, answerId),
+          eq(checkinAnswers.projectId, projectId),
+          inActiveTool(checkinAnswers.toolId),
+        ),
+      );
+    if (!a) return GONE_ANSWER;
+    if (a.userId === user.id)
+      await tx.delete(checkinAnswers).where(eq(checkinAnswers.id, answerId));
+    else
+      await tx
+        .insert(checkinAnswerHides)
+        .values({ answerId, userId: user.id })
+        .onConflictDoNothing();
+    return null;
+  });
+  if (error) return { error };
+  refresh(projectId);
+  return { ok: true };
 }

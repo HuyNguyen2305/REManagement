@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, desc, eq, gte, inArray, isNull } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  checkinAnswerHides,
   checkinAnswers,
   checkinAskees,
   checkinQuestions,
@@ -109,6 +110,7 @@ export type AnswerRow = {
   name: string;
   body: string;
   createdAt: Date;
+  edited: boolean;
 };
 
 // One question with every answer grouped by the day it was asked (newest day first), and who has not answered the latest asking.
@@ -145,6 +147,7 @@ export async function getQuestion(
         name: users.name,
         body: checkinAnswers.body,
         createdAt: checkinAnswers.createdAt,
+        editedAt: checkinAnswers.editedAt,
         forDate: checkinAnswers.forDate,
       })
       .from(checkinAnswers)
@@ -153,9 +156,18 @@ export async function getQuestion(
       .orderBy(desc(checkinAnswers.forDate), asc(checkinAnswers.createdAt))
       .limit(500),
   ]);
+  const hidden = new Set(
+    (
+      await db
+        .select({ id: checkinAnswerHides.answerId })
+        .from(checkinAnswerHides)
+        .where(eq(checkinAnswerHides.userId, viewerId))
+    ).map((h) => h.id),
+  );
   const latest = askingOf(q);
   const days: { day: string; answers: AnswerRow[] }[] = [];
   for (const a of answers) {
+    if (hidden.has(a.id)) continue;
     let group = days.find((d) => d.day === a.forDate);
     if (!group) days.push((group = { day: a.forDate, answers: [] }));
     group.answers.push({
@@ -164,6 +176,7 @@ export async function getQuestion(
       name: a.name,
       body: a.body,
       createdAt: a.createdAt,
+      edited: !!a.editedAt,
     });
   }
   const answeredLatest = new Set(

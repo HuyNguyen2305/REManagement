@@ -946,9 +946,24 @@ export const checkinAnswers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
   },
   (t) => [
     unique().on(t.questionId, t.userId, t.forDate),
     index().on(t.questionId, t.forDate),
   ],
+).enableRLS();
+
+// An answer one person hid from their own view. For good: there is no way back. Others still see it.
+export const checkinAnswerHides = pgTable(
+  "checkin_answer_hides",
+  {
+    answerId: uuid("answer_id")
+      .notNull()
+      .references(() => checkinAnswers.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.answerId, t.userId] })],
 ).enableRLS();
