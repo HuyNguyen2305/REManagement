@@ -1,13 +1,15 @@
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
+import { AnswerItem } from "@/components/checkins/answer-item";
 import { BackLink } from "@/components/back-link";
 import { CommentForm } from "@/components/comment-form";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { scheduleText } from "@/lib/checkins";
-import { formatDay, formatTime } from "@/lib/format";
+import { formatDay, formatShortDate, formatTime } from "@/lib/format";
 import { requireTool } from "@/server/access";
 import { answerQuestion } from "@/server/checkins/actions";
+import { listReactions } from "@/server/reactions/queries";
 import { getQuestion } from "@/server/checkins/queries";
 
 // One question: the form to answer its latest asking (when it is open for you), who has not answered yet, and every answer by day.
@@ -20,6 +22,17 @@ export default async function QuestionPage({
   const { project, tool, user } = await requireTool(id, toolId, "checkins");
   const q = await getQuestion(project.id, questionId, user.id);
   if (!q || q.toolId !== tool.id) notFound();
+  const answers = q.days.flatMap((d) => d.answers);
+  const [answerBoosts, replyBoosts] = await Promise.all([
+    listReactions(
+      "checkin_answer",
+      answers.map((a) => a.id),
+    ),
+    listReactions(
+      "checkin_answer_reply",
+      answers.flatMap((a) => a.replies.map((r) => r.id)),
+    ),
+  ]);
 
   return (
     <PageFrame>
@@ -90,9 +103,20 @@ export default async function QuestionPage({
                             · {formatTime(a.createdAt)}
                           </span>
                         </p>
-                        <p className="mt-0.5 text-sm leading-relaxed break-words whitespace-pre-wrap">
-                          {a.body}
-                        </p>
+                        <AnswerItem
+                          projectId={project.id}
+                          id={a.id}
+                          body={a.body}
+                          edited={a.edited}
+                          mine={a.userId === user.id}
+                          myId={user.id}
+                          boosts={answerBoosts.get(a.id) ?? []}
+                          replies={a.replies.map((r) => ({
+                            ...r,
+                            when: formatShortDate(r.createdAt),
+                            boosts: replyBoosts.get(r.id) ?? [],
+                          }))}
+                        />
                       </div>
                     </li>
                   ))}

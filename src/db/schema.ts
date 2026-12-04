@@ -812,6 +812,25 @@ export const objectives = pgTable(
   (t) => [index().on(t.toolId, t.position)],
 ).enableRLS();
 
+// A comment on an objective, from any member of the project.
+export const objectiveComments = pgTable(
+  "objective_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    objectiveId: uuid("objective_id")
+      .notNull()
+      .references(() => objectives.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.objectiveId, t.createdAt)],
+).enableRLS();
+
 // A measurable part of an objective. effort is S, M or L (or null). Step 3 links these to to-dos, cards and events.
 export const keyResults = pgTable(
   "key_results",
@@ -946,9 +965,43 @@ export const checkinAnswers = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    editedAt: timestamp("edited_at", { withTimezone: true }),
   },
   (t) => [
     unique().on(t.questionId, t.userId, t.forDate),
     index().on(t.questionId, t.forDate),
   ],
+).enableRLS();
+
+// A short reply under an answer, from any member of the project.
+export const checkinAnswerReplies = pgTable(
+  "checkin_answer_replies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    answerId: uuid("answer_id")
+      .notNull()
+      .references(() => checkinAnswers.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.answerId, t.createdAt)],
+).enableRLS();
+
+// An answer one person hid from their own view. For good: there is no way back. Others still see it.
+export const checkinAnswerHides = pgTable(
+  "checkin_answer_hides",
+  {
+    answerId: uuid("answer_id")
+      .notNull()
+      .references(() => checkinAnswers.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+  },
+  (t) => [primaryKey({ columns: [t.answerId, t.userId] })],
 ).enableRLS();

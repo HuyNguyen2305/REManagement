@@ -387,3 +387,200 @@ d(
     ).toHaveLength(0);
   },
 );
+
+d(
+  "answers: only the author edits (same text is not an edit); the author deletes for everyone; anyone else only hides it from their own view",
+  async () => {
+    as(ids.an);
+    const [tool] = await db
+      .insert(s.projectTools)
+      .values({ projectId, kind: "checkins", name: "Check-ins edit" })
+      .returning({ id: s.projectTools.id });
+    const [row] = await db
+      .insert(s.checkinQuestions)
+      .values({
+        projectId,
+        toolId: tool.id,
+        text: "Sửa và xoá",
+        frequency: "daily",
+        weekdays: [0, 1, 2, 3, 4, 5, 6],
+        atTime: "00:00",
+        startOn: "2020-01-01",
+        createdById: ids.an,
+        createdAt: new Date(Date.now() - 5 * 86_400_000),
+      })
+      .returning({ id: s.checkinQuestions.id });
+    await db.insert(s.checkinAskees).values([
+      { questionId: row.id, userId: ids.an },
+      { questionId: row.id, userId: ids.binh },
+    ]);
+    const say = (body: string) => form({ body });
+    await c.answerQuestion(projectId, row.id, {}, say("Của An"));
+    as(ids.binh);
+    await c.answerQuestion(projectId, row.id, {}, say("Của Bình"));
+    const rows = await db
+      .select()
+      .from(s.checkinAnswers)
+      .where(eq(s.checkinAnswers.questionId, row.id));
+    const mine = rows.find((r) => r.userId === ids.binh)!;
+    const hers = rows.find((r) => r.userId === ids.an)!;
+
+    // only the author edits; the same text is not an edit
+    expect(await c.editAnswer(projectId, hers.id, {}, say("Hack"))).toEqual({
+      error: "You can only edit your own answers.",
+    });
+    expect(await c.editAnswer(projectId, mine.id, {}, say("Của Bình"))).toEqual(
+      { posted: 1 },
+    );
+    expect(
+      await c.editAnswer(projectId, mine.id, {}, say("  ")),
+    ).toHaveProperty("error");
+    expect(
+      await c.editAnswer(otherProjectId, mine.id, {}, say("x")),
+    ).toHaveProperty("error");
+    let page = await q.getQuestion(projectId, row.id, ids.binh);
+    expect(page?.days[0].answers.map((a) => a.edited)).toEqual([false, false]);
+    await c.editAnswer(projectId, mine.id, {}, say("Bình sửa"));
+    page = await q.getQuestion(projectId, row.id, ids.binh);
+    expect(page?.days[0].answers.map((a) => [a.body, a.edited]).sort()).toEqual(
+      [
+        ["Bình sửa", true],
+        ["Của An", false],
+      ],
+    );
+
+    // someone else's answer is only hidden from me; it still counts as answered and An still sees it
+    expect(await c.removeAnswer(projectId, hers.id)).toEqual({ ok: true });
+    page = await q.getQuestion(projectId, row.id, ids.binh);
+    expect(page?.days[0].answers.map((a) => a.body)).toEqual(["Bình sửa"]);
+    expect(page?.waiting).toEqual([]);
+    expect(
+      await db
+        .select()
+        .from(s.checkinAnswers)
+        .where(eq(s.checkinAnswers.id, hers.id)),
+    ).toHaveLength(1);
+    as(ids.an);
+    page = await q.getQuestion(projectId, row.id, ids.an);
+    expect(page?.days[0].answers).toHaveLength(2);
+
+    // my own answer goes for everyone, and the question is open for me again
+    expect(await c.removeAnswer(projectId, hers.id)).toEqual({ ok: true });
+    page = await q.getQuestion(projectId, row.id, ids.an);
+    expect(page?.days[0].answers.map((a) => a.body)).toEqual(["Bình sửa"]);
+    expect(page?.open).toBe(true);
+    expect(await c.removeAnswer(projectId, hers.id)).toEqual({
+      error: "That answer no longer exists.",
+    });
+    as(ids.stranger);
+    await expect(c.removeAnswer(projectId, mine.id)).rejects.toThrow(
+      "NOT_FOUND",
+    );
+    await db.delete(s.projectTools).where(eq(s.projectTools.id, tool.id));
+  },
+);
+
+d(
+  "replies: any member replies (logged), blank refused, only the author deletes, they go with the answer",
+  async () => {
+    as(ids.an);
+    const [tool] = await db
+      .insert(s.projectTools)
+      .values({ projectId, kind: "checkins", name: "Check-ins replies" })
+      .returning({ id: s.projectTools.id });
+    const [row] = await db
+      .insert(s.checkinQuestions)
+      .values({
+        projectId,
+        toolId: tool.id,
+        text: "Trả lời",
+        frequency: "daily",
+        weekdays: [0, 1, 2, 3, 4, 5, 6],
+        atTime: "00:00",
+        startOn: "2020-01-01",
+        createdById: ids.an,
+        createdAt: new Date(Date.now() - 5 * 86_400_000),
+      })
+      .returning({ id: s.checkinQuestions.id });
+    await db
+      .insert(s.checkinAskees)
+      .values([{ questionId: row.id, userId: ids.an }]);
+    await c.answerQuestion(projectId, row.id, {}, form({ body: "Xong" }));
+    const [ans] = await db
+      .select()
+      .from(s.checkinAnswers)
+      .where(eq(s.checkinAnswers.questionId, row.id));
+    const say = (body: string) => form({ body });
+
+    as(ids.binh); // not asked, still a member
+    expect(await c.replyToAnswer(projectId, ans.id, {}, say("Tốt"))).toEqual({
+      posted: 1,
+    });
+    expect(
+      await c.replyToAnswer(projectId, ans.id, {}, say("  ")),
+    ).toHaveProperty("error");
+    expect(await c.replyToAnswer(otherProjectId, ans.id, {}, say("x"))).toEqual(
+      { error: "That answer no longer exists." },
+    );
+    expect((await acts()).filter((a) => a.verb === "replied")).toHaveLength(1);
+    const page = await q.getQuestion(projectId, row.id, ids.an);
+    const reply = page!.days[0].answers[0].replies;
+    expect(reply.map((r) => [r.name, r.body])).toEqual([["Bình", "Tốt"]]);
+
+    // boosts: any member on an answer and on a reply; a stranger and another project are refused
+    const { toggleReaction } = await import("@/server/reactions/actions");
+    const rid = (await q.getQuestion(projectId, row.id, ids.an))!.days[0]
+      .answers[0].replies[0].id;
+    expect(
+      await toggleReaction(projectId, "checkin_answer", ans.id, "👍"),
+    ).toEqual({});
+    expect(
+      await toggleReaction(projectId, "checkin_answer_reply", rid, "🚀"),
+    ).toEqual({});
+    expect(
+      await toggleReaction(otherProjectId, "checkin_answer", ans.id, "👍"),
+    ).toEqual({ error: "That no longer exists." });
+    const { listReactions } = await import("@/server/reactions/queries");
+    expect(
+      [...(await listReactions("checkin_answer", [ans.id])).get(ans.id)!].map(
+        (b) => b.emoji,
+      ),
+    ).toEqual(["👍"]);
+    expect(
+      (await listReactions("checkin_answer_reply", [rid])).get(rid)!,
+    ).toHaveLength(1);
+    expect(
+      await toggleReaction(projectId, "checkin_answer", ans.id, "👍"),
+    ).toEqual({}); // taken back
+    expect(
+      (await listReactions("checkin_answer", [ans.id])).get(ans.id),
+    ).toBeUndefined();
+
+    // only the author deletes: the answer's author and an Admin are refused
+    as(ids.an, "admin");
+    expect(await c.deleteReply(projectId, reply[0].id)).toEqual({
+      error: "That reply no longer exists.",
+    });
+    as(ids.binh);
+    expect(await c.deleteReply(otherProjectId, reply[0].id)).toEqual({
+      error: "That reply no longer exists.",
+    });
+    expect(await c.deleteReply(projectId, reply[0].id)).toEqual({ ok: true });
+
+    // deleting the answer takes its replies along
+    await c.replyToAnswer(projectId, ans.id, {}, say("Lại"));
+    as(ids.stranger);
+    await expect(
+      c.replyToAnswer(projectId, ans.id, {}, say("x")),
+    ).rejects.toThrow("NOT_FOUND");
+    await db.delete(s.reactions).where(eq(s.reactions.subjectId, rid)); // boosts are not tied to what they are on
+    await db.delete(s.checkinAnswers).where(eq(s.checkinAnswers.id, ans.id));
+    expect(
+      await db
+        .select()
+        .from(s.checkinAnswerReplies)
+        .where(eq(s.checkinAnswerReplies.answerId, ans.id)),
+    ).toHaveLength(0);
+    await db.delete(s.projectTools).where(eq(s.projectTools.id, tool.id));
+  },
+);

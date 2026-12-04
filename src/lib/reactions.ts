@@ -17,6 +17,9 @@ export const REACTION_TYPES = [
   "card_comment",
   "event",
   "event_comment",
+  "checkin_answer",
+  "checkin_answer_reply",
+  "objective_comment",
 ] as const;
 export type ReactionType = (typeof REACTION_TYPES)[number];
 export const isReactionType = (v: unknown): v is ReactionType =>
