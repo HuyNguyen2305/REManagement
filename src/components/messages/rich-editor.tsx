@@ -2,6 +2,7 @@
 
 import { EditorContent, useEditor } from "@tiptap/react";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
+import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import {
   Bold,
@@ -16,6 +17,7 @@ import {
   Palette,
   Quote,
   Strikethrough,
+  Table,
 } from "lucide-react";
 import { useState } from "react";
 import { TEXT_COLOURS } from "@/lib/text-colours";
@@ -30,10 +32,12 @@ export function RichEditor({
   initial,
   onChange,
   label,
+  tables = false,
 }: {
   initial: string;
   onChange: (html: string) => void;
   label: string;
+  tables?: boolean; // a Table button (Docs only)
 }) {
   const [linking, setLinking] = useState(false);
   const [address, setAddress] = useState("");
@@ -48,6 +52,7 @@ export function RichEditor({
       }),
       TextStyle,
       Color,
+      ...(tables ? [TableKit.configure({ table: { resizable: false } })] : []),
     ],
     content: initial,
     editorProps: {
@@ -136,6 +141,22 @@ export function RichEditor({
       "horizontalRule",
       () => editor.chain().focus().setHorizontalRule().run(),
     ],
+    ...(tables
+      ? ([
+          [
+            "Table",
+            Table,
+            "table",
+            () =>
+              editor.isActive("table") ||
+              editor
+                .chain()
+                .focus()
+                .insertTable({ rows: 3, cols: 3, withHeaderRow: true })
+                .run(),
+          ],
+        ] as const)
+      : []),
     [
       "Text colour",
       Palette,
@@ -182,6 +203,41 @@ export function RichEditor({
           </button>
         ))}
       </div>
+      {tables && editor.isActive("table") && (
+        <div
+          role="group"
+          aria-label="Table"
+          className="flex flex-wrap items-center gap-1 border-b p-1.5"
+        >
+          {(
+            [
+              ["Add row", () => editor.chain().focus().addRowAfter().run()],
+              ["Delete row", () => editor.chain().focus().deleteRow().run()],
+              [
+                "Add column",
+                () => editor.chain().focus().addColumnAfter().run(),
+              ],
+              [
+                "Delete column",
+                () => editor.chain().focus().deleteColumn().run(),
+              ],
+              [
+                "Delete table",
+                () => editor.chain().focus().deleteTable().run(),
+              ],
+            ] as const
+          ).map(([name, fn]) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => run(fn)}
+              className="h-11 rounded-md px-2.5 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-8"
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       {colouring && (
         <div
           role="group"

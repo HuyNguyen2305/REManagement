@@ -38,8 +38,16 @@ export function cleanBody(html: string) {
       "code",
       "pre",
       "span",
+      "table",
+      "thead",
+      "tbody",
+      "tr",
+      "th",
+      "td",
     ],
     allowedAttributes: {
+      th: ["colspan", "rowspan"],
+      td: ["colspan", "rowspan"],
       a: ["href", "rel", "target"], // rel and target are overwritten below
       span: ["style"], // only a colour from the palette survives (allowedStyles)
     },

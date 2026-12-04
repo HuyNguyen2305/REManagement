@@ -82,6 +82,7 @@ export function DocForm({
       />
       <RichEditor
         label="Doc"
+        tables
         initial={initial.body}
         onChange={(html) => {
           setBody(html);

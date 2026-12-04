@@ -1097,3 +1097,8 @@ Counter: 0 of 3. Next step: not yet chosen.
 - Button: "Clean-up" card at the bottom of `/admin/users` (Check, then Delete for good).
 - Not done: stray Storage files with no row (needs a bucket listing); a daily cron (needs a secret in Vercel); blank doc drafts older than a day.
 - Tests: integration dry run + Admin-only. The real run is not in tests because it would purge production data. Review counter: 2 of 3.
+
+## Step 3a: tables in Docs (2026-12-04)
+
+- `@tiptap/extension-table` added. Docs editor (`tables` prop on `RichEditor`) has a Table button (3x3, header row) and Add/Delete row, column, table. `cleanBody` keeps table, thead, tbody, tr, th, td and colspan/rowspan; messages and card notes get no button but would show a table. Wide tables scroll sideways (`.rich` overflow-x).
+- Checked in the browser: insert, type, 3x3 at full width. Unit test for the sanitiser. Review counter: 3 of 3, so Review 25 next, then 3b (images, migration 0038 approved) and 3c.

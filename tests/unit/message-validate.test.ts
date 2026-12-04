@@ -114,3 +114,12 @@ test("My Notes: cleaned like a message, empty text is nothing, too long is refus
     "error",
   );
 });
+
+test("a table keeps its cells and spans, but not scripts or styles", () => {
+  const out = cleanBody(
+    '<table style="width:1px"><tbody><tr><th colspan="2" onclick="x()"><p>Tên</p></th></tr><tr><td><p>Đèn</p></td><td><script>x</script></td></tr></tbody></table>',
+  );
+  expect(out).toBe(
+    '<table><tbody><tr><th colspan="2"><p>Tên</p></th></tr><tr><td><p>Đèn</p></td><td></td></tr></tbody></table>',
+  );
+});
