@@ -41,6 +41,7 @@ export type SweepCounts = {
   folders: number;
   links: number;
   docs: number;
+  pictures: number;
   boosts: number;
   bookmarks: number;
 };
@@ -56,6 +57,7 @@ export async function purge(tx: Tx) {
     folders: 0,
     links: 0,
     docs: 0,
+    pictures: 0,
     boosts: 0,
     bookmarks: 0,
   };
@@ -63,7 +65,10 @@ export async function purge(tx: Tx) {
     select storage_key as k, thumb_key as t from files where deleted_at < ${cutoff}
     union all
     select v.storage_key, v.thumb_key from file_versions v
-      join files f on f.id = v.file_id where f.deleted_at < ${cutoff}`);
+      join files f on f.id = v.file_id where f.deleted_at < ${cutoff}
+    union all
+    select i.storage_key, null from document_images i
+      join documents d on d.id = i.document_id where d.deleted_at < ${cutoff}`);
   const keys = rows(old).flatMap((r) => (r.t ? [r.k, r.t] : [r.k]));
   const del = async (table: string) =>
     rows(
@@ -80,6 +85,17 @@ export async function purge(tx: Tx) {
     where posted_at is null
       and folder_id in (select id from folders where deleted_at < ${cutoff})`);
   out.folders = await del("folders");
+  // A picture that a doc's body no longer uses (taken out while editing). One day's grace, so a picture added in an
+  // editor that has not saved yet is not taken away.
+  const unused = rows(
+    await tx.execute(sql`
+      delete from document_images i using documents d
+      where d.id = i.document_id and i.created_at < now() - interval '1 day'
+        and position(i.id::text in d.body) = 0
+      returning i.storage_key as k`),
+  );
+  out.pictures = unused.length;
+  keys.push(...unused.map((r) => r.k));
   for (const [type, table] of Object.entries(BOOST_TABLE))
     out.boosts += rows(
       await tx.execute(sql`

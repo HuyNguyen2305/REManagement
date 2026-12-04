@@ -31,6 +31,7 @@ let fileId = "";
 let toolId = "";
 let folderId = "";
 let draftId = "";
+let pictureKey = "";
 
 beforeAll(async () => {
   if (!live) return;
@@ -77,6 +78,14 @@ beforeAll(async () => {
     .insert(s.documents)
     .values({ projectId, toolId, folderId, title: "", authorId: ids.me })
     .returning({ id: s.documents.id });
+  pictureKey = `sw-pic-${crypto.randomUUID()}`;
+  await db.insert(s.documentImages).values({
+    documentId: draftId,
+    projectId,
+    storageKey: pictureKey,
+    size: 1,
+    createdAt: old, // older than the one-day grace, and the draft's body does not use it
+  });
   await db.insert(s.reactions).values({
     projectId,
     subjectType: "todo",
@@ -123,6 +132,7 @@ d(
       | {
           files: number;
           folders: number;
+          pictures: number;
           keys: string[];
           draft?: string | null;
         }
@@ -144,5 +154,7 @@ d(
     expect(seen!.folders).toBeGreaterThanOrEqual(1);
     expect(seen!.draft).toBeNull(); // still there, moved to the top level
     expect(seen!.keys.length).toBeGreaterThanOrEqual(1);
+    expect(seen!.keys).toContain(pictureKey);
+    expect(seen!.pictures).toBeGreaterThanOrEqual(1);
   },
 );

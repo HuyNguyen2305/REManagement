@@ -9,6 +9,7 @@ const LINES: [keyof SweepResult, string][] = [
   ["folders", "folders in the trash over 30 days"],
   ["links", "Google links in the trash over 30 days"],
   ["docs", "docs in the trash over 30 days"],
+  ["pictures", "doc pictures that no doc uses"],
   ["boosts", "boosts of things that are gone"],
   ["bookmarks", "bookmarks of things that are gone"],
 ];

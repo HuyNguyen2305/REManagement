@@ -44,8 +44,10 @@ export function cleanBody(html: string) {
       "tr",
       "th",
       "td",
+      "img",
     ],
     allowedAttributes: {
+      img: ["data-image"], // an id of this app's own picture; no src, so nothing outside can be loaded
       th: ["colspan", "rowspan"],
       td: ["colspan", "rowspan"],
       a: ["href", "rel", "target"], // rel and target are overwritten below
@@ -54,6 +56,8 @@ export function cleanBody(html: string) {
     allowedStyles: { span: { color: [COLOUR_ONLY] } },
     allowedSchemes: ["http", "https", "mailto"],
     allowProtocolRelative: false,
+    exclusiveFilter: (f) =>
+      f.tag === "img" && !/^[0-9a-f-]{36}$/.test(f.attribs["data-image"] ?? ""),
     transformTags: {
       span: (tagName, attribs) => ({
         tagName,

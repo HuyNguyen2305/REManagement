@@ -2,6 +2,7 @@
 
 import { EditorContent, useEditor } from "@tiptap/react";
 import { Color, TextStyle } from "@tiptap/extension-text-style";
+import Image from "@tiptap/extension-image";
 import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import {
@@ -9,6 +10,7 @@ import {
   Code,
   Code2,
   Heading2,
+  Image as ImageIcon,
   Italic,
   Link as LinkIcon,
   List,
@@ -19,7 +21,8 @@ import {
   Strikethrough,
   Table,
 } from "lucide-react";
-import { useState } from "react";
+import { useId, useState } from "react";
+import { DOC_IMAGE_TYPES } from "@/lib/doc-images";
 import { TEXT_COLOURS } from "@/lib/text-colours";
 import { cn } from "@/lib/utils";
 
@@ -33,12 +36,17 @@ export function RichEditor({
   onChange,
   label,
   tables = false,
+  uploadImage,
 }: {
   initial: string;
   onChange: (html: string) => void;
   label: string;
   tables?: boolean; // a Table button (Docs only)
+  uploadImage?: (file: File) => Promise<{ id: string } | { error: string }>; // a Picture button (Docs only)
 }) {
+  const pickerId = useId();
+  const [problem, setProblem] = useState("");
+  const [sending, setSending] = useState(false);
   const [linking, setLinking] = useState(false);
   const [address, setAddress] = useState("");
   const [colouring, setColouring] = useState(false);
@@ -52,6 +60,25 @@ export function RichEditor({
       }),
       TextStyle,
       Color,
+      ...(uploadImage
+        ? [
+            // The body keeps only the picture's id (data-image); src is just for showing it while editing.
+            Image.extend({
+              addAttributes() {
+                return {
+                  ...this.parent?.(),
+                  imageId: {
+                    default: null,
+                    parseHTML: (el: HTMLElement) =>
+                      el.getAttribute("data-image"),
+                    renderHTML: (a: { imageId?: string | null }) =>
+                      a.imageId ? { "data-image": a.imageId } : {},
+                  },
+                };
+              },
+            }),
+          ]
+        : []),
       ...(tables ? [TableKit.configure({ table: { resizable: false } })] : []),
     ],
     content: initial,
@@ -89,6 +116,19 @@ export function RichEditor({
     else chain.setLink({ href }).run();
     setLinking(false);
     setAddress("");
+  };
+  const addPicture = async (file: File) => {
+    setProblem("");
+    setSending(true);
+    const result = await uploadImage!(file);
+    setSending(false);
+    if ("error" in result) return setProblem(result.error);
+    editor
+      .chain()
+      .focus()
+      .setImage({ src: URL.createObjectURL(file), alt: "" })
+      .updateAttributes("image", { imageId: result.id })
+      .run();
   };
   const tools = [
     ["Bold", Bold, "bold", () => editor.chain().focus().toggleBold().run()],
@@ -141,6 +181,19 @@ export function RichEditor({
       "horizontalRule",
       () => editor.chain().focus().setHorizontalRule().run(),
     ],
+    ...(uploadImage
+      ? ([
+          [
+            "Picture",
+            ImageIcon,
+            "image",
+            () => {
+              document.getElementById(pickerId)?.click();
+              return true;
+            },
+          ],
+        ] as const)
+      : []),
     ...(tables
       ? ([
           [
@@ -203,6 +256,30 @@ export function RichEditor({
           </button>
         ))}
       </div>
+      {uploadImage && (
+        <input
+          id={pickerId}
+          type="file"
+          accept={DOC_IMAGE_TYPES.join(",")}
+          hidden
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = ""; // the same file can be picked again
+            if (file) void addPicture(file);
+          }}
+        />
+      )}
+      {(sending || problem) && (
+        <p
+          role="status"
+          className={cn(
+            "border-b px-3 py-1.5 text-sm",
+            problem ? "text-destructive" : "text-muted-foreground",
+          )}
+        >
+          {problem || "Uploading the picture…"}
+        </p>
+      )}
       {tables && editor.isActive("table") && (
         <div
           role="group"

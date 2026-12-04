@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { RichEditor } from "@/components/messages/rich-editor";
 import { Button } from "@/components/ui/button";
+import { uploadDocImage } from "@/lib/upload-client";
 import { Input } from "@/components/ui/input";
 import {
   deleteDraft,
@@ -83,6 +84,7 @@ export function DocForm({
       <RichEditor
         label="Doc"
         tables
+        uploadImage={(file) => uploadDocImage(projectId, docId, file)}
         initial={initial.body}
         onChange={(html) => {
           setBody(html);
