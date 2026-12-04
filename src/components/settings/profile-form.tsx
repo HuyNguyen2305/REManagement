@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,12 +18,18 @@ export function ProfileForm({
   email: string;
 }) {
   const [busy, start] = useTransition();
+  const [edited, setEdited] = useState(false); // "Saved." is hidden once the person edits again
   const [state, action, pending] = useActionState<ProfileState, FormData>(
-    updateProfile,
+    async (prev, formData) => {
+      const result = await updateProfile(prev, formData);
+      setEdited(false);
+      return result;
+    },
     {},
   );
   return (
     <form
+      onChange={() => setEdited(true)}
       onSubmit={submitKeeping(action, start)}
       className="mt-3 flex flex-col gap-4"
     >
@@ -70,7 +76,7 @@ export function ProfileForm({
           {pending || busy ? "Saving…" : "Save"}
         </Button>
         <p role="status" className="text-sm text-muted-foreground">
-          {state.ok && "Saved."}
+          {state.ok && !edited && "Saved."}
         </p>
         {state.error && (
           <p role="alert" className="text-sm text-destructive">

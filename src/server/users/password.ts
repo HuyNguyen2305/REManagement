@@ -25,8 +25,13 @@ export async function changePassword(
     email: user.email,
     password: parsed.current,
   });
-  if (wrong) return { error: "That isn't your current password." };
+  // Only a real "wrong password" says so; a limit, a network error or an outage must not make someone think theirs is wrong.
+  if (wrong?.code === "invalid_credentials")
+    return { error: "That isn't your current password." };
+  if (wrong) return { error: "Could not check your password. Try again." };
   const { error } = await supabase.auth.updateUser({ password: parsed.next });
   if (error) return { error: "The password could not be changed. Try again." };
+  // A session left on another device must not outlive the old password.
+  await supabase.auth.signOut({ scope: "others" });
   return { ok: true };
 }

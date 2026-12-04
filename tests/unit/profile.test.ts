@@ -25,3 +25,11 @@ test("an empty name or an over-long name or title is refused", () => {
     parseProfile("x".repeat(PROFILE_NAME_MAX), "y".repeat(JOB_TITLE_MAX)),
   ).not.toHaveProperty("error");
 });
+
+test("invisible characters are removed, so a name of only those counts as empty", () => {
+  expect(parseProfile("​​", "")).toHaveProperty("error");
+  expect(parseProfile("An​ Bình", "​x")).toEqual({
+    name: "An Bình",
+    jobTitle: "x",
+  });
+});
