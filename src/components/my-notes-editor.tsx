@@ -40,6 +40,14 @@ function NotesBox({ initial }: { initial: string }) {
     const result = await saveMyNotes(body);
     setStatus(result.error ?? "Saved");
   };
+  useEffect(() => {
+    // Leaving the tab, closing it or locking the phone: save now rather than after the pause.
+    const onHide = () => {
+      if (document.visibilityState === "hidden") void flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    return () => document.removeEventListener("visibilitychange", onHide);
+  }, []);
   useEffect(
     () => () => {
       clearTimeout(timer.current);
@@ -48,6 +56,7 @@ function NotesBox({ initial }: { initial: string }) {
     [],
   );
 
+  // shortcut: last save wins if My Notes is open in two windows; fine for one small team, add a version check if it bites.
   return (
     <div>
       <RichEditor

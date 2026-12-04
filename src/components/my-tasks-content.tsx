@@ -2,18 +2,18 @@ import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { FilterBox } from "@/components/files/filter-box";
 import { TodoRow } from "@/components/todos/todo-row";
-import { getCurrentUser } from "@/lib/auth";
-import { todayDay } from "@/lib/format";
-import { listMyTodos } from "@/server/todos/queries";
+import type { listMyTodos } from "@/server/todos/queries";
 
 const ITEMS = "my-task-items"; // id the Filter box looks inside
 
-// Open to-dos assigned to me, across projects, grouped by project. Shown as a page (/my-tasks) and as the footer sheet.
-export async function MyTasksContent() {
-  const user = await getCurrentUser();
-  const groups = await listMyTodos(user);
-  const today = todayDay();
-
+// Open to-dos assigned to me, across projects, grouped by project. Plain data in, so it renders in the browser (see footer-views.ts).
+export function MyTasksContent({
+  groups,
+  today,
+}: {
+  groups: Awaited<ReturnType<typeof listMyTodos>>;
+  today: string;
+}) {
   return (
     <>
       <h1 className="display-title pt-10 text-2xl sm:text-3xl">My Tasks</h1>

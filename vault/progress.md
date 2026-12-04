@@ -1040,3 +1040,20 @@ Steps since last review: 0 of 3.
 - My Events (`listMyEvents`, test in `tests/integration/events.test.ts`), My Activity (reuses `listActivity` and `ActivityTimeline`, latest 100), My Notes (one private rich-text note per person, table `user_notes`, migration 0036 applied 2026-12-04, autosaves after 0.8 s and on close; a client component that loads its own text, because a client component reachable only through a server action is missing from Next's client manifest in dev). Tests: `tests/integration/notes.test.ts`.
 - Activity wording: chat says "sent a chat message", Message board "posted a message: Title". Moving a home tool no longer logs, and old "moved the tool" rows are hidden by `listActivity`. Old rows keep their old wording.
 - Next: Review 23 (it is overdue: four steps since Review 22), then My Drafts.
+
+## Review 23 (2026-12-04, branch `claude/work`)
+
+Covered the footer panels (My Tasks, My Events, My Activity, My Notes), migration 0036, the Activity wording and unlogged tool moves: `/ponytail-review` with a business-logic check, plus a dead-code and dead-file check (knip clean). Business logic matches the owner's decisions: panels are scoped to the viewer's projects (an Admin sees every open project), My Notes touches only the signed-in person's row and writes no Activity row.
+
+Fixes, all done:
+
+1. A link inside a panel left the panel open over the new page. Now any link click inside a panel closes it, and a change of address closes it too.
+2. The click-away layer covered the footer, so the footer buttons and the avatar were not clickable while a panel was open. It now stops at the footer. Checked in the browser.
+3. The hidden page was still reachable by Tab. It is now `visibility: hidden` after the fade, and focus moves into the panel when it opens. Checked in the browser.
+4. Phone width: the feature strip scrolls sideways to the right of the avatar (not checked at phone width: Chrome froze on resizing).
+5. My Notes saves when the tab is hidden; last-write-wins across two windows is left as a `shortcut:` comment.
+6. Stale comment in `bottom-bar.tsx`.
+
+Found while checking in the browser, not by the review: a server-rendered panel could not use client pieces (the Filter box, the to-do tick) that the page underneath had not loaded ("Could not find the module ... in the React Client Manifest"). The panels now get plain data from `server/footer-data.ts` and draw it in the browser, as My Notes already did. Rule: never return client components from a server action.
+
+Counter: 0 of 3. Next: My Drafts (avatar menu), then Review 24 after three steps.

@@ -1,7 +1,7 @@
 import { AccountMenu } from "@/components/account-menu";
 import { FooterFeatures } from "@/components/footer-features";
 
-// Fixed 48px bar along the bottom, like Basecamp's. The avatar at the left opens the account menu (background colour, Account & Settings, log out); My Tasks sits in the middle.
+// Fixed 48px bar along the bottom, like Basecamp's. The avatar at the left opens the account menu (background colour, Account & Settings, log out); the footer features (My Tasks, My Events, ...) sit in the middle, and scroll sideways on a phone.
 export function BottomBar({
   name,
   hue,
@@ -24,7 +24,7 @@ export function BottomBar({
         />
         <nav
           aria-label="Personal"
-          className="pointer-events-none absolute inset-x-0 flex justify-center gap-1"
+          className="pointer-events-none absolute inset-y-0 right-0 left-12 flex [scrollbar-width:none] gap-1 overflow-x-auto max-sm:pointer-events-auto sm:inset-x-0 sm:justify-center"
         >
           <FooterFeatures />
         </nav>

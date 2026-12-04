@@ -1,13 +1,20 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FooterSheet } from "@/components/footer-sheet";
 import { MyNotesEditor } from "@/components/my-notes-editor";
-import { loadFooterView, type FooterKey } from "@/server/footer-views";
+import { MyActivityContent } from "@/components/my-activity-content";
+import { MyEventsContent } from "@/components/my-events-content";
+import { MyTasksContent } from "@/components/my-tasks-content";
+import {
+  loadMyActivity,
+  loadMyEvents,
+  loadMyTasks,
+} from "@/server/footer-data";
 
 const DROP_MS = 140; // the same as --dur-dialog-out in globals.css
-// My Notes is a client component that loads its own text, so it is not one of the server-rendered views.
-type Key = FooterKey | "notes";
+type Key = "tasks" | "events" | "activity" | "notes";
 const FEATURES: { key: Key; label: string }[] = [
   { key: "tasks", label: "My Tasks" },
   { key: "events", label: "My Events" },
@@ -25,6 +32,20 @@ export function FooterFeatures() {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const latest = useRef<Key | null>(null); // ignores a slow answer for a feature that is no longer shown
   const open = active !== null;
+  const pathname = usePathname();
+
+  // A link inside a panel (an event, a to-do, a project) changes the address: close at once so the new page shows.
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    setClosing(false);
+    setActive(null);
+  }
+  useEffect(() => {
+    clearTimeout(timer.current);
+    latest.current = null;
+    document.getElementById("app-ground")?.removeAttribute("data-sheet");
+  }, [pathname]);
 
   const close = useCallback(() => {
     setClosing(true);
@@ -47,10 +68,16 @@ export function FooterFeatures() {
     setContent(null);
     setActive(key);
     document.getElementById("app-ground")?.setAttribute("data-sheet", "");
-    if (key === "notes") return setContent(<MyNotesEditor />);
-    loadFooterView(key).then((view) => {
+    // Each panel asks for plain data when it opens (so it is fresh) and draws it here.
+    const show = (view: React.ReactNode) => {
       if (latest.current === key) setContent(view);
-    });
+    };
+    if (key === "notes") show(<MyNotesEditor />);
+    else if (key === "tasks")
+      void loadMyTasks().then((d) => show(<MyTasksContent {...d} />));
+    else if (key === "events")
+      void loadMyEvents().then((d) => show(<MyEventsContent {...d} />));
+    else void loadMyActivity().then((d) => show(<MyActivityContent {...d} />));
   };
 
   useEffect(() => {
@@ -75,7 +102,7 @@ export function FooterFeatures() {
           type="button"
           aria-expanded={active === f.key && !closing}
           onClick={() => toggle(f.key)}
-          className="pointer-events-auto inline-flex min-h-9 cursor-pointer items-center rounded-md px-3 text-sm font-medium outline-none hover:bg-paper-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-paper-foreground aria-expanded:text-paper"
+          className="pointer-events-auto inline-flex min-h-9 shrink-0 cursor-pointer whitespace-nowrap items-center rounded-md px-3 text-sm font-medium outline-none hover:bg-paper-foreground/10 focus-visible:ring-3 focus-visible:ring-ring/50 aria-expanded:bg-paper-foreground aria-expanded:text-paper"
         >
           {f.label}
         </button>

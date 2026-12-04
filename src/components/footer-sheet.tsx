@@ -16,17 +16,24 @@ export function FooterSheet({
 }) {
   return (
     <>
+      {/* Stops at the footer, so the footer buttons and the avatar stay clickable. */}
       <div
         aria-hidden
         onClick={onClose}
-        className="pointer-events-auto fixed inset-0 z-30"
+        className="pointer-events-auto fixed inset-x-0 top-0 bottom-12 z-30"
       />
       <div className="pointer-events-none fixed inset-x-0 top-16 bottom-12 z-30 flex justify-center [clip-path:inset(-4rem_0_0_0)]">
         <Workspace
           role="region"
           aria-label={label}
+          tabIndex={-1}
+          // Any link inside the panel leaves it (a link to the page you are already on changes no address to notice).
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a[href]")) onClose();
+          }}
+          ref={(el) => el?.focus({ preventScroll: true })} // focus lands in the panel, not on the hidden page
           data-closing={closing || undefined}
-          className="footer-sheet pointer-events-auto relative min-h-0 w-full max-w-[76rem] overflow-y-auto overscroll-contain"
+          className="footer-sheet outline-none pointer-events-auto relative min-h-0 w-full max-w-[76rem] overflow-y-auto overscroll-contain"
         >
           <button
             type="button"

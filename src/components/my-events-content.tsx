@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { longDate, eventWhen } from "@/lib/calendar";
-import { getCurrentUser } from "@/lib/auth";
-import { todayDay } from "@/lib/format";
-import { listMyEvents } from "@/server/events/queries";
+import type { listMyEvents } from "@/server/events/queries";
 
 // Upcoming events across my projects, by the day they start (an event already running shows under today).
-export async function MyEventsContent() {
-  const user = await getCurrentUser();
-  const today = todayDay();
-  const rows = await listMyEvents(user, today);
+export function MyEventsContent({
+  rows,
+  today,
+}: {
+  rows: Awaited<ReturnType<typeof listMyEvents>>;
+  today: string;
+}) {
   const days = new Map<string, typeof rows>();
   for (const e of rows) {
     const day = e.startOn > today ? e.startOn : today;
