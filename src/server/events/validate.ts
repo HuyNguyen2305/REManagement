@@ -1,3 +1,4 @@
+import { REPEATS, type Repeat } from "@/lib/calendar";
 import { isUuid } from "@/lib/uuid";
 import { isRealDay } from "@/server/todos/validate";
 
@@ -14,6 +15,8 @@ export type EventInput = {
   startTime: string | null; // null = all day
   endTime: string | null;
   notes: string;
+  repeat: Repeat | null;
+  repeatUntil: string | null;
   participantIds: string[];
 };
 
@@ -40,6 +43,11 @@ export function parseEventInput(
   if (notes.length > NOTES_MAX)
     return { error: `Keep the notes under ${NOTES_MAX} characters.` };
 
+  const repeat = REPEATS.find((r) => r === text("repeat")) ?? null;
+  const until = repeat ? text("repeatUntil") : "";
+  if (until && (!isRealDay(until) || until < startOn))
+    return { error: "The repeat cannot end before the event starts." };
+
   let startTime: string | null = null;
   let endTime: string | null = null;
   if (!allDay) {
@@ -56,5 +64,15 @@ export function parseEventInput(
   ];
   if (participantIds.length > PEOPLE_MAX || !participantIds.every(isUuid))
     return { error: "Those people are not on this project." };
-  return { title, startOn, endOn, startTime, endTime, notes, participantIds };
+  return {
+    title,
+    startOn,
+    endOn,
+    startTime,
+    endTime,
+    notes,
+    repeat,
+    repeatUntil: until || null,
+    participantIds,
+  };
 }

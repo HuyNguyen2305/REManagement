@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { REPEATS, REPEAT_LABEL, type Repeat } from "@/lib/calendar";
 import { submitKeeping } from "@/lib/submit-keeping";
 import {
   createEvent,
@@ -29,11 +30,13 @@ type EventValues = {
   startTime: string | null;
   endTime: string | null;
   notes: string;
+  repeat: Repeat | null;
+  repeatUntil: string | null;
   participantIds: string[];
 };
 
 // Basecamp's event form as a modal: name, start -> end, All day, people, Notes, "Post this event" / Cancel.
-// Link, Repeat and "Circle event" are left out. Dates and times are the team's wall clock (Vietnam).
+// Link and "Circle event" are left out. Dates and times are the team's wall clock (Vietnam).
 export function EventDialog({
   projectId,
   toolId,
@@ -57,6 +60,7 @@ export function EventDialog({
   const [open, setOpen] = useState(0); // a new key each time it opens resets every field
   const [allDay, setAllDay] = useState(values.startTime === null && editing);
   const [people, setPeople] = useState(values.participantIds);
+  const [repeat, setRepeat] = useState(values.repeat ?? "");
   const [notesOpen, setNotesOpen] = useState(!!values.notes);
 
   useEffect(() => {
@@ -95,6 +99,7 @@ export function EventDialog({
           setSeen(state);
           setAllDay(values.startTime === null && editing);
           setPeople(values.participantIds);
+          setRepeat(values.repeat ?? "");
           dialog.current?.showModal();
         }}
       >
@@ -232,6 +237,35 @@ export function EventDialog({
                     </option>
                   ))}
               </select>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              name="repeat"
+              aria-label="Repeat"
+              value={repeat}
+              onChange={(e) => setRepeat(e.target.value as Repeat | "")}
+              className={`${field} w-44`}
+            >
+              <option value="">Does not repeat</option>
+              {REPEATS.map((r) => (
+                <option key={r} value={r}>
+                  {REPEAT_LABEL[r]}
+                </option>
+              ))}
+            </select>
+            {repeat && (
+              <label className="flex items-center gap-2 text-sm">
+                Until
+                <input
+                  type="date"
+                  name="repeatUntil"
+                  defaultValue={values.repeatUntil ?? ""}
+                  aria-label="Repeat until (optional)"
+                  className={field}
+                />
+              </label>
             )}
           </div>
 

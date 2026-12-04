@@ -1,5 +1,15 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+} from "drizzle-orm";
 import { db } from "@/db";
 import {
   eventComments,
@@ -9,6 +19,7 @@ import {
   projects,
   users,
 } from "@/db/schema";
+import { addDays, occurrences } from "@/lib/calendar";
 import { isUuid } from "@/lib/uuid";
 import { memberOf } from "@/server/projects/queries";
 
@@ -49,8 +60,48 @@ const columns = {
   endOn: events.endOn,
   startTime: events.startTime,
   endTime: events.endTime,
+  repeat: events.repeat,
+  repeatUntil: events.repeatUntil,
   notes: events.notes,
 };
+
+// A repeating event is one row; this gives it one entry per run that touches from..to (key tells runs apart).
+function expand<
+  T extends {
+    id: string;
+    title: string;
+    startOn: string;
+    endOn: string;
+    startTime: string | null;
+    repeat: Parameters<typeof occurrences>[0]["repeat"];
+    repeatUntil: string | null;
+  },
+>(rows: T[], from: string, to: string, first = false) {
+  return rows
+    .flatMap((r) =>
+      occurrences(r, from, to, first).map((o) => ({
+        ...r,
+        ...o,
+        key: `${r.id}:${o.startOn}`,
+      })),
+    )
+    .sort(
+      (a, b) =>
+        a.startOn.localeCompare(b.startOn) ||
+        (a.startTime ?? "").localeCompare(b.startTime ?? "") || // all-day first
+        a.title.localeCompare(b.title),
+    );
+}
+
+// Rows that can touch from..to: they end after it starts, or they repeat and have not stopped repeating.
+const reaches = (from: string) =>
+  or(
+    gte(events.endOn, from),
+    and(
+      isNotNull(events.repeat),
+      or(isNull(events.repeatUntil), gte(events.repeatUntil, from)),
+    ),
+  );
 
 // Events that touch the days from..to (both included), in time order. Call only after requireMember.
 export async function listEvents(toolId: string, from: string, to: string) {
@@ -58,18 +109,9 @@ export async function listEvents(toolId: string, from: string, to: string) {
     .select(columns)
     .from(events)
     .where(
-      and(
-        eq(events.toolId, toolId),
-        lte(events.startOn, to),
-        gte(events.endOn, from),
-      ),
-    )
-    .orderBy(
-      asc(events.startOn),
-      sql`${events.startTime} asc nulls first`, // all-day events first
-      asc(events.title),
+      and(eq(events.toolId, toolId), lte(events.startOn, to), reaches(from)),
     );
-  return withPeople(rows);
+  return withPeople(expand(rows, from, to));
 }
 
 export async function getEvent(projectId: string, eventId: string) {
@@ -101,7 +143,7 @@ export async function listMyEvents(
   viewer: Parameters<typeof memberOf>[0],
   today: string,
 ) {
-  return db
+  const rows = await db
     .select({
       ...columns,
       projectId: projects.id,
@@ -112,16 +154,12 @@ export async function listMyEvents(
     .innerJoin(projectTools, eq(projectTools.id, events.toolId))
     .where(
       and(
-        gte(events.endOn, today),
+        reaches(today),
         isNull(projects.archivedAt),
         isNull(projectTools.removedAt),
         viewer.role === "admin" ? undefined : memberOf(viewer),
       ),
-    )
-    .orderBy(
-      asc(events.startOn),
-      sql`${events.startTime} asc nulls first`,
-      asc(events.title),
-    )
-    .limit(100);
+    );
+  // A repeat shows once, at its next run (a year ahead is far enough).
+  return expand(rows, today, addDays(today, 365), true).slice(0, 100);
 }

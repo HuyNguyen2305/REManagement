@@ -30,7 +30,7 @@ export function MyEventsContent({
               </h2>
               <ul className="mt-2 border-t">
                 {list.map((e) => (
-                  <li key={e.id} className="border-b">
+                  <li key={e.key} className="border-b">
                     <Link
                       href={`/projects/${e.projectId}/schedule/${e.toolId}/${e.id}`}
                       className="flex flex-wrap items-baseline gap-x-3 px-2 py-3 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"

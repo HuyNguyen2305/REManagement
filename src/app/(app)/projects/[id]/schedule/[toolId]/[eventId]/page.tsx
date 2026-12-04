@@ -10,7 +10,7 @@ import { DateTile } from "@/components/events/event-bits";
 import { EventDialog } from "@/components/events/event-dialog";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { eventIcs, whenLine } from "@/lib/calendar";
+import { eventIcs, repeatLine, whenLine } from "@/lib/calendar";
 import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { addEventComment } from "@/server/events/actions";
@@ -58,6 +58,8 @@ export default async function EventPage({
                 startTime: event.startTime,
                 endTime: event.endTime,
                 notes: event.notes,
+                repeat: event.repeat,
+                repeatUntil: event.repeatUntil,
                 participantIds: event.participants.map((p) => p.id),
               }}
               trigger="Edit"
@@ -99,6 +101,14 @@ export default async function EventPage({
                 Add to my calendar
               </a>
             </dd>
+            {event.repeat && (
+              <>
+                <dt className="font-semibold">Repeats</dt>
+                <dd className="max-sm:mb-3">
+                  {repeatLine(event.repeat, event.repeatUntil)}
+                </dd>
+              </>
+            )}
             {event.participants.length > 0 && (
               <>
                 <dt className="font-semibold">With</dt>

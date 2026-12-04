@@ -66,6 +66,8 @@ export default async function SchedulePage({
         startTime: "09:00",
         endTime: "09:30",
         notes: "",
+        repeat: null,
+        repeatUntil: null,
         participantIds: [],
       }}
       trigger={
@@ -196,7 +198,7 @@ export default async function SchedulePage({
                               .map((e) => (
                                 // A multi-day event is a bar across the row on a wide page; on a phone it is a dot in each day.
                                 <li
-                                  key={e.id}
+                                  key={e.key}
                                   className={
                                     e.startOn < e.endOn
                                       ? "sm:hidden"
@@ -238,7 +240,7 @@ export default async function SchedulePage({
                       <div className="pointer-events-none absolute inset-x-0 top-6 grid auto-rows-6 grid-cols-7 max-sm:hidden">
                         {bars.map((b) => (
                           <Link
-                            key={b.event.id}
+                            key={b.event.key}
                             href={`${base}/${b.event.id}`}
                             title={b.event.title}
                             style={{
@@ -288,7 +290,7 @@ export default async function SchedulePage({
                       </p>
                     ) : (
                       todays.map((e) => (
-                        <EventLine key={e.id} base={base} event={e} />
+                        <EventLine key={e.key} base={base} event={e} />
                       ))
                     )}
                   </div>

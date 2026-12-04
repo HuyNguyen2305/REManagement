@@ -17,6 +17,66 @@ export function weeksFrom(day: string, count = 6) {
   );
 }
 
+export const REPEATS = [
+  "daily",
+  "weekdays",
+  "weekly",
+  "monthly",
+  "yearly",
+] as const;
+export type Repeat = (typeof REPEATS)[number];
+export const REPEAT_LABEL: Record<Repeat, string> = {
+  daily: "Every day",
+  weekdays: "Every weekday",
+  weekly: "Every week",
+  monthly: "Every month",
+  yearly: "Every year",
+};
+
+// The start day of the k-th repeat (k = 0 is the event itself). A month that is too short takes its last day
+// (the 31st becomes the 30th, Feb 29 becomes Feb 28).
+function nthStart(start: string, repeat: Repeat, k: number) {
+  if (repeat === "daily" || repeat === "weekdays") return addDays(start, k);
+  if (repeat === "weekly") return addDays(start, 7 * k);
+  const [y, m, d] = start.split("-").map(Number);
+  const months = y * 12 + (m - 1) + k * (repeat === "yearly" ? 12 : 1);
+  const year = Math.floor(months / 12);
+  const month = months % 12;
+  const last = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return `${year}-${String(month + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
+
+// The runs of an event that touch the days from..to: just itself, or every repeat up to `until` (null = no end).
+// `first` stops at the first one. shortcut: walks the repeats from the start (a daily event from years ago is a few
+// thousand steps), fine for a team calendar.
+export function occurrences(
+  e: {
+    startOn: string;
+    endOn: string;
+    repeat: Repeat | null;
+    repeatUntil: string | null;
+  },
+  from: string,
+  to: string,
+  first = false,
+) {
+  const length = daysBetween(e.startOn, e.endOn);
+  const out: { startOn: string; endOn: string }[] = [];
+  for (let k = 0; ; k++) {
+    const startOn = e.repeat ? nthStart(e.startOn, e.repeat, k) : e.startOn;
+    if (startOn > to || (e.repeatUntil && startOn > e.repeatUntil)) break;
+    const endOn = addDays(startOn, length);
+    const skip =
+      e.repeat === "weekdays" && k > 0 && [0, 6].includes(weekday(startOn));
+    if (!skip && endOn >= from) {
+      out.push({ startOn, endOn });
+      if (first) break;
+    }
+    if (!e.repeat) break;
+  }
+  return out;
+}
+
 type DayEvent = { startOn: string; endOn: string };
 // An event covers every day from startOn to endOn, both included.
 export const coversDay = (e: DayEvent, day: string) =>
@@ -148,6 +208,21 @@ export function foldLine(line: string) {
   return out.join("\r\n");
 }
 const icsDay = (day: string) => day.replaceAll("-", "");
+// UNTIL of a timed event is in UTC: the end of that day in Vietnam (UTC+7) is 16:59:59Z.
+function repeatRule(repeat: Repeat, until: string | null, timed: boolean) {
+  const freq = {
+    daily: "DAILY",
+    weekdays: "WEEKLY;BYDAY=MO,TU,WE,TH,FR",
+    weekly: "WEEKLY",
+    monthly: "MONTHLY",
+    yearly: "YEARLY",
+  }[repeat];
+  const end = until ? `;UNTIL=${icsDay(until)}${timed ? "T165959Z" : ""}` : "";
+  return `RRULE:FREQ=${freq}${end}`;
+}
+// "Every week until Jan 5, 2027" for the event page.
+export const repeatLine = (repeat: Repeat, until: string | null) =>
+  REPEAT_LABEL[repeat] + (until ? ` until ${longDate(until)}` : "");
 export function eventIcs(
   e: {
     id: string;
@@ -157,6 +232,8 @@ export function eventIcs(
     startTime: string | null;
     endTime: string | null;
     notes: string | null;
+    repeat?: Repeat | null;
+    repeatUntil?: string | null;
   },
   now = new Date(),
 ) {
@@ -177,6 +254,7 @@ export function eventIcs(
     timed
       ? `DTEND${clock(e.endOn, e.endTime!)}`
       : `DTEND;VALUE=DATE:${icsDay(addDays(e.endOn, 1))}`, // an all-day end is the day after
+    ...(e.repeat ? [repeatRule(e.repeat, e.repeatUntil ?? null, !!timed)] : []),
     `SUMMARY:${icsText(e.title)}`,
     ...(e.notes ? [`DESCRIPTION:${icsText(e.notes)}`] : []),
     "END:VEVENT",

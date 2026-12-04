@@ -1124,3 +1124,8 @@ Diff e09b90c..1eb8b7b. Fixed: (1) a draft doc inside a purged folder is moved to
 ## Review 26 (2026-12-04)
 
 Diff 1eb8b7b..54340cd. Fixed: (1) `addDocImage` refuses a key that a file, version, chat file or picture already uses (`keysInUse`); (2) integration tests for that and for `deleteDraft` removing picture rows and asking Storage to delete the keys; (3) the editor only accepts pictures with an id (`img[data-image]`), so a web picture pasted in is not shown and then lost. Counter: 0 of 3. Idea noted in memory: the 404 page look for dark mode. Next: section 4 (Repeat events, Link and Circle event, scheduled posting) after the pause to push and merge.
+
+## Step 4b: repeat events (2026-12-04)
+
+- Migration 0039 (`events.repeat`, `events.repeat_until`, both nullable) applied to production with the owner's OK. Repeat choices: every day, weekday, week, month, year, with an optional Until date. One row per event; `occurrences()` in `src/lib/calendar.ts` works out each run for the dates on screen (`expand` in `src/server/events/queries.ts`; each run has a `key`). A 31st (or Feb 29) takes the month's last day. My Events shows a repeat once, at its next run. The event page has a "Repeats" row and the .ics file gets an RRULE. Editing or deleting changes the whole series (owner's choice); no single-date changes.
+- Tests: unit (`occurrences`, input rules, .ics), integration (a weekly event listed per run). Checked in the browser: weekly event shows 6 chips in the 6-week grid, "Repeats: Every week" on its page (test event deleted). Review counter: 1 of 3. Next: 4c Link and Circle event buttons.

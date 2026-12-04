@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 
 type Ev = {
   id: string;
+  key: string;
   title: string;
   startOn: string;
   endOn: string;
@@ -69,7 +70,7 @@ export function CalendarPreview({
         ) : (
           <ul className="flex flex-col gap-1">
             {upcoming.map((e) => (
-              <li key={e.id} className="min-w-0">
+              <li key={e.key} className="min-w-0">
                 <p className="truncate font-semibold" title={e.title}>
                   {e.title}
                 </p>
