@@ -24,6 +24,7 @@ export default async function NewMessagePage({
           action={createMessage.bind(null, project.id, tool.id)}
           base={back}
           categories={categories}
+          postAt=""
           submitLabel="Post this message"
           cancelHref={back}
         />

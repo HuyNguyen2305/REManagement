@@ -79,9 +79,31 @@ export function cleanBody(html: string) {
   });
 }
 
+// "Post later": a date and time on the team's wall clock (Vietnam, UTC+7) from a datetime-local field, e.g.
+// "2026-12-09T09:00". Empty = post now (null). It must lie in the future and within a year.
+export function parsePostAt(
+  raw: string,
+  now = new Date(),
+): { postAt: Date | null } | { error: string } {
+  if (!raw) return { postAt: null };
+  const at = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(raw)
+    ? new Date(`${raw}:00+07:00`)
+    : new Date(NaN);
+  if (Number.isNaN(at.getTime()))
+    return { error: "Pick a real date and time to post." };
+  if (at <= now)
+    return {
+      error: "Pick a time in the future, or leave it empty to post now.",
+    };
+  if (at.getTime() - now.getTime() > 366 * 86_400_000)
+    return { error: "Pick a time within the next year." };
+  return { postAt: at };
+}
+
 export function parseMessageInput(
   formData: FormData,
-): { title: string; body: string } | { error: string } {
+  now = new Date(),
+): { title: string; body: string; postAt: Date | null } | { error: string } {
   const title = String(formData.get("title") ?? "")
     .normalize("NFC")
     .replace(/\s+/g, " ")
@@ -92,7 +114,9 @@ export function parseMessageInput(
     return { error: `Keep the title under ${TITLE_MAX} characters.` };
   if (!plainText(body)) return { error: "Write something in the message." };
   if (body.length > BODY_MAX) return { error: "That message is too long." };
-  return { title, body };
+  const when = parsePostAt(String(formData.get("postAt") ?? "").trim(), now);
+  if ("error" in when) return { error: when.error };
+  return { title, body, postAt: when.postAt };
 }
 
 // My Notes: the same cleaning as a message body. Text-less HTML ("<p></p>") is stored as nothing.

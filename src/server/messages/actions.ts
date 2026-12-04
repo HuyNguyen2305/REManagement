@@ -1,9 +1,14 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, lte, or, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { messageCategories, messageComments, messages } from "@/db/schema";
+import {
+  activity,
+  messageCategories,
+  messageComments,
+  messages,
+} from "@/db/schema";
 import { parseComment } from "@/lib/comment";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
@@ -47,6 +52,7 @@ export async function createMessage(
   const category = await pickCategory(toolId, formData);
   if ("error" in category) return { error: category.error };
 
+  const { postAt, ...text } = parsed;
   const id = await db.transaction(async (tx) => {
     const [row] = await tx
       .insert(messages)
@@ -55,7 +61,8 @@ export async function createMessage(
         toolId,
         authorId: gate.user.id,
         categoryId: category.categoryId,
-        ...parsed,
+        ...text,
+        ...(postAt && { createdAt: postAt, updatedAt: postAt }), // a scheduled post is dated for its time
       })
       .returning({ id: messages.id });
     await logActivity(tx, {
@@ -65,6 +72,7 @@ export async function createMessage(
       subjectType: "message",
       subjectId: row.id,
       summary: `posted a message: ${parsed.title}`,
+      ...(postAt && { createdAt: postAt }),
     });
     return row.id;
   });
@@ -84,7 +92,11 @@ export async function updateMessage(
   const parsed = parseMessageInput(formData);
   if ("error" in parsed) return parsed;
   const [post] = await db
-    .select({ toolId: messages.toolId })
+    .select({
+      toolId: messages.toolId,
+      authorId: messages.authorId,
+      scheduled: sql<boolean>`${messages.createdAt} > now()`,
+    })
     .from(messages)
     .where(
       and(
@@ -93,20 +105,43 @@ export async function updateMessage(
         inActiveTool(messages.toolId),
       ),
     );
-  if (!post?.toolId) return { error: GONE };
+  if (!post?.toolId || (post.scheduled && post.authorId !== user.id))
+    return { error: GONE }; // a scheduled post does not exist for anyone but its author
   const category = await pickCategory(post.toolId, formData);
   if ("error" in category) return { error: category.error };
 
-  const [row] = await db
-    .update(messages)
-    .set({ ...parsed, categoryId: category.categoryId, updatedAt: new Date() })
-    .where(
-      and(
-        eq(messages.id, messageId),
-        user.role === "admin" ? undefined : eq(messages.authorId, user.id),
-      ),
-    )
-    .returning({ id: messages.id });
+  // While a post is still scheduled the form can move its time (empty = post now); once posted the time is fixed.
+  const { postAt, ...text } = parsed;
+  const when = post.scheduled ? (postAt ?? sql`now()`) : null; // the database's clock decides what is posted
+  const row = await db.transaction(async (tx) => {
+    const [updated] = await tx
+      .update(messages)
+      .set({
+        ...text,
+        categoryId: category.categoryId,
+        updatedAt: new Date(),
+        ...(when && { createdAt: when }),
+      })
+      .where(
+        and(
+          eq(messages.id, messageId),
+          user.role === "admin" ? undefined : eq(messages.authorId, user.id),
+        ),
+      )
+      .returning({ id: messages.id });
+    if (updated && when)
+      await tx
+        .update(activity)
+        .set({ createdAt: when })
+        .where(
+          and(
+            eq(activity.subjectId, messageId),
+            eq(activity.subjectType, "message"),
+            eq(activity.verb, "added"),
+          ),
+        );
+    return updated;
+  });
   if (!row) return { error: "You can only edit your own messages." };
   refresh(projectId);
   return { ok: true, id: row.id };
@@ -131,6 +166,10 @@ export async function addMessageComment(
           eq(messages.id, messageId),
           eq(messages.projectId, projectId),
           inActiveTool(messages.toolId),
+          or(
+            lte(messages.createdAt, sql`now()`),
+            eq(messages.authorId, user.id),
+          ),
         ),
       );
     if (!post) return false;
