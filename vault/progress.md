@@ -981,3 +981,20 @@ Skipped, with reasons:
 - After loading a coloured text the colour button may not show as pressed (rgb vs hex): cosmetic.
 
 Steps since last review: 0 of 3.
+
+## User settings — step 1: Account & Settings page, Change password (built, not committed)
+
+- Owner's decisions (2026-12-04, "ok" to my suggestions): scope A to E in order; photo upload later; footer gets My Events and My Activity only (Bookmarks, Notes, Support go to "Later"); the colour slider moves into Preferences (step C); skip time zone and 12/24-hour; skip Adminland, notification settings, Out of Office, devices, apps, 2FA.
+- Order: 1 Account & Settings + Change password (this step), 2 My Profile (name, job title), 3 Preferences (colour slider moves there), 4 My Drafts, 5 footer My Events and My Activity.
+- Avatar menu now has "Account & Settings" (above Log out); colour slider stays in it until step 3. `/settings` lists the pages (only "Change password" for now). `/settings/password`: current password, new twice. `changePassword` (`src/server/users/password.ts`): any signed-in person; checks the current password first (`signInWithPassword`), then `updateUser`. Rules in `src/lib/password-change.ts` (8 to 72 bytes, both equal, different from the old one). The form keeps the typed fields after an error (`submitKeeping`).
+- Tests: `tests/unit/password-change.test.ts` (rules and the action with Supabase mocked: wrong current password never updates). Checked in Chrome: page, wrong current password gives the error and changes nothing, fields kept. Not checked: a real successful change (would change the real password; the unit test covers it), phone width. Note: Chrome offers to fill a generated password into the "new password" fields; the person must choose.
+- shortcut: no rate limit of our own on the current-password check; Supabase limits sign-in attempts.
+- Steps since last review: 1 of 3.
+
+## User settings — step 2: My Profile (built, migration 0035 applied 2026-12-04)
+
+- Owner's decisions (2026-12-04): name change writes **no** Activity row (my suggestion of one was wrong: Activity needs a project and a name belongs to none); Location and Current status left out.
+- `users.job_title` (nullable, migration `0035_careful_maximus.sql`). `/settings/profile`: name (required, up to 100, the same limit as when an Admin adds a person), job title (optional, up to 80), email read-only. Rules in `src/lib/profile.ts` (NFC, spaces and line breaks collapsed). `updateProfile` (`src/server/users/profile.ts`) edits only the signed-in person's row (id from the session). The job title shows on Admin → Users. The form keeps typed values after an error.
+- Tests: `tests/unit/profile.test.ts`; `tests/integration/profile.test.ts` (needs the migration; run with the owner's OK).
+- Steps since last review: 2 of 3.
+- Checked: integration tests pass (2). In Chrome: saved a Vietnamese name and job title ("Saved.", accents kept, the bottom-bar initials changed), then restored the test account's original name and cleared the title (confirmed in the database). Not checked: phone width, the job title on Admin → Users (same list code as the email).

@@ -10,6 +10,7 @@ export function listUsers() {
       id: users.id,
       name: users.name,
       email: users.email,
+      jobTitle: users.jobTitle,
       role: users.role,
       deactivatedAt: users.deactivatedAt,
     })

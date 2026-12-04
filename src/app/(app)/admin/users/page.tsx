@@ -29,7 +29,7 @@ export default async function UsersPage() {
                 key={u.id}
                 name={u.name}
                 title={u.name}
-                subtitle={`${u.email}${u.role === "admin" ? " · Admin" : ""}${deactivated ? " · Deactivated" : ""}`}
+                subtitle={`${u.jobTitle ? `${u.jobTitle} · ` : ""}${u.email}${u.role === "admin" ? " · Admin" : ""}${deactivated ? " · Deactivated" : ""}`}
                 trailing={
                   u.id !== admin.id && (
                     <form action={setUserActive.bind(null, u.id, deactivated)}>
