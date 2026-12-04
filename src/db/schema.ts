@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
@@ -33,6 +34,38 @@ export const users = pgTable("users", {
     .notNull()
     .defaultNow(),
 }).enableRLS();
+
+// My Notes: one private scratch note per person. Its own table, so the big text is not read on every request with the user.
+export const userNotes = pgTable("user_notes", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull().default(""),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+}).enableRLS();
+
+// My Bookmarks: pages a person saved. kind is a BOOKMARK_KINDS value, itemId the row's id in its own table (no foreign
+// key: it points at six tables; the list reads the item live and hides one that is gone). One row per person and item.
+export const bookmarks = pgTable(
+  "bookmarks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    itemId: uuid("item_id").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex().on(t.userId, t.kind, t.itemId)],
+).enableRLS();
 
 export const projects = pgTable("projects", {
   id: uuid("id").primaryKey().defaultRandom(),

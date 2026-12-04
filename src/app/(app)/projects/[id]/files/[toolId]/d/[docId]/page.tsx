@@ -1,3 +1,5 @@
+import { BookmarkToggle } from "@/components/bookmark-toggle";
+import { isBookmarked } from "@/server/bookmarks/queries";
 import { Trash2 } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -26,6 +28,9 @@ export default async function DocPage({
   const { user, project, tool } = await requireTool(id, toolId, "files");
   const doc = await getDoc(project.id, docId, user.id);
   if (!doc || doc.toolId !== tool.id) notFound();
+  const bookmarked = doc.postedAt
+    ? await isBookmarked(user.id, "doc", doc.id)
+    : false;
 
   const base = `/projects/${project.id}/files/${tool.id}`;
   const back = `${base}${doc.folderId ? `/${doc.folderId}` : ""}`;
@@ -43,6 +48,12 @@ export default async function DocPage({
         <PanelBar>
           <BackLink href={back} label={tool.name} />
           <div className="flex items-center gap-1">
+            <BookmarkToggle
+              projectId={project.id}
+              kind="doc"
+              itemId={doc.id}
+              initial={bookmarked}
+            />
             {canEdit && (
               <Link
                 href={`${base}/d/${doc.id}/edit`}

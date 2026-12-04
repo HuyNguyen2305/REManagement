@@ -334,6 +334,7 @@
   --dur-dialog-in: 220ms;
   --dur-dialog-out: 140ms;
   --dur-fold: 220ms;
+  --dur-sheet: 220ms;
   interpolate-size: allow-keywords;
 }
 
@@ -410,5 +411,43 @@
   }
   details.fold[open]::details-content {
     block-size: auto;
+  }
+}
+
+/* Footer sheet: rises from the bottom while the page beneath fades. Reduced motion: no rise, the fade is instant. */
+.page-under {
+  transition: opacity var(--dur-sheet) var(--ease-out);
+}
+/* visibility: hidden (after the fade) takes the page out of the Tab order and away from screen readers. */
+#app-ground[data-sheet] .page-under {
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transition:
+    opacity var(--dur-sheet) var(--ease-out),
+    visibility 0s linear var(--dur-sheet);
+}
+@keyframes sheet-rise {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-drop {
+  to {
+    transform: translateY(100%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .footer-sheet {
+    animation: sheet-rise var(--dur-sheet) var(--ease-out);
+  }
+  .footer-sheet[data-closing] {
+    animation: sheet-drop var(--dur-dialog-out) var(--ease-out) forwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-under,
+  #app-ground[data-sheet] .page-under {
+    transition: none;
   }
 }

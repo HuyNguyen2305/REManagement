@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { and, asc, desc, eq, exists, inArray, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNull, not } from "drizzle-orm";
 import { db } from "@/db";
 import {
   activity,
@@ -97,12 +97,16 @@ export function listActivity(
     .innerJoin(users, eq(users.id, activity.actorId))
     .innerJoin(projects, eq(projects.id, activity.projectId))
     .where(
-      projectId
-        ? eq(activity.projectId, projectId)
-        : and(
-            isNull(projects.archivedAt),
-            viewer.role === "admin" ? undefined : memberOf(viewer),
-          ),
+      and(
+        // Rows from before moving a tool stopped being logged stay in the table but are not shown.
+        not(and(eq(activity.verb, "moved"), eq(activity.subjectType, "tool"))!),
+        projectId
+          ? eq(activity.projectId, projectId)
+          : and(
+              isNull(projects.archivedAt),
+              viewer.role === "admin" ? undefined : memberOf(viewer),
+            ),
+      ),
     )
     .orderBy(desc(activity.createdAt))
     .limit(limit);

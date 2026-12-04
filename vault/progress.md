@@ -1031,3 +1031,57 @@ Skipped, with reasons:
 Dead code and files: knip is clean (no unused files, exports, dependencies; no config file). All 19 dependencies and 14 dev dependencies are used (`@tiptap/pm` is Tiptap's required peer). Production-mode knip lists 8 exports and 2 types used only by their own file or by tests (`withoutAdd`, `foldLine`, `isAskingDay`, `insertAt`, `INVITE_DAYS`, `REACTION_TYPES`, `isZoom`, `fitWithin`; types `Person`, `AnswerRow`): pure helpers kept exported so tests can call them, so left as they are. `users.avatar_url` is unused on purpose (photo upload is Later). No `/settings` leftovers; every table is used; both public logos are used; CI runs lint, format, typecheck, tests, build and e2e.
 
 Steps since last review: 0 of 3.
+
+## Footer features as panels (2026-12-04)
+
+- Footer features are not pages. `footer-features.tsx` holds the open state; `footer-sheet.tsx` is the panel (the same column as the workspace, sits on the footer, rises out from behind it, drops on close); `server/footer-views.tsx` is one server action that returns the content, fresh each open. The page beneath fades (`data-sheet` on `#app-ground`). Basecamp reference: a `<dialog>` tray above the footer, same column width, active tab a dark pill.
+- Hover: a light pill; the open feature is a dark pill. Click the open feature again, the X, Esc or outside to drop it.
+- Removed: the `/my-tasks` page and the intercepting route.
+- My Events (`listMyEvents`, test in `tests/integration/events.test.ts`), My Activity (reuses `listActivity` and `ActivityTimeline`, latest 100), My Notes (one private rich-text note per person, table `user_notes`, migration 0036 applied 2026-12-04, autosaves after 0.8 s and on close; a client component that loads its own text, because a client component reachable only through a server action is missing from Next's client manifest in dev). Tests: `tests/integration/notes.test.ts`.
+- Activity wording: chat says "sent a chat message", Message board "posted a message: Title". Moving a home tool no longer logs, and old "moved the tool" rows are hidden by `listActivity`. Old rows keep their old wording.
+- Next: Review 23 (it is overdue: four steps since Review 22), then My Drafts.
+
+## Review 23 (2026-12-04, branch `claude/work`)
+
+Covered the footer panels (My Tasks, My Events, My Activity, My Notes), migration 0036, the Activity wording and unlogged tool moves: `/ponytail-review` with a business-logic check, plus a dead-code and dead-file check (knip clean). Business logic matches the owner's decisions: panels are scoped to the viewer's projects (an Admin sees every open project), My Notes touches only the signed-in person's row and writes no Activity row.
+
+Fixes, all done:
+
+1. A link inside a panel left the panel open over the new page. Now any link click inside a panel closes it, and a change of address closes it too.
+2. The click-away layer covered the footer, so the footer buttons and the avatar were not clickable while a panel was open. It now stops at the footer. Checked in the browser.
+3. The hidden page was still reachable by Tab. It is now `visibility: hidden` after the fade, and focus moves into the panel when it opens. Checked in the browser.
+4. Phone width: the feature strip scrolls sideways to the right of the avatar (not checked at phone width: Chrome froze on resizing).
+5. My Notes saves when the tab is hidden; last-write-wins across two windows is left as a `shortcut:` comment.
+6. Stale comment in `bottom-bar.tsx`.
+
+Found while checking in the browser, not by the review: a server-rendered panel could not use client pieces (the Filter box, the to-do tick) that the page underneath had not loaded ("Could not find the module ... in the React Client Manifest"). The panels now get plain data from `server/footer-data.ts` and draw it in the browser, as My Notes already did. Rule: never return client components from a server action.
+
+Counter: 0 of 3. Next: My Drafts (avatar menu), then Review 24 after three steps.
+
+## My Drafts (2026-12-04, step 1 of 3 since Review 23)
+
+- Avatar menu "My Drafts" opens a panel (the footer panel host listens for an `open-footer-panel` event, so there is one panel at a time and Esc, links and the drop work the same). `listMyDrafts` in `server/files/queries.ts`: my unposted, untrashed docs with something saved, open projects I belong to (Admin: any), Docs tool on, newest edit first, at most 100. Rows link to the editor; the bin asks "Delete for good?" then calls the editor's `deleteDraft` (author only, no Activity row, like the editor's own button). Test in `tests/integration/docs.test.ts`.
+- Not tried in the browser: a row with a real draft and the delete buttons (the test project has no draft).
+- My Boosts page dropped; My Bookmarks planned in `vault/memory.md`.
+
+## My Drafts to the footer, My Bookmarks (2026-12-04, steps 2 and 3 since Review 23)
+
+- My Drafts moved from the avatar menu to the footer (order: My Tasks, My Events, My Bookmarks, My Activity, My Notes, My Drafts). The `open-footer-panel` event is gone.
+- My Bookmarks: table `bookmarks` (person, project, kind, item id, saved at; unique per person and item; migration 0037 applied 2026-12-04, no foreign key on the item id because it points at six tables). Kinds: tool, doc, message, event, todo, card. "Bookmark / Bookmarked" button at the top right of those pages (`BookmarkToggle`; tool pages get it through `ToolPageMenu`). `setBookmark` checks membership and that the item belongs to that project; private, no Activity row. `listMyBookmarks` reads titles live, hides gone, trashed, draft or switched-off items and archived projects (the row stays, so it returns), newest first (300 max), sort by date or name, Filter box. Tests: `tests/integration/bookmarks.test.ts`, `tests/unit/bookmarks.test.ts`.
+- Checked in the browser: saving the test project's Calendar, the button flips to "Bookmarked", the row shows in the panel. Not tried: the other kinds in the browser, the Name sort, phone width. Files and links are not bookmarkable yet (Later).
+- Counter: 2 of 3 since Review 23 (Drafts to footer = 1 earlier, Bookmarks = 2); the next step is followed by Review 24.
+
+## Review 24 (2026-12-04, branch `claude/work`)
+
+Covered My Drafts in the footer and My Bookmarks (migration 0037): `/ponytail-review` with a business-logic check, plus a dead-code check (knip clean). Nothing in "Must fix": bookmarks are private, saved only for pages that belong to a project the person is in, a double click saves once, gone, trashed, draft or switched-off items are hidden.
+
+Fixes, all done:
+
+1. My Drafts delete: a refused delete (for example the person was removed from the project while the panel was open) is caught and shown as a message instead of crashing the panel.
+2. Bookmark rows of items that were deleted for good stay in the table (hidden in the list, tiny): added to Later with the sweep job.
+3. `footer-features.tsx`: one `FEATURES` list of `{ key, label, load }` instead of an `if / else if` chain. A new footer feature is one entry. Checked in the browser: all six panels open and switch.
+4. `BookmarkToggle`: dropped `aria-pressed` (the label already says "Bookmarked").
+
+Not checked: the Bookmark button on to-dos, messages, docs and cards in the browser (only the Calendar), phone width of the six-button strip, the My Drafts delete buttons with a real draft.
+
+Counter: 0 of 3. Next step: not yet chosen.

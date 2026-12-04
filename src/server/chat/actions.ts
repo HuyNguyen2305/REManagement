@@ -76,7 +76,7 @@ export async function sendChat(
         subjectType: "chat_message",
         subjectId: row.id,
         // No message text here: the feed row would outlive a deleted message.
-        summary: `wrote in ${gate.tool.name}`,
+        summary: "sent a chat message",
       });
       return true;
     })

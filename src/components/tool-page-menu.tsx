@@ -1,7 +1,9 @@
+import { BookmarkToggle } from "@/components/bookmark-toggle";
 import { ToolPageMenuClient } from "@/components/tool-page-menu-client";
 import { getCurrentUser } from "@/lib/auth";
+import { isBookmarked } from "@/server/bookmarks/queries";
 
-// Server side only to learn whether the viewer is an Admin (getCurrentUser is cached per request, so this costs nothing extra).
+// The top-right of a tool page: the Bookmark button and the "..." menu. Server side to learn whether the viewer is an Admin and whether the tool is bookmarked.
 export async function ToolPageMenu({
   projectId,
   tool,
@@ -10,11 +12,20 @@ export async function ToolPageMenu({
   tool: { id: string; name: string };
 }) {
   const user = await getCurrentUser();
+  const bookmarked = await isBookmarked(user.id, "tool", tool.id);
   return (
-    <ToolPageMenuClient
-      projectId={projectId}
-      tool={tool}
-      isAdmin={user.role === "admin"}
-    />
+    <div className="flex items-center gap-1">
+      <BookmarkToggle
+        projectId={projectId}
+        kind="tool"
+        itemId={tool.id}
+        initial={bookmarked}
+      />
+      <ToolPageMenuClient
+        projectId={projectId}
+        tool={tool}
+        isAdmin={user.role === "admin"}
+      />
+    </div>
   );
 }

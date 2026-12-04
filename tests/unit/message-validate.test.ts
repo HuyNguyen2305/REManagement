@@ -5,6 +5,7 @@ import {
   TITLE_MAX,
   cleanBody,
   parseMessageInput,
+  parseMyNotes,
 } from "@/server/messages/validate";
 
 const form = (title: string, body: string) => {
@@ -99,4 +100,17 @@ test("a colour the browser hands back as rgb() is kept (editing a coloured post 
   // saving twice changes nothing
   const once = cleanBody('<span style="color: rgb(21, 128, 61)">x</span>');
   expect(cleanBody(once)).toBe(once);
+});
+
+test("My Notes: cleaned like a message, empty text is nothing, too long is refused", () => {
+  expect(
+    parseMyNotes("<p><strong>Ghi chú</strong></p><script>x</script>"),
+  ).toEqual({
+    body: "<p><strong>Ghi chú</strong></p>",
+  });
+  expect(parseMyNotes("<p> </p>")).toEqual({ body: "" });
+  expect(parseMyNotes(null)).toEqual({ body: "" });
+  expect(parseMyNotes("<p>" + "a".repeat(BODY_MAX) + "</p>")).toHaveProperty(
+    "error",
+  );
 });

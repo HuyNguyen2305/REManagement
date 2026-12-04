@@ -1,3 +1,5 @@
+import { BookmarkToggle } from "@/components/bookmark-toggle";
+import { isBookmarked } from "@/server/bookmarks/queries";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
@@ -31,6 +33,7 @@ export default async function CardPage({
   const { user, project, tool } = await requireTool(id, toolId, "cards");
   const card = await getCard(project.id, cardId);
   if (!card || card.toolId !== tool.id) notFound();
+  const bookmarked = await isBookmarked(user.id, "card", card.id);
   const [columns, members] = await Promise.all([
     getBoard(tool.id),
     listMembers(project.id),
@@ -46,14 +49,22 @@ export default async function CardPage({
         <PanelBar>
           <BackLink href={base} label={tool.name} />
           {edit !== "1" && (
-            <CardMenu
-              projectId={project.id}
-              cardId={card.id}
-              here={here}
-              board={base}
-              canHold={card.columnHold}
-              onHold={card.onHold}
-            />
+            <div className="flex items-center gap-1">
+              <BookmarkToggle
+                projectId={project.id}
+                kind="card"
+                itemId={card.id}
+                initial={bookmarked}
+              />
+              <CardMenu
+                projectId={project.id}
+                cardId={card.id}
+                here={here}
+                board={base}
+                canHold={card.columnHold}
+                onHold={card.onHold}
+              />
+            </div>
           )}
         </PanelBar>
         {edit === "1" ? (

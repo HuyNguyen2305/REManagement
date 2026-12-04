@@ -1,3 +1,5 @@
+import { BookmarkToggle } from "@/components/bookmark-toggle";
+import { isBookmarked } from "@/server/bookmarks/queries";
 import { notFound } from "next/navigation";
 import { CommentForm } from "@/components/comment-form";
 import { CommentList } from "@/components/comment-list";
@@ -21,12 +23,21 @@ export default async function TodoRoute({
     listMembers(project.id),
   ]);
   if (!todo || todo.toolId !== tool.id) notFound();
+  const bookmarked = await isBookmarked(user.id, "todo", todo.id);
 
   return (
     <TodoPage
       projectId={project.id}
       toolId={tool.id}
       toolLabel={tool.name}
+      bookmark={
+        <BookmarkToggle
+          projectId={project.id}
+          kind="todo"
+          itemId={todo.id}
+          initial={bookmarked}
+        />
+      }
       members={members}
       todo={{
         id: todo.id,
