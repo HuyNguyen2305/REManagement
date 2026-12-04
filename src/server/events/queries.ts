@@ -60,6 +60,8 @@ const columns = {
   endOn: events.endOn,
   startTime: events.startTime,
   endTime: events.endTime,
+  link: events.link,
+  circled: events.circled,
   repeat: events.repeat,
   repeatUntil: events.repeatUntil,
   notes: events.notes,

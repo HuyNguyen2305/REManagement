@@ -66,6 +66,8 @@ export default async function SchedulePage({
         startTime: "09:00",
         endTime: "09:30",
         notes: "",
+        link: null,
+        circled: false,
         repeat: null,
         repeatUntil: null,
         participantIds: [],
@@ -208,7 +210,10 @@ export default async function SchedulePage({
                                   <Link
                                     href={`${base}/${e.id}`}
                                     title={e.title}
-                                    className="flex flex-col rounded bg-primary/10 px-1.5 py-1 text-xs outline-none hover:bg-primary/20 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:size-2.5 max-sm:rounded-full max-sm:bg-primary max-sm:p-0 max-sm:[&>*]:hidden"
+                                    className={cn(
+                                      "flex flex-col rounded bg-primary/10 px-1.5 py-1 text-xs outline-none hover:bg-primary/20 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:size-2.5 max-sm:rounded-full max-sm:bg-primary max-sm:p-0 max-sm:[&>*]:hidden",
+                                      e.circled && "ring-2 ring-primary",
+                                    )}
                                   >
                                     {e.startTime && e.startOn === day && (
                                       <span className="text-muted-foreground">
@@ -249,6 +254,7 @@ export default async function SchedulePage({
                             }}
                             className={cn(
                               "pointer-events-auto mx-1 mb-0.5 flex items-center truncate bg-primary/20 px-1.5 text-xs font-medium outline-none hover:bg-primary/30 focus-visible:ring-3 focus-visible:ring-ring/50",
+                              b.event.circled && "ring-2 ring-primary",
                               b.before ? "-ml-px rounded-l-none" : "rounded-l",
                               b.after ? "-mr-px rounded-r-none" : "rounded-r",
                             )}

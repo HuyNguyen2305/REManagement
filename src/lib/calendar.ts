@@ -232,6 +232,7 @@ export function eventIcs(
     startTime: string | null;
     endTime: string | null;
     notes: string | null;
+    link?: string | null;
     repeat?: Repeat | null;
     repeatUntil?: string | null;
   },
@@ -256,6 +257,7 @@ export function eventIcs(
       : `DTEND;VALUE=DATE:${icsDay(addDays(e.endOn, 1))}`, // an all-day end is the day after
     ...(e.repeat ? [repeatRule(e.repeat, e.repeatUntil ?? null, !!timed)] : []),
     `SUMMARY:${icsText(e.title)}`,
+    ...(e.link ? [`URL:${e.link}`] : []),
     ...(e.notes ? [`DESCRIPTION:${icsText(e.notes)}`] : []),
     "END:VEVENT",
     "END:VCALENDAR",

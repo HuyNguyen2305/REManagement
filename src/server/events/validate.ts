@@ -1,5 +1,6 @@
 import { REPEATS, type Repeat } from "@/lib/calendar";
 import { isUuid } from "@/lib/uuid";
+import { parseWebUrl } from "@/server/links/validate";
 import { isRealDay } from "@/server/todos/validate";
 
 // Pure rules for events, kept apart so they can be tested without a database.
@@ -15,6 +16,8 @@ export type EventInput = {
   startTime: string | null; // null = all day
   endTime: string | null;
   notes: string;
+  link: string | null;
+  circled: boolean;
   repeat: Repeat | null;
   repeatUntil: string | null;
   participantIds: string[];
@@ -48,6 +51,10 @@ export function parseEventInput(
   if (until && (!isRealDay(until) || until < startOn))
     return { error: "The repeat cannot end before the event starts." };
 
+  const rawLink = text("link");
+  const parsedLink = rawLink ? parseWebUrl(rawLink, null) : null;
+  if (parsedLink && "error" in parsedLink) return { error: parsedLink.error };
+
   let startTime: string | null = null;
   let endTime: string | null = null;
   if (!allDay) {
@@ -71,6 +78,8 @@ export function parseEventInput(
     startTime,
     endTime,
     notes,
+    link: parsedLink?.url ?? null,
+    circled: formData.get("circled") === "on",
     repeat,
     repeatUntil: until || null,
     participantIds,

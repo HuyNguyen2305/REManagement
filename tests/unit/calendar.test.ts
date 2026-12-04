@@ -233,6 +233,30 @@ test("event input: repeat and until", () => {
   ).toHaveProperty("error");
 });
 
+test("event input: link must be a web address, circle is a switch", () => {
+  const form = (o: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({
+      title: "x",
+      startOn: "2026-12-04",
+      allDay: "on",
+      ...o,
+    }))
+      f.set(k, v);
+    return f;
+  };
+  expect(
+    parseEventInput(form({ link: "meet.google.com/abc", circled: "on" })),
+  ).toMatchObject({ link: "https://meet.google.com/abc", circled: true });
+  expect(parseEventInput(form({}))).toMatchObject({
+    link: null,
+    circled: false,
+  });
+  expect(parseEventInput(form({ link: "javascript:alert(1)" }))).toHaveProperty(
+    "error",
+  );
+});
+
 test("eventIcs carries the repeat", () => {
   const base = {
     id: "a",

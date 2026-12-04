@@ -1,3 +1,4 @@
+import { CircleDot } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { longDate, eventWhen } from "@/lib/calendar";
@@ -35,7 +36,15 @@ export function MyEventsContent({
                       href={`/projects/${e.projectId}/schedule/${e.toolId}/${e.id}`}
                       className="flex flex-wrap items-baseline gap-x-3 px-2 py-3 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
-                      <span className="font-medium break-words">{e.title}</span>
+                      <span className="font-medium break-words">
+                        {e.circled && (
+                          <CircleDot
+                            aria-label="Circled"
+                            className="mr-1 inline size-4 text-primary"
+                          />
+                        )}
+                        {e.title}
+                      </span>
                       <span className="text-sm text-muted-foreground">
                         {eventWhen(e)}
                       </span>

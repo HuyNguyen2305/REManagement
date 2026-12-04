@@ -95,6 +95,20 @@ afterAll(async () => {
     await db.delete(s.users).where(eq(s.users.id, id));
 });
 
+d("a link and a circle are saved and read back", async () => {
+  const made = await actions.createEvent(
+    projectId,
+    toolId,
+    {},
+    form({ ...base, link: "https://meet.google.com/abc", circled: "on" }),
+  );
+  expect(await q.getEvent(projectId, made.id!)).toMatchObject({
+    link: "https://meet.google.com/abc",
+    circled: true,
+  });
+  await actions.deleteEvent(projectId, made.id!);
+});
+
 d("a repeating event is one row that shows once per run in range", async () => {
   const made = await actions.createEvent(
     projectId,

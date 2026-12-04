@@ -1,5 +1,6 @@
 import { BookmarkToggle } from "@/components/bookmark-toggle";
 import { isBookmarked } from "@/server/bookmarks/queries";
+import { CircleDot } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
@@ -58,6 +59,8 @@ export default async function EventPage({
                 startTime: event.startTime,
                 endTime: event.endTime,
                 notes: event.notes,
+                link: event.link,
+                circled: event.circled,
                 repeat: event.repeat,
                 repeatUntil: event.repeatUntil,
                 participantIds: event.participants.map((p) => p.id),
@@ -81,6 +84,12 @@ export default async function EventPage({
               <h1 className="display-title text-2xl break-words sm:text-3xl">
                 {event.title}
               </h1>
+              {event.circled && (
+                <p className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary">
+                  <CircleDot aria-hidden className="size-4" />
+                  Circled
+                </p>
+              )}
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                 Added by <Avatar name={event.authorName} className="size-5" />
                 <span className="break-words text-foreground">
@@ -101,6 +110,21 @@ export default async function EventPage({
                 Add to my calendar
               </a>
             </dd>
+            {event.link && (
+              <>
+                <dt className="font-semibold">Link</dt>
+                <dd className="min-w-0 max-sm:mb-3">
+                  <a
+                    href={event.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all text-primary underline"
+                  >
+                    {event.link}
+                  </a>
+                </dd>
+              </>
+            )}
             {event.repeat && (
               <>
                 <dt className="font-semibold">Repeats</dt>

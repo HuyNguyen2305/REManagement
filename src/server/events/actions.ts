@@ -46,6 +46,8 @@ const fields = (input: EventInput) => ({
   startTime: input.startTime,
   endTime: input.endTime,
   notes: input.notes,
+  link: input.link,
+  circled: input.circled,
   repeat: input.repeat,
   repeatUntil: input.repeatUntil,
 });

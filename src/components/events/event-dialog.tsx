@@ -30,13 +30,15 @@ type EventValues = {
   startTime: string | null;
   endTime: string | null;
   notes: string;
+  link: string | null;
+  circled: boolean;
   repeat: Repeat | null;
   repeatUntil: string | null;
   participantIds: string[];
 };
 
 // Basecamp's event form as a modal: name, start -> end, All day, people, Notes, "Post this event" / Cancel.
-// Link and "Circle event" are left out. Dates and times are the team's wall clock (Vietnam).
+// Dates and times are the team's wall clock (Vietnam).
 export function EventDialog({
   projectId,
   toolId,
@@ -267,6 +269,29 @@ export function EventDialog({
                 />
               </label>
             )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              name="link"
+              inputMode="url"
+              maxLength={2000}
+              defaultValue={values.link ?? ""}
+              autoComplete="off"
+              aria-label="Link"
+              placeholder="Link (a meeting room, a document)…"
+              className="min-w-0 flex-1"
+            />
+            <label className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9">
+              <input
+                type="checkbox"
+                name="circled"
+                role="switch"
+                defaultChecked={values.circled}
+                className="size-4"
+              />
+              Circle event
+            </label>
           </div>
 
           {notesOpen ? (

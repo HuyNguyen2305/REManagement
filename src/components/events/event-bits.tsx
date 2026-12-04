@@ -1,3 +1,4 @@
+import { CircleDot } from "lucide-react";
 import Link from "next/link";
 import { dayOfMonth, eventWhen, monthName, weekdayName } from "@/lib/calendar";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,7 @@ type Row = {
   endOn: string;
   startTime: string | null;
   endTime: string | null;
+  circled: boolean;
   participants: { id: string; name: string }[];
 };
 
@@ -52,7 +54,15 @@ export function EventLine({
         className,
       )}
     >
-      <p className="font-semibold break-words">{e.title}</p>
+      <p className="font-semibold break-words">
+        {e.circled && (
+          <CircleDot
+            aria-label="Circled"
+            className="mr-1 inline size-4 text-primary"
+          />
+        )}
+        {e.title}
+      </p>
       <p className="text-sm break-words text-muted-foreground">
         {eventWhen(e)}
         {e.participants.length > 0 &&
