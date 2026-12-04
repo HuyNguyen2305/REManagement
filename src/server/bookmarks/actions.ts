@@ -19,8 +19,14 @@ import { requireMember } from "@/server/access";
 
 // Does this item exist in this project? (So nobody can bookmark an id that is not a page of theirs.)
 async function exists(projectId: string, kind: BookmarkKind, itemId: string) {
-  const [row] = await (kind === "tool"
-    ? db
+  const [row] = await find(projectId, kind, itemId);
+  return !!row;
+}
+
+function find(projectId: string, kind: BookmarkKind, itemId: string) {
+  switch (kind) {
+    case "tool":
+      return db
         .select({ id: projectTools.id })
         .from(projectTools)
         .where(
@@ -29,72 +35,62 @@ async function exists(projectId: string, kind: BookmarkKind, itemId: string) {
             eq(projectTools.projectId, projectId),
             isNull(projectTools.removedAt),
           ),
-        )
-    : kind === "doc"
-      ? db
-          .select({ id: documents.id })
-          .from(documents)
-          .where(
-            and(
-              eq(documents.id, itemId),
-              eq(documents.projectId, projectId),
-              isNotNull(documents.postedAt),
-              isNull(documents.deletedAt),
-            ),
-          )
-      : kind === "file"
-        ? db
-            .select({ id: files.id })
-            .from(files)
-            .where(
-              and(
-                eq(files.id, itemId),
-                eq(files.projectId, projectId),
-                isNull(files.deletedAt),
-              ),
-            )
-        : kind === "link"
-          ? db
-              .select({ id: driveLinks.id })
-              .from(driveLinks)
-              .where(
-                and(
-                  eq(driveLinks.id, itemId),
-                  eq(driveLinks.projectId, projectId),
-                  isNull(driveLinks.deletedAt),
-                ),
-              )
-          : kind === "message"
-            ? db
-                .select({ id: messages.id })
-                .from(messages)
-                .where(
-                  and(
-                    eq(messages.id, itemId),
-                    eq(messages.projectId, projectId),
-                  ),
-                )
-            : kind === "event"
-              ? db
-                  .select({ id: events.id })
-                  .from(events)
-                  .where(
-                    and(eq(events.id, itemId), eq(events.projectId, projectId)),
-                  )
-              : kind === "todo"
-                ? db
-                    .select({ id: todos.id })
-                    .from(todos)
-                    .where(
-                      and(eq(todos.id, itemId), eq(todos.projectId, projectId)),
-                    )
-                : db
-                    .select({ id: cards.id })
-                    .from(cards)
-                    .where(
-                      and(eq(cards.id, itemId), eq(cards.projectId, projectId)),
-                    ));
-  return !!row;
+        );
+    case "doc":
+      return db
+        .select({ id: documents.id })
+        .from(documents)
+        .where(
+          and(
+            eq(documents.id, itemId),
+            eq(documents.projectId, projectId),
+            isNotNull(documents.postedAt),
+            isNull(documents.deletedAt),
+          ),
+        );
+    case "file":
+      return db
+        .select({ id: files.id })
+        .from(files)
+        .where(
+          and(
+            eq(files.id, itemId),
+            eq(files.projectId, projectId),
+            isNull(files.deletedAt),
+          ),
+        );
+    case "link":
+      return db
+        .select({ id: driveLinks.id })
+        .from(driveLinks)
+        .where(
+          and(
+            eq(driveLinks.id, itemId),
+            eq(driveLinks.projectId, projectId),
+            isNull(driveLinks.deletedAt),
+          ),
+        );
+    case "message":
+      return db
+        .select({ id: messages.id })
+        .from(messages)
+        .where(and(eq(messages.id, itemId), eq(messages.projectId, projectId)));
+    case "event":
+      return db
+        .select({ id: events.id })
+        .from(events)
+        .where(and(eq(events.id, itemId), eq(events.projectId, projectId)));
+    case "todo":
+      return db
+        .select({ id: todos.id })
+        .from(todos)
+        .where(and(eq(todos.id, itemId), eq(todos.projectId, projectId)));
+    case "card":
+      return db
+        .select({ id: cards.id })
+        .from(cards)
+        .where(and(eq(cards.id, itemId), eq(cards.projectId, projectId)));
+  }
 }
 
 // The Bookmark button: save (on) or remove (off) a page for me. The person comes from the session. Bookmarks are

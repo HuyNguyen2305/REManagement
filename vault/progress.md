@@ -1102,3 +1102,7 @@ Counter: 0 of 3. Next step: not yet chosen.
 
 - `@tiptap/extension-table` added. Docs editor (`tables` prop on `RichEditor`) has a Table button (3x3, header row) and Add/Delete row, column, table. `cleanBody` keeps table, thead, tbody, tr, th, td and colspan/rowspan; messages and card notes get no button but would show a table. Wide tables scroll sideways (`.rich` overflow-x).
 - Checked in the browser: insert, type, 3x3 at full width. Unit test for the sanitiser. Review counter: 3 of 3, so Review 25 next, then 3b (images, migration 0038 approved) and 3c.
+
+## Review 25 (2026-12-04)
+
+Diff e09b90c..1eb8b7b. Fixed: (1) a draft doc inside a purged folder is moved to the top level, not deleted with the folder; the sweep's deletes moved to `src/server/sweep-core.ts` (`purge(tx)`) so a test can run the real deletes in a rolled-back transaction; (2) the boost and bookmark table lists are typed by kind, so a new kind must be added; (3) `exists()` in bookmarks is a `switch`. Counter: 0 of 3. Next: 3b images (migration 0038 approved), 3c blank drafts.

@@ -2,8 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 
-// The sweep's dry run against the real database. Only the dry run is tested here: a real run would also purge anything
-// old in the production data. Needs .env.local.
+// The sweep against the real database. Nothing here keeps a delete: the dry run rolls back, and the real deletes run in
+// a transaction the test rolls back, so production data is safe. Needs .env.local.
 if (existsSync(".env.local"))
   for (const line of readFileSync(".env.local", "utf8").split("\n")) {
     const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
@@ -25,14 +25,19 @@ const d = test.skipIf(!live);
 let db: typeof import("@/db").db;
 let s: typeof import("@/db/schema");
 let sweep: typeof import("@/server/sweep");
+let core: typeof import("@/server/sweep-core");
 let projectId = "";
 let fileId = "";
+let toolId = "";
+let folderId = "";
+let draftId = "";
 
 beforeAll(async () => {
   if (!live) return;
   ({ db } = await import("@/db"));
   s = await import("@/db/schema");
   sweep = await import("@/server/sweep");
+  core = await import("@/server/sweep-core");
   await db
     .insert(s.users)
     .values({ id: ids.me, email: `sw-${ids.me}@example.test`, name: "Me" });
@@ -40,7 +45,7 @@ beforeAll(async () => {
     .insert(s.projects)
     .values({ name: "Sweep test", createdById: ids.me })
     .returning({ id: s.projects.id });
-  const [{ id: toolId }] = await db
+  [{ id: toolId }] = await db
     .insert(s.projectTools)
     .values({ projectId, kind: "files", name: "Files" })
     .returning({ id: s.projectTools.id });
@@ -58,6 +63,20 @@ beforeAll(async () => {
       deletedAt: old,
     })
     .returning({ id: s.files.id });
+  [{ id: folderId }] = await db
+    .insert(s.folders)
+    .values({
+      projectId,
+      toolId,
+      name: "Old",
+      createdById: ids.me,
+      deletedAt: old,
+    })
+    .returning({ id: s.folders.id });
+  [{ id: draftId }] = await db
+    .insert(s.documents)
+    .values({ projectId, toolId, folderId, title: "", authorId: ids.me })
+    .returning({ id: s.documents.id });
   await db.insert(s.reactions).values({
     projectId,
     subjectType: "todo",
@@ -94,3 +113,36 @@ d("only an Admin can run it", async () => {
   await expect(sweep.runSweep(false)).rejects.toThrow();
   admin = true;
 });
+
+class Undo extends Error {}
+
+d(
+  "the real deletes keep a draft from a purged folder, and list the file keys",
+  async () => {
+    let seen:
+      | {
+          files: number;
+          folders: number;
+          keys: string[];
+          draft?: string | null;
+        }
+      | undefined;
+    await db
+      .transaction(async (tx) => {
+        const { counts, keys } = await core.purge(tx);
+        const [draft] = await tx
+          .select({ folderId: s.documents.folderId })
+          .from(s.documents)
+          .where(eq(s.documents.id, draftId));
+        seen = { ...counts, keys, draft: draft ? draft.folderId : undefined };
+        throw new Undo(); // rolled back: nothing stays deleted
+      })
+      .catch((e) => {
+        if (!(e instanceof Undo)) throw e;
+      });
+    expect(seen!.files).toBeGreaterThanOrEqual(1);
+    expect(seen!.folders).toBeGreaterThanOrEqual(1);
+    expect(seen!.draft).toBeNull(); // still there, moved to the top level
+    expect(seen!.keys.length).toBeGreaterThanOrEqual(1);
+  },
+);
