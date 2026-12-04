@@ -19,6 +19,7 @@ const line = (id: string, authorId: string, at: string): ChatLine => ({
   authorName: authorId,
   body: id,
   createdAt: new Date(at),
+  attachments: [],
 });
 
 test("one person in a row shares a header; another person, a long pause or a new day starts a new one", () => {

@@ -588,6 +588,27 @@ export const chatMessages = pgTable(
   (t) => [index().on(t.toolId, t.createdAt)],
 ).enableRLS();
 
+// A file sent in a chat message (up to 5 each). Lives only in Chat, never in Docs and Files; deleted with its message
+// (the stored file is removed by the delete action). thumbKey: a small copy of a large picture.
+export const chatAttachments = pgTable(
+  "chat_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull().unique(),
+    thumbKey: text("thumb_key"),
+    name: text("name").notNull(),
+    size: bigint("size", { mode: "number" }).notNull(),
+    mimeType: text("mime_type").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.messageId)],
+).enableRLS();
+
 // A column of a Card Table tool. kind: triage (the top row, where new work lands), column (the ones people add and
 // reorder), not_now and done (the two at the right edge). color is a key of src/lib/cards.ts. Only "column" ones are
 // deleted (when empty) or dragged; position orders the "column" ones.

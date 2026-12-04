@@ -940,3 +940,15 @@ Not checked: a real phone, the check-in answer page itself, a box at its charact
 - Checked in Chrome: add and take back a boost on a doc, quick row on one line ending in "+" (the full list opens from it), Chat rocket floating on hover. Integration test passes (2 tests). Not checked: phone width, the Chat 10-second refresh showing others' boosts, the other pages.
 - Steps since last review: 1 of 3.
 - Follow-up (owner): a panel near the bottom of a short page was cut off and the page could not scroll. Both panels (boosts and the comment/Chat emoji picker) now open up or down by the room below the button, decided at each click (`src/lib/use-open-up.ts`). Boost quick row is one line ending in "+". Chat rocket floats over the bubble corner on hover.
+
+## Queue item 3: files in Chat — built, migration 0034 applied (2026-12-04)
+
+- Owner's decisions (2026-12-04): chat files stay in Chat (not in Docs and Files); up to 5 files per message.
+- New table `chat_attachments` (migration `0034_third_spencer_smythe.sql`): message (cascade), storage key (unique), thumbnail key, name, size, type.
+- Composer: paperclip, paste and drop; files upload at once (progress chip, ✕ to remove); Enter sends text and finished files; a message may be files only. Rules in `src/server/chat/validate.ts` (`parseAttachments`: at most 5, keys inside the project, sizes, no key twice).
+- `sendChat` also refuses a key that Docs and Files already uses (deleting the message would delete that file). `deleteChat` and `deleteTool` remove the stored files; `abortUpload` never removes a chat file's key.
+- Room: pictures show inline (small copy, click for full size in a new tab); other files are chips that download (`downloadChatFile`, signed link). The home Chat card shows "Sent a file" for a files-only message.
+- shortcut: files picked but never sent stay in storage unseen (no sweep job).
+- Tests: `tests/unit/chat-files.test.ts`; `tests/integration/chat-files.test.ts` (needs the migration; run only with the owner's OK). Not covered: deleting a whole Chat tool removing its files (same code path as Docs and Files keys).
+- Steps since last review: 2 of 3 (boosts, chat files).
+- Checked: integration tests pass (chat-files 3, chat 3). In Chrome: attached a picture and a text file, sent with text, the picture loaded inline, the file chip showed, then deleted the message (message and files gone). The Chat rocket moved beside the bubble (next to the trash icon) so it no longer covers a file chip. Attachments of one message keep their picked order (each gets its own timestamp). Not checked: paste and drop, a file over 50 MB, phone width, the download click itself.

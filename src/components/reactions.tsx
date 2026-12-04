@@ -39,7 +39,7 @@ export function Reactions({
       await toggleReaction(projectId, type, id, emoji);
     });
   };
-  // A chat line with no boosts yet: the rocket floats over the bubble's corner instead of taking a row of its own.
+  // A chat line with no boosts yet: the rocket floats beside the bubble (the caller says where) instead of taking a row of its own.
   const floating = quiet && items.length === 0;
   const mineOf = (emoji: string) =>
     items.some((b) => b.userId === viewerId && b.emoji === emoji);
@@ -49,7 +49,7 @@ export function Reactions({
       className={cn(
         "flex flex-wrap items-center gap-1.5 transition-opacity",
         busy && "opacity-60",
-        floating && "absolute -bottom-3 z-10",
+        floating && "absolute z-10",
         className,
       )}
     >
@@ -84,7 +84,7 @@ export function Reactions({
           triggerClassName={cn(
             "size-9 justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground group-open/pop:bg-muted group-open/pop:text-foreground max-sm:size-11",
             floating &&
-              "size-7 bg-card shadow-sm max-sm:size-9 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 group-open/pop:opacity-100 pointer-coarse:opacity-100",
+              "size-7 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 group-open/pop:opacity-100 pointer-coarse:opacity-100",
           )}
           panelClassName={cn(
             "left-0 w-80 max-w-[calc(100vw-2rem)] p-2",

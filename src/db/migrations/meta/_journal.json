@@ -239,6 +239,13 @@
       "when": 1796355503256,
       "tag": "0033_classy_valeria_richards",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796356287001,
+      "tag": "0034_third_spencer_smythe",
+      "breakpoints": true
     }
   ]
 }

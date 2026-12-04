@@ -1,14 +1,21 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray, or, TransactionRollbackError } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { chatMessages } from "@/db/schema";
+import {
+  chatAttachments,
+  chatMessages,
+  fileVersions,
+  files,
+} from "@/db/schema";
+import { deleteObjects, signDownload } from "@/lib/storage";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
 import { inActiveTool } from "@/server/tool-lookup";
-import { parseChatMessage } from "./validate";
+import { parseAttachments, parseChatMessage } from "./validate";
 
 export type ChatState = { error?: string; ok?: boolean };
 
@@ -25,23 +32,82 @@ export async function sendChat(
 ): Promise<ChatState> {
   const gate = await toolGate(projectId, toolId, "chat");
   if (!gate) return { error: "That chat room no longer exists." };
-  const parsed = parseChatMessage(formData.get("body"));
+  const sent = parseAttachments(formData.get("files"), projectId);
+  if ("error" in sent) return sent;
+  const parsed = parseChatMessage(formData.get("body"), sent.files.length > 0);
   if ("error" in parsed) return parsed;
-  await db.transaction(async (tx) => {
-    const [row] = await tx
-      .insert(chatMessages)
-      .values({ projectId, toolId, authorId: gate.user.id, body: parsed.body })
-      .returning({ id: chatMessages.id });
-    await logActivity(tx, {
-      projectId,
-      actorId: gate.user.id,
-      verb: "chatted",
-      subjectType: "chat_message",
-      subjectId: row.id,
-      // No message text here: the feed row would outlive a deleted message.
-      summary: `wrote in ${gate.tool.name}`,
+  // A key that a file of Docs and Files already uses must never be taken over here: deleting the message would delete that file.
+  const keys = sent.files.flatMap((f) =>
+    f.thumbKey ? [f.key, f.thumbKey] : [f.key],
+  );
+  if (keys.length > 0) {
+    const [inFiles, inVersions] = await Promise.all([
+      db
+        .select({ k: files.storageKey })
+        .from(files)
+        .where(
+          or(inArray(files.storageKey, keys), inArray(files.thumbKey, keys)),
+        ),
+      db
+        .select({ k: fileVersions.storageKey })
+        .from(fileVersions)
+        .where(
+          or(
+            inArray(fileVersions.storageKey, keys),
+            inArray(fileVersions.thumbKey, keys),
+          ),
+        ),
+    ]);
+    if (inFiles.length + inVersions.length > 0)
+      return { error: "One of those files is not valid." };
+  }
+  const ok = await db
+    .transaction(async (tx) => {
+      const [row] = await tx
+        .insert(chatMessages)
+        .values({
+          projectId,
+          toolId,
+          authorId: gate.user.id,
+          body: parsed.body,
+        })
+        .returning({ id: chatMessages.id });
+      if (sent.files.length > 0) {
+        const added = await tx
+          .insert(chatAttachments)
+          .values(
+            sent.files.map((f, i) => ({
+              createdAt: new Date(Date.now() + i), // keeps the order they were picked in
+              messageId: row.id,
+              storageKey: f.key,
+              thumbKey: f.thumbKey,
+              name: f.name,
+              size: f.size,
+              mimeType: f.mimeType,
+            })),
+          )
+          .onConflictDoNothing()
+          .returning({ id: chatAttachments.id });
+        if (added.length !== sent.files.length) {
+          tx.rollback(); // a key already used by another message
+        }
+      }
+      await logActivity(tx, {
+        projectId,
+        actorId: gate.user.id,
+        verb: "chatted",
+        subjectType: "chat_message",
+        subjectId: row.id,
+        // No message text here: the feed row would outlive a deleted message.
+        summary: `wrote in ${gate.tool.name}`,
+      });
+      return true;
+    })
+    .catch((e) => {
+      if (e instanceof TransactionRollbackError) return false;
+      throw e;
     });
-  });
+  if (!ok) return { error: "One of those files is not valid." };
   refresh(projectId);
   return { ok: true };
 }
@@ -67,6 +133,13 @@ export async function deleteChat(
     if (!msg) return GONE;
     if (user.role !== "admin" && msg.authorId !== user.id)
       return "You can only delete your own messages.";
+    const stored = await tx
+      .select({
+        key: chatAttachments.storageKey,
+        thumb: chatAttachments.thumbKey,
+      })
+      .from(chatAttachments)
+      .where(eq(chatAttachments.messageId, messageId));
     await tx.delete(chatMessages).where(eq(chatMessages.id, messageId));
     await logActivity(tx, {
       projectId,
@@ -76,9 +149,33 @@ export async function deleteChat(
       subjectId: messageId,
       summary: "deleted a chat message",
     });
-    return null;
+    return stored.flatMap((r) => (r.thumb ? [r.key, r.thumb] : [r.key]));
   });
-  if (result) return { error: result };
+  if (typeof result === "string") return { error: result };
+  // After the commit: a Storage failure leaves stray files, never a half-deleted message.
+  await deleteObjects(result);
   refresh(projectId);
   return { ok: true };
+}
+
+// Download one chat file (a signed link, five minutes). Any member of the project.
+export async function downloadChatFile(
+  projectId: string,
+  attachmentId: string,
+) {
+  await requireMember(projectId);
+  if (!isUuid(attachmentId)) throw new Error("Not found");
+  const [row] = await db
+    .select({ key: chatAttachments.storageKey, name: chatAttachments.name })
+    .from(chatAttachments)
+    .innerJoin(chatMessages, eq(chatMessages.id, chatAttachments.messageId))
+    .where(
+      and(
+        eq(chatAttachments.id, attachmentId),
+        eq(chatMessages.projectId, projectId),
+        inActiveTool(chatMessages.toolId),
+      ),
+    );
+  if (!row) throw new Error("Not found");
+  redirect(await signDownload(row.key, row.name));
 }

@@ -1,6 +1,7 @@
 import { Avatar } from "@/components/avatar";
 import { BUBBLE_MINE, BUBBLE_THEIRS } from "@/components/chat/bubble";
 import { ChatDelete } from "@/components/chat/chat-delete";
+import { ChatFiles } from "@/components/chat/chat-files";
 import { Reactions } from "@/components/reactions";
 import type { ChatBlock } from "@/lib/chat";
 import { formatDay, formatTime } from "@/lib/format";
@@ -106,6 +107,11 @@ function GroupRow({
                   </p>
                 )}
                 {l.body}
+                <ChatFiles
+                  projectId={projectId}
+                  files={l.attachments}
+                  mine={mine}
+                />
               </div>
               {(viewer.role === "admin" || l.authorId === viewer.id) && (
                 <span className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
@@ -120,7 +126,9 @@ function GroupRow({
               viewerId={viewer.id}
               items={boosts.get(l.id) ?? []}
               quiet
-              className={mine ? "right-2" : "left-2"}
+              className={
+                mine ? "top-0 right-full mr-8" : "top-0 left-full ml-8"
+              }
             />
           </div>
         ))}

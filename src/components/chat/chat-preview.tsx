@@ -58,7 +58,12 @@ export function ChatPreview({
                       </span>
                     </p>
                   )}
-                  <span className="line-clamp-3">{l.body}</span>
+                  <span className="line-clamp-3">
+                    {l.body ||
+                      (l.attachments.length === 1
+                        ? "Sent a file"
+                        : `Sent ${l.attachments.length} files`)}
+                  </span>
                 </div>
               ))}
             </div>

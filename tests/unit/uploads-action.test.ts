@@ -20,6 +20,7 @@ vi.mock("@/db", () => ({
       fileVersions: {
         findFirst: async () => (mocks.inUse ? { id: "v" } : undefined),
       },
+      chatAttachments: { findFirst: async () => undefined },
     },
   },
 }));
