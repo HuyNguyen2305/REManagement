@@ -23,7 +23,6 @@ export function BookmarkToggle({
   return (
     <button
       type="button"
-      aria-pressed={on}
       disabled={busy}
       title={error || undefined}
       onClick={() => {

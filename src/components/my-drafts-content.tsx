@@ -17,16 +17,29 @@ export function MyDraftsContent({ drafts }: { drafts: Draft[] }) {
   const [rows, setRows] = useState(drafts);
   const [asking, setAsking] = useState<string | null>(null);
   const [busy, start] = useTransition();
+  const [error, setError] = useState("");
   const remove = (d: Draft) =>
     start(async () => {
-      await deleteDraft(d.projectId, d.id);
-      setRows((all) => all.filter((x) => x.id !== d.id));
-      setAsking(null);
+      try {
+        await deleteDraft(d.projectId, d.id);
+        setRows((all) => all.filter((x) => x.id !== d.id));
+        setAsking(null);
+        setError("");
+      } catch {
+        // e.g. you were removed from the project while this was open
+        setError("Could not delete that draft. Close this and try again.");
+        setAsking(null);
+      }
     });
   return (
     <>
       <h1 className="display-title pt-10 text-2xl sm:text-3xl">My Drafts</h1>
       <div className="mt-6">
+        {error && (
+          <p role="alert" className="mb-3 text-sm text-destructive">
+            {error}
+          </p>
+        )}
         {rows.length === 0 ? (
           <EmptyState
             title="You have no drafts"

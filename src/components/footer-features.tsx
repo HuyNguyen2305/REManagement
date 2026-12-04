@@ -18,15 +18,37 @@ import {
 } from "@/server/footer-data";
 
 const DROP_MS = 140; // the same as --dur-dialog-out in globals.css
-type Key = "tasks" | "events" | "bookmarks" | "activity" | "notes" | "drafts";
-const FEATURES: { key: Key; label: string }[] = [
-  { key: "tasks", label: "My Tasks" },
-  { key: "events", label: "My Events" },
-  { key: "bookmarks", label: "My Bookmarks" },
-  { key: "activity", label: "My Activity" },
-  { key: "notes", label: "My Notes" },
-  { key: "drafts", label: "My Drafts" },
+// One entry per feature: its footer label, and how to get what its panel shows (plain data asked for when it opens, so
+// it is fresh). A new feature is one entry here.
+const FEATURES = [
+  {
+    key: "tasks",
+    label: "My Tasks",
+    load: async () => <MyTasksContent {...await loadMyTasks()} />,
+  },
+  {
+    key: "events",
+    label: "My Events",
+    load: async () => <MyEventsContent {...await loadMyEvents()} />,
+  },
+  {
+    key: "bookmarks",
+    label: "My Bookmarks",
+    load: async () => <MyBookmarksContent {...await loadMyBookmarks()} />,
+  },
+  {
+    key: "activity",
+    label: "My Activity",
+    load: async () => <MyActivityContent {...await loadMyActivity()} />,
+  },
+  { key: "notes", label: "My Notes", load: async () => <MyNotesEditor /> },
+  {
+    key: "drafts",
+    label: "My Drafts",
+    load: async () => <MyDraftsContent {...await loadMyDrafts()} />,
+  },
 ];
+type Key = (typeof FEATURES)[number]["key"];
 
 // The features in the middle of the footer. Each opens a sheet over the workspace (no page, no address change);
 // clicking the open feature again drops it, clicking another swaps the sheet. While a sheet is open the page beneath
@@ -74,20 +96,11 @@ export function FooterFeatures() {
     setContent(null);
     setActive(key);
     document.getElementById("app-ground")?.setAttribute("data-sheet", "");
-    // Each panel asks for plain data when it opens (so it is fresh) and draws it here.
-    const show = (view: React.ReactNode) => {
-      if (latest.current === key) setContent(view);
-    };
-    if (key === "notes") show(<MyNotesEditor />);
-    else if (key === "tasks")
-      void loadMyTasks().then((d) => show(<MyTasksContent {...d} />));
-    else if (key === "events")
-      void loadMyEvents().then((d) => show(<MyEventsContent {...d} />));
-    else if (key === "bookmarks")
-      void loadMyBookmarks().then((d) => show(<MyBookmarksContent {...d} />));
-    else if (key === "drafts")
-      void loadMyDrafts().then((d) => show(<MyDraftsContent {...d} />));
-    else void loadMyActivity().then((d) => show(<MyActivityContent {...d} />));
+    void FEATURES.find((f) => f.key === key)!
+      .load()
+      .then((view) => {
+        if (latest.current === key) setContent(view);
+      });
   };
 
   useEffect(() => {

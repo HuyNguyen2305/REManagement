@@ -1070,3 +1070,18 @@ Counter: 0 of 3. Next: My Drafts (avatar menu), then Review 24 after three steps
 - My Bookmarks: table `bookmarks` (person, project, kind, item id, saved at; unique per person and item; migration 0037 applied 2026-12-04, no foreign key on the item id because it points at six tables). Kinds: tool, doc, message, event, todo, card. "Bookmark / Bookmarked" button at the top right of those pages (`BookmarkToggle`; tool pages get it through `ToolPageMenu`). `setBookmark` checks membership and that the item belongs to that project; private, no Activity row. `listMyBookmarks` reads titles live, hides gone, trashed, draft or switched-off items and archived projects (the row stays, so it returns), newest first (300 max), sort by date or name, Filter box. Tests: `tests/integration/bookmarks.test.ts`, `tests/unit/bookmarks.test.ts`.
 - Checked in the browser: saving the test project's Calendar, the button flips to "Bookmarked", the row shows in the panel. Not tried: the other kinds in the browser, the Name sort, phone width. Files and links are not bookmarkable yet (Later).
 - Counter: 2 of 3 since Review 23 (Drafts to footer = 1 earlier, Bookmarks = 2); the next step is followed by Review 24.
+
+## Review 24 (2026-12-04, branch `claude/work`)
+
+Covered My Drafts in the footer and My Bookmarks (migration 0037): `/ponytail-review` with a business-logic check, plus a dead-code check (knip clean). Nothing in "Must fix": bookmarks are private, saved only for pages that belong to a project the person is in, a double click saves once, gone, trashed, draft or switched-off items are hidden.
+
+Fixes, all done:
+
+1. My Drafts delete: a refused delete (for example the person was removed from the project while the panel was open) is caught and shown as a message instead of crashing the panel.
+2. Bookmark rows of items that were deleted for good stay in the table (hidden in the list, tiny): added to Later with the sweep job.
+3. `footer-features.tsx`: one `FEATURES` list of `{ key, label, load }` instead of an `if / else if` chain. A new footer feature is one entry. Checked in the browser: all six panels open and switch.
+4. `BookmarkToggle`: dropped `aria-pressed` (the label already says "Bookmarked").
+
+Not checked: the Bookmark button on to-dos, messages, docs and cards in the browser (only the Calendar), phone width of the six-button strip, the My Drafts delete buttons with a real draft.
+
+Counter: 0 of 3. Next step: not yet chosen.
