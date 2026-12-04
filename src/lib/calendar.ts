@@ -22,6 +22,42 @@ type DayEvent = { startOn: string; endOn: string };
 export const coversDay = (e: DayEvent, day: string) =>
   e.startOn <= day && day <= e.endOn;
 
+// The multi-day events (more than one day) that touch one week of 7 days, as bars across the row. col is the first
+// column (1 to 7) and span the columns it covers, cut at the week's edges; before/after say the event goes on past that
+// edge. lane is the bar's row: bars that share a column never share a lane.
+export function weekBars<E extends DayEvent & { id: string }>(
+  events: E[],
+  week: string[],
+) {
+  const first = week[0];
+  const last = week[6];
+  const touching = events
+    .filter((e) => e.startOn < e.endOn && e.startOn <= last && e.endOn >= first)
+    .sort(
+      (a, b) =>
+        a.startOn.localeCompare(b.startOn) ||
+        b.endOn.localeCompare(a.endOn) ||
+        a.id.localeCompare(b.id),
+    );
+  const laneEnds: number[] = []; // the last column used in each lane
+  return touching.map((event) => {
+    const col =
+      event.startOn < first ? 1 : daysBetween(first, event.startOn) + 1;
+    const end = event.endOn > last ? 7 : daysBetween(first, event.endOn) + 1;
+    let lane = laneEnds.findIndex((used) => used < col);
+    if (lane < 0) lane = laneEnds.length;
+    laneEnds[lane] = end;
+    return {
+      event,
+      col,
+      span: end - col + 1,
+      lane,
+      before: event.startOn < first,
+      after: event.endOn > last,
+    };
+  });
+}
+
 // "09:00" -> "9:00am", "13:30" -> "1:30pm".
 export function formatClock(t: string) {
   const [h, m] = t.split(":").map(Number);

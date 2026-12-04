@@ -5,6 +5,7 @@ import {
   coversDay,
   eventWhen,
   formatClock,
+  weekBars,
   weekStart,
   weeksFrom,
 } from "@/lib/calendar";
@@ -97,4 +98,52 @@ test("the Agenda lists today and every later day an event covers", () => {
   expect(
     agendaDays([{ startOn: today, endOn: "2027-12-31" }], today, 5),
   ).toHaveLength(5);
+});
+
+// The week of Sun 2026-12-06 to Sat 2026-12-12.
+const WEEK = weeksFrom("2026-12-06", 1)[0];
+const ev = (id: string, startOn: string, endOn: string) => ({
+  id,
+  startOn,
+  endOn,
+});
+
+test("a multi-day event is one bar over the columns it covers; one-day events get none", () => {
+  const bars = weekBars(
+    [ev("a", "2026-12-07", "2026-12-09"), ev("b", "2026-12-08", "2026-12-08")],
+    WEEK,
+  );
+  expect(bars).toHaveLength(1);
+  expect(bars[0]).toMatchObject({
+    col: 2,
+    span: 3,
+    lane: 0,
+    before: false,
+    after: false,
+  });
+});
+
+test("a bar is cut at the week's edges and says it goes on", () => {
+  const [bar] = weekBars([ev("a", "2026-12-04", "2026-12-15")], WEEK);
+  expect(bar).toMatchObject({ col: 1, span: 7, before: true, after: true });
+  const [touch] = weekBars([ev("b", "2026-12-12", "2026-12-14")], WEEK);
+  expect(touch).toMatchObject({ col: 7, span: 1, before: false, after: true });
+  expect(weekBars([ev("c", "2026-12-13", "2026-12-14")], WEEK)).toEqual([]);
+  expect(weekBars([ev("d", "2026-12-01", "2026-12-05")], WEEK)).toEqual([]);
+});
+
+test("bars that share a day sit on different lanes, and a later one reuses a free lane", () => {
+  const bars = weekBars(
+    [
+      ev("a", "2026-12-06", "2026-12-08"),
+      ev("b", "2026-12-07", "2026-12-09"),
+      ev("c", "2026-12-10", "2026-12-11"),
+    ],
+    WEEK,
+  );
+  expect(bars.map((b) => [b.event.id, b.lane])).toEqual([
+    ["a", 0],
+    ["b", 1],
+    ["c", 0],
+  ]);
 });

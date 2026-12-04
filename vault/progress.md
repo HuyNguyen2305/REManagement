@@ -1116,3 +1116,7 @@ Diff e09b90c..1eb8b7b. Fixed: (1) a draft doc inside a purged folder is moved to
 ## Step 3c: blank drafts in the sweep (2026-12-04)
 
 - The sweep (`purge`) also deletes drafts with no title and no text that are over a day old, with their pictures' Storage files; a new "blank drafts older than a day" line in the Clean-up card. Test: a blank old draft with a picture, in the rolled-back run. Section 3 (Docs) is done. Review counter: 2 of 3. Next: section 4 (Calendar and Message board).
+
+## Step 4a: multi-day event bars in the Calendar grid (2026-12-04)
+
+- `weekBars(events, week)` in `src/lib/calendar.ts` (bar start column, span, lane, cut at the week's edges); the grid is now one row per week with the bars in a layer under the day numbers; chips sit below the bars (`--lanes`). One-day events stay chips; on a phone, bars are hidden and multi-day events stay dots. Unit tests for bars, cuts and lanes; checked in the browser with a 3-day and a 9-day event (deleted after). Review counter: 3 of 3, Review 26 next.

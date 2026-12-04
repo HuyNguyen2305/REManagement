@@ -15,6 +15,7 @@ import {
   formatClock,
   monthName,
   monthTitle,
+  weekBars,
   weekday,
   weeksFrom,
 } from "@/lib/calendar";
@@ -135,82 +136,126 @@ export default async function SchedulePage({
       {grid ? (
         <section aria-label="Calendar">
           <div className="overflow-x-auto">
-            <div className="grid grid-cols-7 sm:min-w-[44rem] border-t border-l">
-              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
-                <div
-                  key={d}
-                  className="border-r border-b py-1 text-center text-xs text-muted-foreground uppercase"
-                >
-                  {d}
-                </div>
-              ))}
-              {weeks.flat().map((day) => {
-                const first = dayOfMonth(day) === 1;
-                const dim = weekday(day) === 0 || weekday(day) === 6;
+            <div className="border-t border-l sm:min-w-[44rem]">
+              <div className="grid grid-cols-7">
+                {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+                  <div
+                    key={d}
+                    className="border-r border-b py-1 text-center text-xs text-muted-foreground uppercase"
+                  >
+                    {d}
+                  </div>
+                ))}
+              </div>
+              {weeks.map((week) => {
+                const bars = weekBars(list, week);
+                const lanes = Math.max(0, ...bars.map((b) => b.lane + 1));
                 return (
                   <div
-                    key={day}
-                    className={cn(
-                      "min-h-16 border-r border-b sm:min-h-28",
-                      dim && "bg-muted/40",
-                      day === today && "bg-amber-100/70",
-                    )}
+                    key={week[0]}
+                    style={{ "--lanes": lanes } as React.CSSProperties}
+                    className="relative grid grid-cols-7"
                   >
-                    <p
-                      className={cn(
-                        "px-1 py-0.5 text-right text-xs sm:px-1.5",
-                        first && "bg-[#b79a7a] font-semibold text-white",
-                      )}
-                    >
-                      {day === today ? (
-                        <>
-                          <span className="max-sm:hidden">Today, </span>
-                          {monthName(day)} {dayOfMonth(day)}
-                        </>
-                      ) : first ? (
-                        <>
-                          {monthName(day)} 1
-                          <span className="max-sm:hidden">
-                            , {day.slice(0, 4)}
-                          </span>
-                        </>
-                      ) : (
-                        dayOfMonth(day)
-                      )}
-                    </p>
-                    <ul className="flex flex-col gap-0.5 p-1 max-sm:flex-row max-sm:flex-wrap">
-                      {list
-                        .filter((e) => coversDay(e, day))
-                        .map((e) => (
-                          <li key={e.id}>
-                            <Link
-                              href={`${base}/${e.id}`}
-                              title={e.title}
-                              className="flex flex-col rounded bg-primary/10 px-1.5 py-1 text-xs outline-none hover:bg-primary/20 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:size-2.5 max-sm:rounded-full max-sm:bg-primary max-sm:p-0 max-sm:[&>*]:hidden"
-                            >
-                              {e.startTime && e.startOn === day && (
-                                <span className="text-muted-foreground">
-                                  {formatClock(e.startTime)}
+                    {week.map((day) => {
+                      const first = dayOfMonth(day) === 1;
+                      const dim = weekday(day) === 0 || weekday(day) === 6;
+                      return (
+                        <div
+                          key={day}
+                          className={cn(
+                            "min-h-16 border-r border-b sm:min-h-28",
+                            dim && "bg-muted/40",
+                            day === today && "bg-amber-100/70",
+                          )}
+                        >
+                          <p
+                            className={cn(
+                              "px-1 py-0.5 text-right text-xs sm:px-1.5",
+                              first && "bg-[#b79a7a] font-semibold text-white",
+                            )}
+                          >
+                            {day === today ? (
+                              <>
+                                <span className="max-sm:hidden">Today, </span>
+                                {monthName(day)} {dayOfMonth(day)}
+                              </>
+                            ) : first ? (
+                              <>
+                                {monthName(day)} 1
+                                <span className="max-sm:hidden">
+                                  , {day.slice(0, 4)}
                                 </span>
-                              )}
-                              <span className="truncate font-medium">
-                                {e.title}
-                              </span>
-                              {e.participants.length > 0 && (
-                                <span className="mt-0.5 flex -space-x-1">
-                                  {e.participants.slice(0, 4).map((p) => (
-                                    <Avatar
-                                      key={p.id}
-                                      name={p.name}
-                                      className="size-4 text-[0.5rem] ring-1 ring-card"
-                                    />
-                                  ))}
-                                </span>
-                              )}
-                            </Link>
-                          </li>
+                              </>
+                            ) : (
+                              dayOfMonth(day)
+                            )}
+                          </p>
+                          <ul className="flex flex-col gap-0.5 p-1 max-sm:flex-row max-sm:flex-wrap sm:pt-[calc(var(--lanes)*1.5rem+0.25rem)]">
+                            {list
+                              .filter((e) => coversDay(e, day))
+                              .map((e) => (
+                                // A multi-day event is a bar across the row on a wide page; on a phone it is a dot in each day.
+                                <li
+                                  key={e.id}
+                                  className={
+                                    e.startOn < e.endOn
+                                      ? "sm:hidden"
+                                      : undefined
+                                  }
+                                >
+                                  <Link
+                                    href={`${base}/${e.id}`}
+                                    title={e.title}
+                                    className="flex flex-col rounded bg-primary/10 px-1.5 py-1 text-xs outline-none hover:bg-primary/20 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:size-2.5 max-sm:rounded-full max-sm:bg-primary max-sm:p-0 max-sm:[&>*]:hidden"
+                                  >
+                                    {e.startTime && e.startOn === day && (
+                                      <span className="text-muted-foreground">
+                                        {formatClock(e.startTime)}
+                                      </span>
+                                    )}
+                                    <span className="truncate font-medium">
+                                      {e.title}
+                                    </span>
+                                    {e.participants.length > 0 && (
+                                      <span className="mt-0.5 flex -space-x-1">
+                                        {e.participants.slice(0, 4).map((p) => (
+                                          <Avatar
+                                            key={p.id}
+                                            name={p.name}
+                                            className="size-4 text-[0.5rem] ring-1 ring-card"
+                                          />
+                                        ))}
+                                      </span>
+                                    )}
+                                  </Link>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+                      );
+                    })}
+                    {bars.length > 0 && (
+                      <div className="pointer-events-none absolute inset-x-0 top-6 grid auto-rows-6 grid-cols-7 max-sm:hidden">
+                        {bars.map((b) => (
+                          <Link
+                            key={b.event.id}
+                            href={`${base}/${b.event.id}`}
+                            title={b.event.title}
+                            style={{
+                              gridColumn: `${b.col} / span ${b.span}`,
+                              gridRow: b.lane + 1,
+                            }}
+                            className={cn(
+                              "pointer-events-auto mx-1 mb-0.5 flex items-center truncate bg-primary/20 px-1.5 text-xs font-medium outline-none hover:bg-primary/30 focus-visible:ring-3 focus-visible:ring-ring/50",
+                              b.before ? "-ml-px rounded-l-none" : "rounded-l",
+                              b.after ? "-mr-px rounded-r-none" : "rounded-r",
+                            )}
+                          >
+                            <span className="truncate">{b.event.title}</span>
+                          </Link>
                         ))}
-                    </ul>
+                      </div>
+                    )}
                   </div>
                 );
               })}
