@@ -7,6 +7,7 @@ import { ToolPage } from "@/components/tool-page";
 import { groupChat } from "@/lib/chat";
 import { requireTool } from "@/server/access";
 import { CHAT_PAGE, listChat } from "@/server/chat/queries";
+import { listReactions } from "@/server/reactions/queries";
 
 const MAX_SHOWN = 500;
 
@@ -27,6 +28,10 @@ export default async function ChatPage({
     Math.max(CHAT_PAGE, Number.parseInt(n ?? "", 10) || CHAT_PAGE),
   );
   const { lines, hasMore } = await listChat(tool.id, shown);
+  const boosts = await listReactions(
+    "chat",
+    lines.map((l) => l.id),
+  );
 
   return (
     <ToolPage
@@ -60,6 +65,7 @@ export default async function ChatPage({
             projectId={project.id}
             blocks={groupChat(lines)}
             viewer={user}
+            boosts={boosts}
           />
         )}
       </ChatLive>

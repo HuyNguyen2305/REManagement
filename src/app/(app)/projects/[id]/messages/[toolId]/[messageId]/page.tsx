@@ -7,6 +7,7 @@ import { MessageForm } from "@/components/messages/message-form";
 import { MessageMenu } from "@/components/messages/message-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { formatDay } from "@/lib/format";
+import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { addMessageComment, updateMessage } from "@/server/messages/actions";
 import { getMessage, listCategories } from "@/server/messages/queries";
@@ -84,7 +85,21 @@ export default async function MessagePage({
               dangerouslySetInnerHTML={{ __html: post.body }}
             />
             <section aria-label="Comments" className="mt-10 border-t pt-4">
-              <CommentList comments={post.comments} />
+              <Boosts
+                projectId={project.id}
+                type="message"
+                id={post.id}
+                viewerId={user.id}
+                className="mt-6"
+              />
+              <CommentList
+                comments={post.comments}
+                boost={{
+                  projectId: project.id,
+                  type: "message_comment",
+                  viewerId: user.id,
+                }}
+              />
               <CommentForm
                 post={addMessageComment.bind(null, project.id, post.id)}
               />

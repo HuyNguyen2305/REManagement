@@ -4,14 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { DeleteToolDialog } from "@/components/delete-tool-dialog";
 import { Popover } from "@/components/popover";
-import {
-  CopyLink,
-  MENU_ITEM,
-  MENU_PANEL,
-  MENU_TRIGGER,
-  MenuDivider,
-  MenuDots,
-} from "@/components/tool-menu";
+import { CopyLink, MenuDivider, MenuDots } from "@/components/tool-menu";
+import { MENU_ITEM, MENU_PANEL, MENU_TRIGGER } from "@/components/menu-styles";
 
 // The "…" in the top bar of a tool's page, laid out like Basecamp's: the tool's settings, a divider, Copy link. Renaming is done on the tool's name itself (click it). "Delete tool…" is Admin only.
 export function ToolPageMenuClient({

@@ -541,6 +541,31 @@ export const documentComments = pgTable(
   (t) => [index().on(t.documentId, t.createdAt)],
 ).enableRLS();
 
+// A boost (Basecamp's rocket): one person's emoji on one thing. subjectType is a key of src/lib/reactions.ts. There is no foreign key to
+// the thing (it can be one of many tables), so a deleted thing leaves its boosts behind unread; the project's delete removes them.
+export const reactions = pgTable(
+  "reactions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    subjectType: text("subject_type").notNull(),
+    subjectId: uuid("subject_id").notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    emoji: text("emoji").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    unique().on(t.subjectType, t.subjectId, t.userId, t.emoji),
+    index().on(t.subjectType, t.subjectId),
+  ],
+).enableRLS();
+
 // One message in a Chat tool's room. Plain text. Deleted for good (until step 22) by its author or an Admin.
 export const chatMessages = pgTable(
   "chat_messages",
@@ -561,6 +586,27 @@ export const chatMessages = pgTable(
       .defaultNow(),
   },
   (t) => [index().on(t.toolId, t.createdAt)],
+).enableRLS();
+
+// A file sent in a chat message (up to 5 each). Lives only in Chat, never in Docs and Files; deleted with its message
+// (the stored file is removed by the delete action). thumbKey: a small copy of a large picture.
+export const chatAttachments = pgTable(
+  "chat_attachments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    messageId: uuid("message_id")
+      .notNull()
+      .references(() => chatMessages.id, { onDelete: "cascade" }),
+    storageKey: text("storage_key").notNull().unique(),
+    thumbKey: text("thumb_key"),
+    name: text("name").notNull(),
+    size: bigint("size", { mode: "number" }).notNull(),
+    mimeType: text("mime_type").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.messageId)],
 ).enableRLS();
 
 // A column of a Card Table tool. kind: triage (the top row, where new work lands), column (the ones people add and

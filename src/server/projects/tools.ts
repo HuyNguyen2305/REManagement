@@ -6,6 +6,8 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import {
   cardColumns,
+  chatAttachments,
+  chatMessages,
   fileVersions,
   files,
   messageCategories,
@@ -119,7 +121,7 @@ export async function deleteTool(
       );
     if (!tool) return null;
     if (!nameMatches(typedName, tool.name)) return "name" as const;
-    const [current, older] = await Promise.all([
+    const [current, older, chatFiles] = await Promise.all([
       tx
         .select({ key: files.storageKey, thumb: files.thumbKey })
         .from(files)
@@ -132,6 +134,14 @@ export async function deleteTool(
         .from(fileVersions)
         .innerJoin(files, eq(files.id, fileVersions.fileId))
         .where(eq(files.toolId, toolId)),
+      tx
+        .select({
+          key: chatAttachments.storageKey,
+          thumb: chatAttachments.thumbKey,
+        })
+        .from(chatAttachments)
+        .innerJoin(chatMessages, eq(chatMessages.id, chatAttachments.messageId))
+        .where(eq(chatMessages.toolId, toolId)),
     ]);
     await tx.delete(projectTools).where(eq(projectTools.id, toolId));
     await logActivity(tx, {
@@ -142,10 +152,10 @@ export async function deleteTool(
       subjectId: toolId,
       summary: `deleted the tool ${tool.name}`,
     });
-    // The file, its older versions and the thumbnail copies of both.
+    // The file, its older versions, chat files, and the thumbnail copies of all.
     return [
       ...new Set(
-        [...current, ...older].flatMap((r) =>
+        [...current, ...older, ...chatFiles].flatMap((r) =>
           r.thumb ? [r.key, r.thumb] : [r.key],
         ),
       ),

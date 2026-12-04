@@ -130,7 +130,7 @@ async function Preview({
     case "chat":
       return (
         <ChatPreview
-          lines={(await listChat(tool.id, 6)).lines}
+          lines={(await listChat(tool.id, 6, false)).lines}
           viewerId={(await getCurrentUser()).id}
         />
       );

@@ -1,11 +1,22 @@
 import { dayOf } from "@/lib/format";
 
+// A file on a message. url: the picture (small copy if there is one) when it is an image; fullUrl: the full-size image.
+export type ChatAttachment = {
+  id: string;
+  name: string;
+  size: number;
+  mimeType: string;
+  url?: string;
+  fullUrl?: string;
+};
+
 export type ChatLine = {
   id: string;
   authorId: string;
   authorName: string;
   body: string;
   createdAt: Date;
+  attachments: ChatAttachment[];
 };
 
 export type ChatBlock =

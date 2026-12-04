@@ -11,6 +11,7 @@ import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { columnColor } from "@/lib/cards";
 import { formatDay, formatDue } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { addCardComment } from "@/server/cards/actions";
 import { getBoard, getCard } from "@/server/cards/queries";
@@ -27,7 +28,7 @@ export default async function CardPage({
 }) {
   const { id, toolId, cardId } = await params;
   const { edit } = await searchParams;
-  const { project, tool } = await requireTool(id, toolId, "cards");
+  const { user, project, tool } = await requireTool(id, toolId, "cards");
   const card = await getCard(project.id, cardId);
   if (!card || card.toolId !== tool.id) notFound();
   const [columns, members] = await Promise.all([
@@ -160,7 +161,21 @@ export default async function CardPage({
               </div>
             </dl>
             <section aria-label="Comments" className="mt-10 border-t pt-4">
-              <CommentList comments={card.comments} />
+              <Boosts
+                projectId={project.id}
+                type="card"
+                id={card.id}
+                viewerId={user.id}
+                className="mt-6"
+              />
+              <CommentList
+                comments={card.comments}
+                boost={{
+                  projectId: project.id,
+                  type: "card_comment",
+                  viewerId: user.id,
+                }}
+              />
               <CommentForm
                 post={addCardComment.bind(null, project.id, card.id)}
               />

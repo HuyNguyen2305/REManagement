@@ -4,7 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { MENU_ITEM } from "@/components/tool-menu";
+import { MENU_ITEM } from "@/components/menu-styles";
 
 // A "Delete …" item at the bottom of a page's "…" menu. Two steps instead of a browser confirm box.
 // onDelete runs the server action; on success we go to `goTo`. Deleting is for good until the trash comes in step 22.

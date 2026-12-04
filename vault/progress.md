@@ -897,3 +897,87 @@ Not checked: "Delete draft" click path in Chrome, phone width, a real touch drag
 - Tests: `filesView` unit case; `setFilesView` integration case (written, NOT run until the migration is applied).
 - Not checked in Chrome yet: it needs the migration. Steps since last review: 1 of 3.
 - Applied migration 0032 and ran `docs.test.ts` (5 passed, including `setFilesView`). Checked in Chrome: the page's Grid and List buttons each save the choice (read back from the database), and the home card follows (grid tiles, list rows, doc tile in both). Found and fixed on the way: `listTools` picked columns by name and left `view` out, so the card never saw it. The tool was set back to grid afterwards. Once an earlier List click read back as grid and I could not reproduce it; watch for it. Steps since last review: 1 of 3.
+
+## Queue item 1: REM Design external link (2026-12-04, branch `claude/work`)
+
+- New link service "REM Design" in `lib/links.ts` (after GameVui.vn, before External Service): only `rem-design.co` and `www.rem-design.co`, hint `https://rem-design.co/`. Icon: the stored stacked REMSTUDIO logo (`public/logos/remstudio-stack.png`; a local copy is in the ignored `assets/logo/`): REM over STUDIO, made from the wordmark letters (the one-line wordmark was too small to read at icon size, owner asked for a bigger two-row version). No migration, no link row created (the owner wanted only the option).
+- Unit test: the allowed and refused addresses (`rem-design.co.evil.com`, `rem-design.com`). Checked in Chrome: the Add a link picker shows the tile. Not checked: adding a real REM Design link (writes to production), phone width.
+- Steps since last review: 2 of 3.
+
+## Queue item 2: emoji picker (2026-12-04, branch `claude/work`)
+
+- Owner's answers: emojis in Chat, comments and check-ins; a bigger list with work-related emojis, in groups.
+- `src/lib/emoji.ts`: `EMOJI_GROUPS` (Faces, Hands, Work, Status, Lighting and building, Celebrate and fun, 75 emojis) and a pure `insertAt` (at the cursor or over a selection, null when it would pass the box limit). `src/components/emoji-button.tsx`: a smiley (shared `Popover`, opens upward, scrolls inside a 16rem panel) that inserts into a textarea, keeps its focus and cursor and fires `input` so the box resizes.
+- Wired into `ChatComposer` (inside the box, right) and `CommentForm` (inside the box, bottom-right corner, like Chat), which also serves check-in answers, so every comment box and the check-in answer box have it. Not in: the Message board and Docs editor, check-in question form, titles, reactions (Later).
+- Tests: `tests/unit/emoji.test.ts` (insert positions, limit, list has no duplicate). No migration.
+- Checked in Chrome: Chat picker opens above the box; picking 👍 in "Chào bạn" gave "Chào👍 bạn" with the caret after it and focus kept; the comment form on a doc shows it. Not checked: the check-in answer page, phone width, a box at its character limit. Nothing was sent.
+- Steps since last review: 3 of 3, so Review 20 (queue items 1, 2 and the Grid/List switch) is next, before queue item 3.
+
+## Review 20 fixes (2026-12-04, branch `claude/work`)
+
+Review 20 covered the Docs and Files Grid/List setting, the menu-styles move, the REM Design link and logo, and the emoji picker (ran `/ponytail-review` by hand and `/code-review` medium; knip clean). No important bugs. Fixed:
+
+1. Picking an emoji wiped the box's undo history. It now types the emoji through the browser (`insertText`), so Ctrl+Z removes only the emoji (checked in Chrome); the old way stays as a fallback.
+2. The picker opens upward only where asked (Chat); the comment boxes open it downward, so a short page near the top of the screen can't cut it off.
+3. `tool-menu.tsx` no longer re-exports the menu class strings (the trap behind the "Put in the trash" bug); all client files import them from `menu-styles.ts`.
+
+Skipped, with reasons:
+
+- The picker closes after each emoji: one pick at a time is deliberate. Tapping the smiley on a phone may hide the keyboard; check on a real phone.
+- Emoji buttons are labelled with the emoji itself, not a name: screen readers read emoji names on their own; a named list can come with a search box.
+- Only `rem-design.co` and `www.rem-design.co` are accepted (not other subdomains): same rule as the other services; widen on request.
+- The new logo file must be added to the commit with the code that uses it (`git add -A` does it).
+
+Not checked: a real phone, the check-in answer page itself, a box at its character limit. Steps since last review: 0 of 3.
+
+## Queue item: Boosts (emoji reactions, Basecamp's rocket) — built, migration 0033 applied to the database (2026-12-04)
+
+- New table `reactions` (migration `0033_classy_valeria_richards.sql`): project, subject type + id, person, emoji; one row per person per emoji per thing. No foreign key to the thing, so a deleted thing leaves unread boosts behind (harmless; the project's delete removes them).
+- `toggleReaction` (`src/server/reactions/actions.ts`): member or Admin; kind, id and emoji checked; the thing must belong to that project (`subject.ts`); a second click takes your own boost back. Deliberately writes no Activity row (owner's decision 2026-12-04: it would flood the feed).
+- `Reactions` (`src/components/reactions.tsx`): a pill per boost (avatar and emoji), rocket opens 7 quick emojis (👍 👏 ❤️ 😂 😮 🎉 🙏) and a "…" for the whole picker list. Click your own pill to take it back.
+- Placed on: message posts and comments, chat lines (rocket shows on hover), files and file comments, docs and doc comments, links, to-dos and comments, cards and comments, events and comments.
+- Tests: `tests/unit/reactions.test.ts`, `tests/integration/reactions.test.ts` (needs the migration; run only with the owner's OK). 171 unit tests pass.
+- Checked in Chrome: add and take back a boost on a doc, quick row on one line ending in "+" (the full list opens from it), Chat rocket floating on hover. Integration test passes (2 tests). Not checked: phone width, the Chat 10-second refresh showing others' boosts, the other pages.
+- Steps since last review: 1 of 3.
+- Follow-up (owner): a panel near the bottom of a short page was cut off and the page could not scroll. Both panels (boosts and the comment/Chat emoji picker) now open up or down by the room below the button, decided at each click (`src/lib/use-open-up.ts`). Boost quick row is one line ending in "+". Chat rocket floats over the bubble corner on hover.
+
+## Queue item 3: files in Chat — built, migration 0034 applied (2026-12-04)
+
+- Owner's decisions (2026-12-04): chat files stay in Chat (not in Docs and Files); up to 5 files per message.
+- New table `chat_attachments` (migration `0034_third_spencer_smythe.sql`): message (cascade), storage key (unique), thumbnail key, name, size, type.
+- Composer: paperclip, paste and drop; files upload at once (progress chip, ✕ to remove); Enter sends text and finished files; a message may be files only. Rules in `src/server/chat/validate.ts` (`parseAttachments`: at most 5, keys inside the project, sizes, no key twice).
+- `sendChat` also refuses a key that Docs and Files already uses (deleting the message would delete that file). `deleteChat` and `deleteTool` remove the stored files; `abortUpload` never removes a chat file's key.
+- Room: pictures show inline (small copy, click for full size in a new tab); other files are chips that download (`downloadChatFile`, signed link). The home Chat card shows "Sent a file" for a files-only message.
+- shortcut: files picked but never sent stay in storage unseen (no sweep job).
+- Tests: `tests/unit/chat-files.test.ts`; `tests/integration/chat-files.test.ts` (needs the migration; run only with the owner's OK). Not covered: deleting a whole Chat tool removing its files (same code path as Docs and Files keys).
+- Steps since last review: 2 of 3 (boosts, chat files).
+- Checked: integration tests pass (chat-files 3, chat 3). In Chrome: attached a picture and a text file, sent with text, the picture loaded inline, the file chip showed, then deleted the message (message and files gone). The Chat rocket moved beside the bubble (next to the trash icon) so it no longer covers a file chip. Attachments of one message keep their picked order (each gets its own timestamp). Not checked: paste and drop, a file over 50 MB, phone width, the download click itself.
+
+## Queue item 4 (first part): Docs editor features — divider, code, strike, text colour
+
+- Owner's decisions (2026-12-04): build 1 to 3 now (divider, code, text colour); table is its own later step; no body images or attach (earlier decision). The same editor and sanitizer serve Docs, Message board and Card notes, so all three get the new buttons.
+- Toolbar now: bold, italic, strikethrough, heading, bulleted and numbered list, quote, code, code block, divider, text colour, link. New package `@tiptap/extension-text-style` (Color).
+- Colour: 7 palette colours (dark enough for the cream paper) in `src/lib/text-colours.ts` plus "No colour". The sanitizer (`cleanBody`) keeps only a `span` with exactly one of those colours; every other style, class or handler is removed. Tests added in `tests/unit/message-validate.test.ts` (divider, code, block, colour kept, 6 kinds of bad style stripped, mixed style keeps only the colour).
+- `.rich` styles for code, code block and divider in `globals.css`. `plainText` treats `pre` as a block so words don't merge.
+- Checked in Chrome on the doc editor (nothing saved): inline code chip, red text, divider, code block with Vietnamese. Not checked: saving and reopening a doc with these (the sanitizer tests cover it), the Message board and Card editors, phone width of the longer toolbar.
+- Later: table (needs `@tiptap/extension-table`, sideways scroll on phones).
+- Steps since last review: 3 of 3 (boosts, chat files, editor features). Review 21 is due before the next step.
+
+## Review 21 fixes (2026-12-04, branch `claude/work`)
+
+Review 21 covered boosts, files in Chat and the editor features (`/code-review` medium plus my own checks; knip clean). Fixed:
+
+1. **Colours lost when a coloured post was edited and saved again** (the browser hands a loaded colour back as `rgb(…)`, which the sanitizer dropped). The sanitizer now turns `rgb()` back into the palette hex before filtering; test added (round trip, outside-palette rgb still removed).
+2. **Storage keys shared between records** (a Docs and Files upload could reuse a chat file's key, a chat file could reuse another chat file's thumbnail key, `abortUpload` could delete someone else's thumbnail): one shared check `keysInUse` (`src/server/files/key-use.ts`: files, versions, chat files, both key columns) now used by `saveFile`, `replaceFile`, `sendChat` and `abortUpload` (each key checked on its own). Integration test extended.
+3. The 5-file limit in the Chat composer counted from a stale render; it now counts from a ref, so two quick pastes cannot pass it.
+4. The home Chat card no longer signs picture links it never shows (`listChat(…, withLinks)`).
+
+Skipped, with reasons:
+
+- Size and type of a chat file are taken from the browser, and the object is not checked to exist: a member can only hurt their own message (a broken chip); fix with a storage lookup if it ever matters.
+- Removing a file while it uploads can leave the finished object unreferenced: same class as the known "never-sent files" shortcut; a sweep job covers both.
+- Boosts of a deleted thing stay unread in `reactions`: decided earlier (harmless; the project's delete removes them).
+- `deleteObjects` hides storage errors and does not log the keys: existing behaviour for all deletes; add logging with the sweep job.
+- After loading a coloured text the colour button may not show as pressed (rgb vs hex): cosmetic.
+
+Steps since last review: 0 of 3.

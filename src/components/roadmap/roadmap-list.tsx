@@ -18,13 +18,14 @@ import { Popover } from "@/components/popover";
 import { useRoadmap } from "@/components/roadmap/roadmap-context";
 import { StatusBadge } from "@/components/roadmap/status-badge";
 import { StatusIcon } from "@/components/roadmap/status-icon";
+import { MenuDots } from "@/components/tool-menu";
 import {
   MENU_ITEM,
   MENU_PANEL,
   MENU_ROW,
   MENU_TRIGGER,
-  MenuDots,
-} from "@/components/tool-menu";
+} from "@/components/menu-styles";
+
 import {
   datesText,
   keyResultShare,

@@ -15,6 +15,7 @@ import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { inActiveTool } from "@/server/tool-lookup";
 import { logActivity } from "@/server/activity";
+import { keysInUse } from "./key-use";
 
 // Called after the browser finished uploading to storage: records the file and its Activity row together.
 export async function saveFile(
@@ -41,6 +42,12 @@ export async function saveFile(
     upload.size > MAX_FILE_SIZE
   )
     throw new Error("That file is empty or over 50 MB.");
+  if (
+    await keysInUse(
+      upload.thumbKey ? [upload.key, upload.thumbKey] : [upload.key],
+    )
+  )
+    throw new Error("Not found"); // a key that already belongs to another file or chat file
   if (folderId) {
     const folder = isUuid(folderId)
       ? await db.query.folders.findFirst({
@@ -107,6 +114,12 @@ export async function replaceFile(
     upload.size > MAX_FILE_SIZE
   )
     throw new Error("That file is empty or over 50 MB.");
+  if (
+    await keysInUse(
+      upload.thumbKey ? [upload.key, upload.thumbKey] : [upload.key],
+    )
+  )
+    throw new Error("Not found"); // a key that already belongs to another file or chat file
   const mimeType = upload.type.slice(0, 100) || "application/octet-stream";
 
   await db.transaction(async (tx) => {

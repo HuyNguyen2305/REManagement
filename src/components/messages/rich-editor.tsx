@@ -1,17 +1,24 @@
 "use client";
 
 import { EditorContent, useEditor } from "@tiptap/react";
+import { Color, TextStyle } from "@tiptap/extension-text-style";
 import StarterKit from "@tiptap/starter-kit";
 import {
   Bold,
+  Code,
+  Code2,
   Heading2,
   Italic,
   Link as LinkIcon,
   List,
   ListOrdered,
+  Minus,
+  Palette,
   Quote,
+  Strikethrough,
 } from "lucide-react";
 import { useState } from "react";
+import { TEXT_COLOURS } from "@/lib/text-colours";
 import { cn } from "@/lib/utils";
 
 // "example.com" would become a path inside this app, so add https:// unless a scheme is there.
@@ -30,6 +37,7 @@ export function RichEditor({
 }) {
   const [linking, setLinking] = useState(false);
   const [address, setAddress] = useState("");
+  const [colouring, setColouring] = useState(false);
   const editor = useEditor({
     immediatelyRender: false, // server render has no editor; avoids a hydration mismatch
     extensions: [
@@ -37,10 +45,9 @@ export function RichEditor({
         heading: { levels: [2, 3] },
         link: { openOnClick: false },
         underline: false,
-        code: false,
-        codeBlock: false,
-        horizontalRule: false,
       }),
+      TextStyle,
+      Color,
     ],
     content: initial,
     editorProps: {
@@ -87,6 +94,12 @@ export function RichEditor({
       () => editor.chain().focus().toggleItalic().run(),
     ],
     [
+      "Strikethrough",
+      Strikethrough,
+      "strike",
+      () => editor.chain().focus().toggleStrike().run(),
+    ],
+    [
       "Heading",
       Heading2,
       "heading",
@@ -109,6 +122,28 @@ export function RichEditor({
       Quote,
       "blockquote",
       () => editor.chain().focus().toggleBlockquote().run(),
+    ],
+    ["Code", Code, "code", () => editor.chain().focus().toggleCode().run()],
+    [
+      "Code block",
+      Code2,
+      "codeBlock",
+      () => editor.chain().focus().toggleCodeBlock().run(),
+    ],
+    [
+      "Divider",
+      Minus,
+      "horizontalRule",
+      () => editor.chain().focus().setHorizontalRule().run(),
+    ],
+    [
+      "Text colour",
+      Palette,
+      "textStyle",
+      () => {
+        setColouring((open) => !open);
+        return true;
+      },
     ],
     [
       "Link",
@@ -147,6 +182,48 @@ export function RichEditor({
           </button>
         ))}
       </div>
+      {colouring && (
+        <div
+          role="group"
+          aria-label="Text colour"
+          className="flex flex-wrap items-center gap-1 border-b p-1.5"
+        >
+          {TEXT_COLOURS.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              title={c.name}
+              aria-label={c.name}
+              aria-pressed={editor.isActive("textStyle", { color: c.value })}
+              onClick={() => {
+                editor.chain().focus().setColor(c.value).run();
+                setColouring(false);
+              }}
+              className="flex size-11 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:size-8"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "size-5 rounded-full",
+                  editor.isActive("textStyle", { color: c.value }) &&
+                    "ring-2 ring-foreground ring-offset-2 ring-offset-card",
+                )}
+                style={{ backgroundColor: c.value }}
+              />
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              editor.chain().focus().unsetColor().run();
+              setColouring(false);
+            }}
+            className="h-11 rounded-md px-2.5 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-8"
+          >
+            No colour
+          </button>
+        </div>
+      )}
       {linking && (
         <div className="flex flex-wrap items-center gap-2 border-b p-2">
           <input
