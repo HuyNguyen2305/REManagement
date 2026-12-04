@@ -34,6 +34,8 @@ const PROJECT_OF: Record<ReactionType, (id: string) => ReturnType<typeof sql>> =
       sql`select project_id from checkin_answers where id = ${id}`,
     checkin_answer_reply: (id) =>
       sql`select a.project_id from checkin_answer_replies r join checkin_answers a on a.id = r.answer_id where r.id = ${id}`,
+    objective_comment: (id) =>
+      sql`select o.project_id from objective_comments c join objectives o on o.id = c.objective_id where c.id = ${id}`,
   };
 
 export async function projectOf(type: ReactionType, id: string) {

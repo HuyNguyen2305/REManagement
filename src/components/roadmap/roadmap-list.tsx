@@ -6,6 +6,7 @@ import {
   Check,
   ChevronDown,
   Link2,
+  MessageSquare,
   Pencil,
   Plus,
 } from "lucide-react";
@@ -214,7 +215,24 @@ export function RoadmapList({
                 </button>
                 <div className="min-w-0 max-lg:flex-1 max-lg:basis-48">
                   <h2 className="text-[0.95rem] leading-snug font-semibold break-words">
-                    {o.title}
+                    <Link
+                      href={`${here}/o/${o.id}`}
+                      className="rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {o.title}
+                    </Link>
+                    {o.comments > 0 && (
+                      <span
+                        className="ml-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground"
+                        title={`${o.comments} ${o.comments === 1 ? "comment" : "comments"}`}
+                      >
+                        <MessageSquare aria-hidden className="size-3" />
+                        {o.comments}
+                        <span className="sr-only">
+                          {o.comments === 1 ? " comment" : " comments"}
+                        </span>
+                      </span>
+                    )}
                   </h2>
                   {o.description && (
                     <p className="mt-0.5 line-clamp-1 text-xs break-words text-muted-foreground">

@@ -1,17 +1,19 @@
 import "server-only";
-import { asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   cardColumns,
   cards,
   events,
   keyResults,
+  objectiveComments,
   objectives,
   roadmapLinks,
   todoLists,
   todos,
   users,
 } from "@/db/schema";
+import { isUuid } from "@/lib/uuid";
 import { todayDay } from "@/lib/format";
 import { isEventDone, type LinkKind } from "@/lib/roadmap";
 
@@ -42,6 +44,7 @@ export type ObjectiveRow = {
   ownerName: string | null;
   startOn: string | null;
   endOn: string | null;
+  comments: number;
   keyResults: KeyResultRow[];
 };
 
@@ -60,6 +63,7 @@ export async function listObjectives(
       ownerName: users.name,
       startOn: objectives.startOn,
       endOn: objectives.endOn,
+      comments: sql<number>`(select count(*) from objective_comments c where c.objective_id = ${objectives.id})::int`,
     })
     .from(objectives)
     .leftJoin(users, eq(users.id, objectives.ownerId))
@@ -188,4 +192,56 @@ async function listLinks(projectId: string, keyResultIds: string[]) {
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
   for (const l of all) add(l.keyResultId, l.row);
   return out;
+}
+
+// One objective with its key results and its comments (oldest first). Null when missing or in another project.
+export async function getObjective(
+  projectId: string,
+  toolId: string,
+  objectiveId: string,
+) {
+  if (!isUuid(objectiveId)) return null;
+  const [o] = await db
+    .select({
+      id: objectives.id,
+      title: objectives.title,
+      description: objectives.description,
+      status: objectives.status,
+      ownerName: users.name,
+      startOn: objectives.startOn,
+      endOn: objectives.endOn,
+    })
+    .from(objectives)
+    .leftJoin(users, eq(users.id, objectives.ownerId))
+    .where(
+      and(
+        eq(objectives.id, objectiveId),
+        eq(objectives.projectId, projectId),
+        eq(objectives.toolId, toolId),
+      ),
+    );
+  if (!o) return null;
+  const [keyResultRows, comments] = await Promise.all([
+    db
+      .select({
+        id: keyResults.id,
+        title: keyResults.title,
+        status: keyResults.status,
+      })
+      .from(keyResults)
+      .where(eq(keyResults.objectiveId, o.id))
+      .orderBy(asc(keyResults.position), asc(keyResults.createdAt)),
+    db
+      .select({
+        id: objectiveComments.id,
+        body: objectiveComments.body,
+        createdAt: objectiveComments.createdAt,
+        authorName: users.name,
+      })
+      .from(objectiveComments)
+      .innerJoin(users, eq(users.id, objectiveComments.authorId))
+      .where(eq(objectiveComments.objectiveId, o.id))
+      .orderBy(asc(objectiveComments.createdAt)),
+  ]);
+  return { ...o, keyResults: keyResultRows, comments };
 }

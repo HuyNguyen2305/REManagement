@@ -440,3 +440,56 @@ d(
     expect(await r.removeLink(projectId, rest.id)).toHaveProperty("error");
   },
 );
+
+d(
+  "objective comments: any member comments (logged), blank and other project refused, counted, gone with the objective",
+  async () => {
+    as(ids.an);
+    const [{ id: toolId }] = await db // its own tool: an earlier test leaves the shared one switched off
+      .insert(s.projectTools)
+      .values({ projectId, kind: "roadmap", name: "Comments" })
+      .returning({ id: s.projectTools.id });
+    const [o] = await db
+      .insert(s.objectives)
+      .values({ projectId, toolId, title: "Bình luận", createdById: ids.an })
+      .returning({ id: s.objectives.id });
+    const say = (body: string) => form({ body });
+    as(ids.binh);
+    expect(await r.addObjectiveComment(projectId, o.id, {}, say("Ổn"))).toEqual(
+      { posted: 1 },
+    );
+    expect(
+      await r.addObjectiveComment(projectId, o.id, {}, say("  ")),
+    ).toHaveProperty("error");
+    expect(
+      await r.addObjectiveComment(otherProjectId, o.id, {}, say("x")),
+    ).toHaveProperty("error");
+    expect(
+      (await acts()).filter(
+        (a) => a.subjectId === o.id && a.verb === "commented",
+      ),
+    ).toHaveLength(1);
+
+    const page = await q.getObjective(projectId, toolId, o.id);
+    expect(page?.comments.map((c) => [c.authorName, c.body])).toEqual([
+      ["Bình", "Ổn"],
+    ]);
+    expect(await q.getObjective(otherProjectId, otherToolId, o.id)).toBeNull();
+    expect(await q.getObjective(projectId, otherToolId, o.id)).toBeNull();
+    const list = await q.listObjectives(projectId, toolId);
+    expect(list.find((x) => x.id === o.id)?.comments).toBe(1);
+
+    as(ids.stranger);
+    await expect(
+      r.addObjectiveComment(projectId, o.id, {}, say("x")),
+    ).rejects.toThrow("NOT_FOUND");
+
+    await db.delete(s.objectives).where(eq(s.objectives.id, o.id));
+    expect(
+      await db
+        .select()
+        .from(s.objectiveComments)
+        .where(eq(s.objectiveComments.objectiveId, o.id)),
+    ).toHaveLength(0);
+  },
+);

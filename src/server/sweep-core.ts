@@ -26,6 +26,7 @@ const BOOST_TABLE: Record<ReactionType, string> = {
   event_comment: "event_comments",
   checkin_answer: "checkin_answers",
   checkin_answer_reply: "checkin_answer_replies",
+  objective_comment: "objective_comments",
 };
 const BOOKMARK_TABLE: Record<BookmarkKind, string> = {
   tool: "project_tools",

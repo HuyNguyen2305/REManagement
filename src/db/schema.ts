@@ -812,6 +812,25 @@ export const objectives = pgTable(
   (t) => [index().on(t.toolId, t.position)],
 ).enableRLS();
 
+// A comment on an objective, from any member of the project.
+export const objectiveComments = pgTable(
+  "objective_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    objectiveId: uuid("objective_id")
+      .notNull()
+      .references(() => objectives.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.objectiveId, t.createdAt)],
+).enableRLS();
+
 // A measurable part of an objective. effort is S, M or L (or null). Step 3 links these to to-dos, cards and events.
 export const keyResults = pgTable(
   "key_results",

@@ -7,17 +7,20 @@ import {
   cards,
   events,
   keyResults,
+  objectiveComments,
   objectives,
   roadmapLinks,
   todoLists,
   todos,
 } from "@/db/schema";
+import { parseComment } from "@/lib/comment";
 import { placeAt } from "@/lib/cards";
 import { foldAccents } from "@/lib/fold-accents";
 import { isLinkKind, isStatus, LINK_LABEL, shift } from "@/lib/roadmap";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
+import type { CommentState } from "@/server/files/comments";
 import { allMembers } from "@/server/members";
 import { inActiveTool } from "@/server/tool-lookup";
 import { parseKeyResult, parseObjective } from "./validate";
@@ -580,4 +583,45 @@ export async function removeLink(
   if (!rows.length) return { error: LINK_GONE };
   refresh(projectId);
   return { ok: true };
+}
+
+// Any member (or Admin) can comment on an objective.
+export async function addObjectiveComment(
+  projectId: string,
+  objectiveId: string,
+  prev: CommentState,
+  formData: FormData,
+): Promise<CommentState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(objectiveId)) return { error: GONE };
+  const parsed = parseComment(formData.get("body"));
+  if ("error" in parsed) return parsed;
+  const ok = await db.transaction(async (tx) => {
+    const [o] = await tx
+      .select({ title: objectives.title })
+      .from(objectives)
+      .where(
+        and(
+          eq(objectives.id, objectiveId),
+          eq(objectives.projectId, projectId),
+          inActiveTool(objectives.toolId),
+        ),
+      );
+    if (!o) return false;
+    await tx
+      .insert(objectiveComments)
+      .values({ objectiveId, authorId: user.id, body: parsed.body });
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "commented",
+      subjectType: "objective",
+      subjectId: objectiveId,
+      summary: `commented on the objective ${o.title}`,
+    });
+    return true;
+  });
+  if (!ok) return { error: GONE };
+  refresh(projectId);
+  return { posted: (prev.posted ?? 0) + 1 };
 }
