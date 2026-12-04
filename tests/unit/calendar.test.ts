@@ -5,6 +5,7 @@ import {
   coversDay,
   eventWhen,
   eventIcs,
+  eventPath,
   formatClock,
   occurrences,
   weekBars,
@@ -270,4 +271,12 @@ test("eventIcs carries the repeat", () => {
   expect(
     eventIcs({ ...base, repeat: "weekdays", repeatUntil: "2027-01-01" }),
   ).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=20270101\r\n");
+});
+
+test("eventPath carries the run's day only for a repeat", () => {
+  const e = { id: "a", startOn: "2026-12-18" };
+  expect(eventPath("/b", { ...e, repeat: null })).toBe("/b/a");
+  expect(eventPath("/b", { ...e, repeat: "weekly" })).toBe(
+    "/b/a?on=2026-12-18",
+  );
 });

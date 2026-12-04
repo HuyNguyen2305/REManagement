@@ -177,6 +177,19 @@ d(
       "posted a message: Hẹn giờ",
     );
 
+    // The author's own comment on it waits for the post's time too.
+    ids.as = ids.author;
+    expect(
+      await actions.addMessageComment(projectId, id, {}, form("", "tôi")),
+    ).toMatchObject({ posted: 1 });
+    const seen = async () =>
+      (
+        await listActivity({ id: ids.admin, role: "admin" } as never, {
+          projectId,
+        })
+      ).map((a) => a.summary);
+    expect(await seen()).not.toContain("commented on Hẹn giờ");
+
     // Posting now (an empty time) makes it visible to everyone.
     ids.as = ids.author;
     expect(
@@ -188,7 +201,33 @@ d(
       ),
     ).toMatchObject({ ok: true });
     expect(await q.getMessage(projectId, id, ids.other)).not.toBeNull();
+    expect(await seen()).toEqual(
+      expect.arrayContaining([
+        "posted a message: Hẹn giờ",
+        "commented on Hẹn giờ",
+      ]),
+    ); // the author's comment came out with the post
     await actions.deleteMessage(projectId, id);
+  },
+);
+
+d(
+  "deleting a scheduled post leaves nothing in the feed: no waiting rows, no 'deleted' line",
+  async () => {
+    ids.as = ids.author;
+    const f = form("Sẽ xoá", "<p>x</p>");
+    f.set(
+      "postAt",
+      new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 16),
+    );
+    const id = (await actions.createMessage(projectId, toolId, {}, f)).id!;
+    await actions.addMessageComment(projectId, id, {}, form("", "bình luận"));
+    expect(await actions.deleteMessage(projectId, id)).toEqual({ ok: true });
+    const rows = await db
+      .select({ summary: s.activity.summary })
+      .from(s.activity)
+      .where(eq(s.activity.subjectId, id));
+    expect(rows).toEqual([]);
   },
 );
 

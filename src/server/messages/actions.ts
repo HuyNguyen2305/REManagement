@@ -119,7 +119,7 @@ export async function updateMessage(
       .set({
         ...text,
         categoryId: category.categoryId,
-        updatedAt: new Date(),
+        updatedAt: when ?? new Date(), // a post that is still scheduled is not "edited"
         ...(when && { createdAt: when }),
       })
       .where(
@@ -137,7 +137,7 @@ export async function updateMessage(
           and(
             eq(activity.subjectId, messageId),
             eq(activity.subjectType, "message"),
-            eq(activity.verb, "added"),
+            sql`${activity.createdAt} > now()`, // every row still waiting moves with the post
           ),
         );
     return updated;
@@ -159,7 +159,11 @@ export async function addMessageComment(
   if ("error" in parsed) return parsed;
   const ok = await db.transaction(async (tx) => {
     const [post] = await tx
-      .select({ title: messages.title })
+      .select({
+        title: messages.title,
+        createdAt: messages.createdAt,
+        scheduled: sql<boolean>`${messages.createdAt} > now()`,
+      })
       .from(messages)
       .where(
         and(
@@ -183,6 +187,7 @@ export async function addMessageComment(
       subjectType: "message",
       subjectId: messageId,
       summary: `commented on ${post.title}`,
+      ...(post.scheduled && { createdAt: post.createdAt }), // the feed shows it when the post itself comes out
     });
     return true;
   });
@@ -221,7 +226,11 @@ export async function deleteMessage(
   if (!isUuid(messageId)) return { error: GONE };
   const result = await db.transaction(async (tx) => {
     const [post] = await tx
-      .select({ title: messages.title, authorId: messages.authorId })
+      .select({
+        title: messages.title,
+        authorId: messages.authorId,
+        scheduled: sql<boolean>`${messages.createdAt} > now()`,
+      })
       .from(messages)
       .where(
         and(
@@ -234,6 +243,18 @@ export async function deleteMessage(
     if (user.role !== "admin" && post.authorId !== user.id)
       return "You can only delete your own messages.";
     await tx.delete(messages).where(eq(messages.id, messageId));
+    if (post.scheduled) {
+      // It never came out: take its waiting Activity rows with it and say nothing about it.
+      await tx
+        .delete(activity)
+        .where(
+          and(
+            eq(activity.subjectType, "message"),
+            eq(activity.subjectId, messageId),
+          ),
+        );
+      return null;
+    }
     await logActivity(tx, {
       projectId,
       actorId: user.id,

@@ -19,7 +19,7 @@ import {
   projects,
   users,
 } from "@/db/schema";
-import { addDays, occurrences } from "@/lib/calendar";
+import { addDays, occurrences, type Repeat } from "@/lib/calendar";
 import { isUuid } from "@/lib/uuid";
 import { memberOf } from "@/server/projects/queries";
 
@@ -75,7 +75,7 @@ function expand<
     startOn: string;
     endOn: string;
     startTime: string | null;
-    repeat: Parameters<typeof occurrences>[0]["repeat"];
+    repeat: Repeat | null;
     repeatUntil: string | null;
   },
 >(rows: T[], from: string, to: string, first = false) {

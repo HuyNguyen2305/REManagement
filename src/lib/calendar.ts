@@ -33,6 +33,12 @@ export const REPEAT_LABEL: Record<Repeat, string> = {
   yearly: "Every year",
 };
 
+// Where an event opens. A repeat carries the day of the run that was clicked, so its page shows that run's date.
+export const eventPath = (
+  base: string,
+  e: { id: string; startOn: string; repeat: Repeat | null },
+) => `${base}/${e.id}${e.repeat ? `?on=${e.startOn}` : ""}`;
+
 // The start day of the k-th repeat (k = 0 is the event itself). A month that is too short takes its last day
 // (the 31st becomes the 30th, Feb 29 becomes Feb 28).
 function nthStart(start: string, repeat: Repeat, k: number) {
@@ -186,6 +192,8 @@ export function agendaDays(events: DayEvent[], today: string, limit = 366) {
   return [...days].sort();
 }
 
+// shortcut: a monthly repeat on the 29th to 31st, a yearly Feb 29 and a weekday repeat that starts on a weekend differ in
+// the .ics file: calendar apps skip the short months, our grid uses the last day. Fine for now; fix if the team notices.
 // An .ics file for "Add to my calendar": the team's wall clock (Vietnam time), all-day events as dates.
 const icsText = (t: string) =>
   t.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, "\\n");

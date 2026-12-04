@@ -1,6 +1,13 @@
 import { CircleDot } from "lucide-react";
 import Link from "next/link";
-import { dayOfMonth, eventWhen, monthName, weekdayName } from "@/lib/calendar";
+import {
+  dayOfMonth,
+  eventPath,
+  eventWhen,
+  monthName,
+  type Repeat,
+  weekdayName,
+} from "@/lib/calendar";
 import { cn } from "@/lib/utils";
 
 // Basecamp's little calendar page: month, big day number, weekday, and "TODAY" under it.
@@ -32,6 +39,7 @@ type Row = {
   endOn: string;
   startTime: string | null;
   endTime: string | null;
+  repeat: Repeat | null;
   circled: boolean;
   participants: { id: string; name: string }[];
 };
@@ -48,7 +56,7 @@ export function EventLine({
 }) {
   return (
     <Link
-      href={`${base}/${e.id}`}
+      href={eventPath(base, e)}
       className={cn(
         "block min-w-0 rounded-lg px-2 py-1.5 outline-none hover:bg-foreground/5 focus-visible:ring-3 focus-visible:ring-ring/50",
         className,

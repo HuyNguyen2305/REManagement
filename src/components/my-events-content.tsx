@@ -1,7 +1,7 @@
 import { CircleDot } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
-import { longDate, eventWhen } from "@/lib/calendar";
+import { eventPath, longDate, eventWhen } from "@/lib/calendar";
 import type { listMyEvents } from "@/server/events/queries";
 
 // Upcoming events across my projects, by the day they start (an event already running shows under today).
@@ -33,7 +33,10 @@ export function MyEventsContent({
                 {list.map((e) => (
                   <li key={e.key} className="border-b">
                     <Link
-                      href={`/projects/${e.projectId}/schedule/${e.toolId}/${e.id}`}
+                      href={eventPath(
+                        `/projects/${e.projectId}/schedule/${e.toolId}`,
+                        e,
+                      )}
                       className="flex flex-wrap items-baseline gap-x-3 px-2 py-3 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       <span className="font-medium break-words">

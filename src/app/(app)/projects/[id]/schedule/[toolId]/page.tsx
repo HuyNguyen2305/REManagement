@@ -12,6 +12,7 @@ import {
   agendaDays,
   coversDay,
   dayOfMonth,
+  eventPath,
   formatClock,
   monthName,
   monthTitle,
@@ -208,7 +209,7 @@ export default async function SchedulePage({
                                   }
                                 >
                                   <Link
-                                    href={`${base}/${e.id}`}
+                                    href={eventPath(base, e)}
                                     title={e.title}
                                     className={cn(
                                       "flex flex-col rounded bg-primary/10 px-1.5 py-1 text-xs outline-none hover:bg-primary/20 focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:size-2.5 max-sm:rounded-full max-sm:bg-primary max-sm:p-0 max-sm:[&>*]:hidden",
@@ -246,7 +247,7 @@ export default async function SchedulePage({
                         {bars.map((b) => (
                           <Link
                             key={b.event.key}
-                            href={`${base}/${b.event.id}`}
+                            href={eventPath(base, b.event)}
                             title={b.event.title}
                             style={{
                               gridColumn: `${b.col} / span ${b.span}`,
