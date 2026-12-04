@@ -4,14 +4,14 @@ import { and, eq, sql, TransactionRollbackError } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { chatAttachments, chatMessages } from "@/db/schema";
+import { chatAttachments, chatMessages, users } from "@/db/schema";
 import { deleteObjects, signDownload } from "@/lib/storage";
 import { keysInUse } from "@/server/files/key-use";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
 import { inActiveTool } from "@/server/tool-lookup";
-import { parseAttachments, parseChatMessage } from "./validate";
+import { parseAttachments, parseChatMessage, quoteText } from "./validate";
 
 export type ChatState = { error?: string; ok?: boolean };
 
@@ -38,6 +38,21 @@ export async function sendChat(
   );
   if (await keysInUse(keys))
     return { error: "One of those files is not valid." };
+  // A reply quotes a copy of the line it answers, only if that line is in this room (anything else sends as a plain message).
+  const replyTo = String(formData.get("replyTo") ?? "");
+  const [quoted] = isUuid(replyTo)
+    ? await db
+        .select({ name: users.name, body: chatMessages.body })
+        .from(chatMessages)
+        .innerJoin(users, eq(users.id, chatMessages.authorId))
+        .where(
+          and(
+            eq(chatMessages.id, replyTo),
+            eq(chatMessages.toolId, toolId),
+            eq(chatMessages.projectId, projectId),
+          ),
+        )
+    : [];
   const ok = await db
     .transaction(async (tx) => {
       const [row] = await tx
@@ -47,6 +62,10 @@ export async function sendChat(
           toolId,
           authorId: gate.user.id,
           body: parsed.body,
+          ...(quoted && {
+            replyName: quoted.name,
+            replyText: quoteText(quoted.body),
+          }),
         })
         .returning({ id: chatMessages.id });
       if (sent.files.length > 0) {

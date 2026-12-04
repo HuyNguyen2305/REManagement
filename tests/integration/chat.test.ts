@@ -159,6 +159,43 @@ d(
   },
 );
 
+d(
+  "a reply quotes a copy of the line it answers; a line outside the room is ignored",
+  async () => {
+    as(ids.an);
+    await chat.sendChat(projectId, toolId, {}, body("gốc " + "x".repeat(300)));
+    const orig = (await q.listChat(toolId, 50)).lines.find((l) =>
+      l.body.startsWith("gốc"),
+    )!;
+    const reply = (text: string, replyTo: string) => {
+      const f = body(text);
+      f.set("replyTo", replyTo);
+      return chat.sendChat(projectId, toolId, {}, f);
+    };
+    as(ids.binh);
+    await reply("trả lời", orig.id);
+    await reply("không có gì để trích", crypto.randomUUID());
+    as(ids.an);
+    const lines = (await q.listChat(toolId, 50)).lines;
+    const r = lines.find((l) => l.body === "trả lời")!;
+    expect(r.replyName).toBe(orig.authorName);
+    expect(r.replyText).toHaveLength(200);
+    expect(
+      lines.find((l) => l.body === "không có gì để trích")?.replyName,
+    ).toBeNull();
+    // The quote is a copy: it outlives the line it quoted.
+    await db.delete(s.chatMessages).where(eq(s.chatMessages.id, orig.id));
+    const after = (await q.listChat(toolId, 50)).lines.find(
+      (l) => l.id === r.id,
+    )!;
+    expect(after.replyText).toHaveLength(200);
+    for (const l of lines.filter(
+      (x) => x.body === "trả lời" || x.body === "không có gì để trích",
+    ))
+      await db.delete(s.chatMessages).where(eq(s.chatMessages.id, l.id)); // the other tests count the room's messages
+  },
+);
+
 d("a room that is not this project's, or a stranger, cannot send", async () => {
   as(ids.an);
   expect(

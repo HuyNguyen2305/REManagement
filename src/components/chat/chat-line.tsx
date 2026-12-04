@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Reply, Trash2 } from "lucide-react";
 import { useActionState, useRef, useState } from "react";
 import { MENU_ITEM, MENU_PANEL } from "@/components/menu-styles";
 import { PendingButton } from "@/components/pending-button";
@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 import { deleteChat, editChat, type ChatState } from "@/server/chat/actions";
 import { QUICK_EMOJIS } from "@/lib/reactions";
 import { toggleReaction } from "@/server/reactions/actions";
-import { CHAT_MAX } from "@/server/chat/validate";
+import { REPLY_EVENT, type ReplyTarget } from "@/lib/chat";
+import { CHAT_MAX, quoteText } from "@/server/chat/validate";
 
 // One chat line like Basecamp's: the bubble, and a "..." beside it on hover (always on touch) with one menu: Edit (only
 // your own line) and Delete (your own, or any as an Admin). Edit happens in place: the bubble widens, the text becomes a
@@ -23,6 +24,8 @@ export function ChatLine({
   body,
   edited,
   hasFiles,
+  authorName,
+  reply,
   canEdit,
   canDelete,
   mine,
@@ -36,6 +39,8 @@ export function ChatLine({
   body: string;
   edited: boolean;
   hasFiles: boolean;
+  authorName: string;
+  reply: { name: string; text: string } | null; // the line this one answers
   canEdit: boolean;
   canDelete: boolean;
   mine: boolean;
@@ -67,6 +72,12 @@ export function ChatLine({
         )}
       >
         {header}
+        {reply && (
+          <blockquote className="mt-1 mb-1.5 border-l-2 border-foreground/30 pl-2 text-xs leading-snug">
+            <p className="font-semibold">{reply.name}</p>
+            <p className="line-clamp-2 text-muted-foreground">{reply.text}</p>
+          </blockquote>
+        )}
         {editing ? (
           <form ref={form} action={action} className="mt-1 flex flex-col gap-2">
             <Textarea
@@ -178,6 +189,21 @@ export function ChatLine({
                     </button>
                   ))}
                 </div>
+                <button
+                  type="button"
+                  data-close
+                  onClick={() =>
+                    window.dispatchEvent(
+                      new CustomEvent<ReplyTarget>(REPLY_EVENT, {
+                        detail: { id, name: authorName, text: quoteText(body) },
+                      }),
+                    )
+                  }
+                  className={MENU_ITEM}
+                >
+                  <Reply aria-hidden className="absolute left-3 size-4" />
+                  Reply
+                </button>
                 {(canEdit || canDelete) && <hr className="mx-1 mb-1" />}
                 {canEdit && (
                   <button

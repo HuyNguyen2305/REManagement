@@ -81,6 +81,12 @@ function GroupRow({
               body={l.body}
               edited={!!l.editedAt}
               hasFiles={l.attachments.length > 0}
+              authorName={l.authorName}
+              reply={
+                l.replyName && l.replyText
+                  ? { name: l.replyName, text: l.replyText }
+                  : null
+              }
               canEdit={l.authorId === viewer.id}
               canDelete={viewer.role === "admin" || l.authorId === viewer.id}
               mine={mine}

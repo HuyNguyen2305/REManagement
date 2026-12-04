@@ -295,6 +295,13 @@
       "when": 1796376200850,
       "tag": "0041_slippery_ser_duncan",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796377776756,
+      "tag": "0042_many_moonstone",
+      "breakpoints": true
     }
   ]
 }

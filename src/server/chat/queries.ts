@@ -24,6 +24,8 @@ export async function listChat(
       body: chatMessages.body,
       createdAt: chatMessages.createdAt,
       editedAt: chatMessages.editedAt,
+      replyName: chatMessages.replyName,
+      replyText: chatMessages.replyText,
     })
     .from(chatMessages)
     .innerJoin(users, eq(users.id, chatMessages.authorId))

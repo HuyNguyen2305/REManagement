@@ -642,6 +642,8 @@ export const chatMessages = pgTable(
       .references(() => users.id),
     body: text("body").notNull(),
     editedAt: timestamp("edited_at", { withTimezone: true }), // null = never edited; only the author edits
+    replyName: text("reply_name"), // a reply quotes a copy of the line it answers (like Basecamp), so the quote outlives it
+    replyText: text("reply_text"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
