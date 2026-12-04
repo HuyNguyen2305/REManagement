@@ -6,7 +6,7 @@ import { CommentForm } from "@/components/comment-form";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { scheduleText } from "@/lib/checkins";
-import { formatDay, formatTime } from "@/lib/format";
+import { formatDay, formatShortDate, formatTime } from "@/lib/format";
 import { requireTool } from "@/server/access";
 import { answerQuestion } from "@/server/checkins/actions";
 import { getQuestion } from "@/server/checkins/queries";
@@ -97,6 +97,11 @@ export default async function QuestionPage({
                           body={a.body}
                           edited={a.edited}
                           mine={a.userId === user.id}
+                          myId={user.id}
+                          replies={a.replies.map((r) => ({
+                            ...r,
+                            when: formatShortDate(r.createdAt),
+                          }))}
                         />
                       </div>
                     </li>

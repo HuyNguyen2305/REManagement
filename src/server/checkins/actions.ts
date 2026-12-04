@@ -1,10 +1,11 @@
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import {
   checkinAnswerHides,
+  checkinAnswerReplies,
   checkinAnswers,
   checkinAskees,
   checkinQuestions,
@@ -24,6 +25,7 @@ export type CheckinState = { error?: string; ok?: boolean };
 
 const GONE = "That question no longer exists.";
 const GONE_ANSWER = "That answer no longer exists.";
+const GONE_REPLY = "That reply no longer exists.";
 const WHO = "Pick people who are on this project.";
 const refresh = (projectId: string) =>
   revalidatePath(`/projects/${projectId}`, "layout");
@@ -317,6 +319,87 @@ export async function removeAnswer(
     return null;
   });
   if (error) return { error };
+  refresh(projectId);
+  return { ok: true };
+}
+
+// Any member can reply under an answer (not only the people asked).
+export async function replyToAnswer(
+  projectId: string,
+  answerId: string,
+  prev: CommentState,
+  formData: FormData,
+): Promise<CommentState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(answerId)) return { error: GONE_ANSWER };
+  const parsed = parseComment(formData.get("body"));
+  if ("error" in parsed) return parsed;
+  const error = await db.transaction(async (tx) => {
+    const [a] = await tx
+      .select({
+        questionId: checkinAnswers.questionId,
+        text: checkinQuestions.text,
+      })
+      .from(checkinAnswers)
+      .innerJoin(
+        checkinQuestions,
+        eq(checkinQuestions.id, checkinAnswers.questionId),
+      )
+      .where(
+        and(
+          eq(checkinAnswers.id, answerId),
+          eq(checkinAnswers.projectId, projectId),
+          inActiveTool(checkinAnswers.toolId),
+        ),
+      );
+    if (!a) return GONE_ANSWER;
+    await tx
+      .insert(checkinAnswerReplies)
+      .values({ answerId, authorId: user.id, body: parsed.body });
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "replied",
+      subjectType: "checkin_question",
+      subjectId: a.questionId,
+      summary: `replied to an answer to the check-in question ${a.text}`,
+    });
+    return null;
+  });
+  if (error) return { error };
+  refresh(projectId);
+  return { posted: (prev.posted ?? 0) + 1 };
+}
+
+// Only the author deletes a reply (an Admin cannot); for good.
+export async function deleteReply(
+  projectId: string,
+  replyId: string,
+): Promise<CheckinState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(replyId)) return { error: GONE_REPLY };
+  const rows = await db
+    .delete(checkinAnswerReplies)
+    .where(
+      and(
+        eq(checkinAnswerReplies.id, replyId),
+        eq(checkinAnswerReplies.authorId, user.id),
+        inArray(
+          checkinAnswerReplies.answerId,
+          db
+            .select({ id: checkinAnswers.id })
+            .from(checkinAnswers)
+            .where(
+              and(
+                eq(checkinAnswers.projectId, projectId),
+                inActiveTool(checkinAnswers.toolId),
+              ),
+            ),
+        ),
+      ),
+    )
+    .returning({ id: checkinAnswerReplies.id });
+  if (!rows.length) return { error: GONE_REPLY };
   refresh(projectId);
   return { ok: true };
 }

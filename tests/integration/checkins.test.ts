@@ -479,3 +479,78 @@ d(
     await db.delete(s.projectTools).where(eq(s.projectTools.id, tool.id));
   },
 );
+
+d(
+  "replies: any member replies (logged), blank refused, only the author deletes, they go with the answer",
+  async () => {
+    as(ids.an);
+    const [tool] = await db
+      .insert(s.projectTools)
+      .values({ projectId, kind: "checkins", name: "Check-ins replies" })
+      .returning({ id: s.projectTools.id });
+    const [row] = await db
+      .insert(s.checkinQuestions)
+      .values({
+        projectId,
+        toolId: tool.id,
+        text: "Trả lời",
+        frequency: "daily",
+        weekdays: [0, 1, 2, 3, 4, 5, 6],
+        atTime: "00:00",
+        startOn: "2020-01-01",
+        createdById: ids.an,
+        createdAt: new Date(Date.now() - 5 * 86_400_000),
+      })
+      .returning({ id: s.checkinQuestions.id });
+    await db
+      .insert(s.checkinAskees)
+      .values([{ questionId: row.id, userId: ids.an }]);
+    await c.answerQuestion(projectId, row.id, {}, form({ body: "Xong" }));
+    const [ans] = await db
+      .select()
+      .from(s.checkinAnswers)
+      .where(eq(s.checkinAnswers.questionId, row.id));
+    const say = (body: string) => form({ body });
+
+    as(ids.binh); // not asked, still a member
+    expect(await c.replyToAnswer(projectId, ans.id, {}, say("Tốt"))).toEqual({
+      posted: 1,
+    });
+    expect(
+      await c.replyToAnswer(projectId, ans.id, {}, say("  ")),
+    ).toHaveProperty("error");
+    expect(await c.replyToAnswer(otherProjectId, ans.id, {}, say("x"))).toEqual(
+      { error: "That answer no longer exists." },
+    );
+    expect((await acts()).filter((a) => a.verb === "replied")).toHaveLength(1);
+    const page = await q.getQuestion(projectId, row.id, ids.an);
+    const reply = page!.days[0].answers[0].replies;
+    expect(reply.map((r) => [r.name, r.body])).toEqual([["Bình", "Tốt"]]);
+
+    // only the author deletes: the answer's author and an Admin are refused
+    as(ids.an, "admin");
+    expect(await c.deleteReply(projectId, reply[0].id)).toEqual({
+      error: "That reply no longer exists.",
+    });
+    as(ids.binh);
+    expect(await c.deleteReply(otherProjectId, reply[0].id)).toEqual({
+      error: "That reply no longer exists.",
+    });
+    expect(await c.deleteReply(projectId, reply[0].id)).toEqual({ ok: true });
+
+    // deleting the answer takes its replies along
+    await c.replyToAnswer(projectId, ans.id, {}, say("Lại"));
+    as(ids.stranger);
+    await expect(
+      c.replyToAnswer(projectId, ans.id, {}, say("x")),
+    ).rejects.toThrow("NOT_FOUND");
+    await db.delete(s.checkinAnswers).where(eq(s.checkinAnswers.id, ans.id));
+    expect(
+      await db
+        .select()
+        .from(s.checkinAnswerReplies)
+        .where(eq(s.checkinAnswerReplies.answerId, ans.id)),
+    ).toHaveLength(0);
+    await db.delete(s.projectTools).where(eq(s.projectTools.id, tool.id));
+  },
+);

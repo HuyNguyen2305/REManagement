@@ -954,6 +954,25 @@ export const checkinAnswers = pgTable(
   ],
 ).enableRLS();
 
+// A short reply under an answer, from any member of the project.
+export const checkinAnswerReplies = pgTable(
+  "checkin_answer_replies",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    answerId: uuid("answer_id")
+      .notNull()
+      .references(() => checkinAnswers.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.answerId, t.createdAt)],
+).enableRLS();
+
 // An answer one person hid from their own view. For good: there is no way back. Others still see it.
 export const checkinAnswerHides = pgTable(
   "checkin_answer_hides",
