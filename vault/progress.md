@@ -1006,3 +1006,28 @@ Steps since last review: 0 of 3.
 - Checked in Chrome: menu, popup, Esc closes. Not checked: saving from inside the popup (same forms as checked before), phone height with the keyboard open.
 - Steps since last review: 3 of 3 (this rework revises steps 1 to 3). Review 22 is due next, on this final shape, before the sheet work.
 - Next (planned, owner-approved direction): sheet component (fixed, page-sized, rises from the bottom, the page beneath fades), via Next intercepting routes so the same address also works as a full page; then My Tasks as the first sheet, then My Events and My Activity, then My Drafts (avatar menu).
+
+## Review 22 (2026-12-04, branch `claude/work`)
+
+Covered Change password, My Profile, the settings popup and the avatar menu: `/code-review` medium with a business-logic check, plus a dead-code and dead-file audit (knip in normal and production mode, dependency usage, assets, database tables and columns, `/settings` leftovers, CI steps). Business logic matches the owner's decisions: any signed-in person edits only their own profile and password (id from the session), no Activity row for profile changes, no Location or Status, colour slider in the avatar menu, dark mode is Later.
+
+Fixed:
+
+1. After one successful password change, the next failed attempt wiped every field (the form was keyed on `state.ok`). It now remounts only after a success (a counter).
+2. Only a real `invalid_credentials` says "That isn't your current password"; a rate limit or an outage says "Could not check your password. Try again." (test added).
+3. After a password change the person's other sessions are signed out (`signOut({ scope: "others" })`, test added).
+4. "Saved." and "Your password is changed." hide as soon as the person edits again (checked in Chrome for the profile).
+5. A name or job title of only invisible characters (zero-width spaces) now counts as empty; they are stripped (test added).
+6. The password-length message explains bytes ("an accented letter counts as 2 or 3").
+7. Opening the settings popup twice quickly no longer throws (`showModal` on an open dialog).
+
+Skipped, with reasons:
+
+- "Magic-link people have no password": not true here; sign-in is email and password since 2026-12-01 (`vault/memory.md`). `CLAUDE.md` still says "magic links" in its stack line: the owner should update that line.
+- The profile form shows the typed text, not the trimmed saved text, until reopened; harmless.
+- `updateProfile` is not guarded against a row deactivated mid-save: harmless.
+- No rate limit of our own on the current-password check (Supabase limits sign-in attempts; already noted).
+
+Dead code and files: knip is clean (no unused files, exports, dependencies; no config file). All 19 dependencies and 14 dev dependencies are used (`@tiptap/pm` is Tiptap's required peer). Production-mode knip lists 8 exports and 2 types used only by their own file or by tests (`withoutAdd`, `foldLine`, `isAskingDay`, `insertAt`, `INVITE_DAYS`, `REACTION_TYPES`, `isZoom`, `fitWithin`; types `Person`, `AnswerRow`): pure helpers kept exported so tests can call them, so left as they are. `users.avatar_url` is unused on purpose (photo upload is Later). No `/settings` leftovers; every table is used; both public logos are used; CI runs lint, format, typecheck, tests, build and e2e.
+
+Steps since last review: 0 of 3.

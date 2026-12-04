@@ -1,11 +1,13 @@
 export const PROFILE_NAME_MAX = 100; // the same limit as when an Admin adds the person
 export const JOB_TITLE_MAX = 80;
 
-// One line: Vietnamese letters stay in one form (NFC), any run of spaces or line breaks becomes one space, the ends are trimmed.
+// One line: Vietnamese letters stay in one form (NFC), any run of spaces or line breaks becomes one space, invisible
+// characters (zero-width spaces and the like) go, the ends are trimmed. A name of only invisible characters is empty.
 const oneLine = (v: FormDataEntryValue | null) =>
   String(v ?? "")
     .normalize("NFC")
     .replace(/\s+/g, " ")
+    .replace(/[\p{Cc}\p{Cf}]/gu, "")
     .trim();
 
 // Pure rules for My Profile, so they can be tested without a database. An empty job title clears it (null).

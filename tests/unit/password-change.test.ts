@@ -4,6 +4,7 @@ import { parsePasswordChange } from "@/lib/password-change";
 const mocks = vi.hoisted(() => ({
   signIn: vi.fn(),
   update: vi.fn(),
+  signOut: vi.fn(),
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/auth", () => ({
@@ -14,6 +15,7 @@ vi.mock("@/lib/supabase/server", () => ({
     auth: {
       signInWithPassword: mocks.signIn,
       updateUser: mocks.update,
+      signOut: mocks.signOut,
     },
   }),
 }));
@@ -30,6 +32,7 @@ const form = (current: string, next: string, again = next) => {
 beforeEach(() => {
   mocks.signIn.mockReset().mockResolvedValue({ error: null });
   mocks.update.mockReset().mockResolvedValue({ error: null });
+  mocks.signOut.mockReset().mockResolvedValue({ error: null });
 });
 
 test("the rules: current needed, 8 to 72 bytes, both new ones equal, not the same as the old", () => {
@@ -52,7 +55,9 @@ test("the rules: current needed, 8 to 72 bytes, both new ones equal, not the sam
 });
 
 test("a wrong current password changes nothing", async () => {
-  mocks.signIn.mockResolvedValue({ error: { message: "bad" } });
+  mocks.signIn.mockResolvedValue({
+    error: { message: "bad", code: "invalid_credentials" },
+  });
   expect(await changePassword({}, form("wrong", "new-pass-22"))).toEqual({
     error: "That isn't your current password.",
   });
@@ -83,4 +88,19 @@ test("a failed update is reported", async () => {
   expect(await changePassword({}, form("old-pass-1", "new-pass-22"))).toEqual({
     error: "The password could not be changed. Try again.",
   });
+});
+
+test("another kind of sign-in failure (a limit, an outage) is not called a wrong password", async () => {
+  mocks.signIn.mockResolvedValue({
+    error: { message: "slow down", code: "over_request_rate_limit" },
+  });
+  expect(await changePassword({}, form("old-pass-1", "new-pass-22"))).toEqual({
+    error: "Could not check your password. Try again.",
+  });
+  expect(mocks.update).not.toHaveBeenCalled();
+});
+
+test("after a change, other sessions are signed out", async () => {
+  await changePassword({}, form("old-pass-1", "new-pass-22"));
+  expect(mocks.signOut).toHaveBeenCalledWith({ scope: "others" });
 });

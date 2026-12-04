@@ -1,4 +1,4 @@
-import { parsePassword, PASSWORD_HINT } from "@/lib/invite";
+import { parsePassword } from "@/lib/invite";
 
 // Pure rules for "Change password", so they can be tested without Supabase.
 export function parsePasswordChange(
@@ -11,7 +11,7 @@ export function parsePasswordChange(
   const fresh = parsePassword(next);
   if (!fresh)
     return {
-      error: `${PASSWORD_HINT.replace(/\.$/, "")}, and at most 72 bytes.`,
+      error: "Use 8 to 72 bytes (an accented letter counts as 2 or 3).",
     };
   if (String(again ?? "") !== fresh)
     return { error: "The two new passwords don't match." };

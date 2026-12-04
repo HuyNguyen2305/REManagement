@@ -41,6 +41,7 @@ export function AccountMenu({
           type="button"
           data-close
           onClick={() => {
+            if (dialog.current?.open) return; // showModal on an open dialog throws
             setRound((n) => n + 1);
             dialog.current?.showModal();
           }}
