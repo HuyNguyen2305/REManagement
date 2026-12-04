@@ -1,3 +1,5 @@
+import { BookmarkToggle } from "@/components/bookmark-toggle";
+import { isBookmarked } from "@/server/bookmarks/queries";
 import { ExternalLink, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -26,6 +28,7 @@ export default async function DriveLinkPage({
   const link = await getDriveLink(project.id, linkId);
   if (!link || link.toolId !== tool.id) notFound();
 
+  const bookmarked = await isBookmarked(user.id, "link", link.id);
   const kind = driveKind(link.kind);
   const base = `/projects/${project.id}/files/${tool.id}`;
   const back = `${base}${link.folderId ? `/${link.folderId}` : ""}`;
@@ -41,6 +44,12 @@ export default async function DriveLinkPage({
         <PanelBar>
           <BackLink href={back} label={tool.name} />
           <div className="flex items-center gap-1">
+            <BookmarkToggle
+              projectId={project.id}
+              kind="link"
+              itemId={link.id}
+              initial={bookmarked}
+            />
             <Link
               href={`${base}/l/${link.id}/edit`}
               className="inline-flex min-h-11 items-center rounded-md px-3 text-sm text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:min-h-9"

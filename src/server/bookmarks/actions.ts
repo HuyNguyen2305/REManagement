@@ -6,7 +6,9 @@ import {
   bookmarks,
   cards,
   documents,
+  driveLinks,
   events,
+  files,
   messages,
   projectTools,
   todos,
@@ -40,33 +42,58 @@ async function exists(projectId: string, kind: BookmarkKind, itemId: string) {
               isNull(documents.deletedAt),
             ),
           )
-      : kind === "message"
+      : kind === "file"
         ? db
-            .select({ id: messages.id })
-            .from(messages)
+            .select({ id: files.id })
+            .from(files)
             .where(
-              and(eq(messages.id, itemId), eq(messages.projectId, projectId)),
+              and(
+                eq(files.id, itemId),
+                eq(files.projectId, projectId),
+                isNull(files.deletedAt),
+              ),
             )
-        : kind === "event"
+        : kind === "link"
           ? db
-              .select({ id: events.id })
-              .from(events)
+              .select({ id: driveLinks.id })
+              .from(driveLinks)
               .where(
-                and(eq(events.id, itemId), eq(events.projectId, projectId)),
+                and(
+                  eq(driveLinks.id, itemId),
+                  eq(driveLinks.projectId, projectId),
+                  isNull(driveLinks.deletedAt),
+                ),
               )
-          : kind === "todo"
+          : kind === "message"
             ? db
-                .select({ id: todos.id })
-                .from(todos)
+                .select({ id: messages.id })
+                .from(messages)
                 .where(
-                  and(eq(todos.id, itemId), eq(todos.projectId, projectId)),
+                  and(
+                    eq(messages.id, itemId),
+                    eq(messages.projectId, projectId),
+                  ),
                 )
-            : db
-                .select({ id: cards.id })
-                .from(cards)
-                .where(
-                  and(eq(cards.id, itemId), eq(cards.projectId, projectId)),
-                ));
+            : kind === "event"
+              ? db
+                  .select({ id: events.id })
+                  .from(events)
+                  .where(
+                    and(eq(events.id, itemId), eq(events.projectId, projectId)),
+                  )
+              : kind === "todo"
+                ? db
+                    .select({ id: todos.id })
+                    .from(todos)
+                    .where(
+                      and(eq(todos.id, itemId), eq(todos.projectId, projectId)),
+                    )
+                : db
+                    .select({ id: cards.id })
+                    .from(cards)
+                    .where(
+                      and(eq(cards.id, itemId), eq(cards.projectId, projectId)),
+                    ));
   return !!row;
 }
 

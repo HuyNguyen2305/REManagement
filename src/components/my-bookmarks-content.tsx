@@ -4,7 +4,9 @@ import {
   Bookmark,
   CalendarDays,
   Columns3,
+  File,
   FileText,
+  Link2,
   LayoutGrid,
   ListTodo,
   MessageSquare,
@@ -23,6 +25,8 @@ type Item = Awaited<ReturnType<typeof listMyBookmarks>>[number];
 const ICON: Record<BookmarkKind, LucideIcon> = {
   tool: LayoutGrid,
   doc: FileText,
+  file: File,
+  link: Link2,
   message: MessageSquare,
   event: CalendarDays,
   todo: ListTodo,

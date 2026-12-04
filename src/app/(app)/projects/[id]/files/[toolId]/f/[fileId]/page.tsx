@@ -1,3 +1,5 @@
+import { BookmarkToggle } from "@/components/bookmark-toggle";
+import { isBookmarked } from "@/server/bookmarks/queries";
 import { Download } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { BackLink } from "@/components/back-link";
@@ -29,6 +31,7 @@ export default async function FilePage({
   const file = await getFile(project.id, fileId);
   if (!file || file.toolId !== tool.id) notFound();
 
+  const bookmarked = await isBookmarked(user.id, "file", file.id);
   const kind = previewKind(file.mimeType);
   const previewUrl = kind ? await signPreview(file.storageKey) : null;
 
@@ -44,6 +47,12 @@ export default async function FilePage({
       <Workspace>
         <PanelBar>
           <BackLink href={back} label={tool.name} />
+          <BookmarkToggle
+            projectId={project.id}
+            kind="file"
+            itemId={file.id}
+            initial={bookmarked}
+          />
         </PanelBar>
 
         <div className="mt-8 flex items-start gap-2">

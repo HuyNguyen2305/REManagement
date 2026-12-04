@@ -1085,3 +1085,7 @@ Fixes, all done:
 Not checked: the Bookmark button on to-dos, messages, docs and cards in the browser (only the Calendar), phone width of the six-button strip, the My Drafts delete buttons with a real draft.
 
 Counter: 0 of 3. Next step: not yet chosen.
+
+## Step 2a: bookmark files and Google links (2026-12-04)
+- Kinds `file` and `link` (Google link) added to bookmarks; Bookmark button on the file page and the Google link page; My Bookmarks lists them (trashed ones hidden, row kept). No migration (`kind` is text). External links on the project home have no page, so they are not bookmarkable.
+- Tests: unit (href, kinds) and integration (save, href, trashed hidden). Review counter: 1 of 3.
