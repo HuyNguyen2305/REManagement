@@ -2,6 +2,7 @@
 
 import { getCurrentUser } from "@/lib/auth";
 import { todayDay } from "@/lib/format";
+import { listMyBookmarks } from "@/server/bookmarks/queries";
 import { listMyDrafts } from "@/server/files/queries";
 import { listMyEvents } from "@/server/events/queries";
 import { listActivity } from "@/server/projects/queries";
@@ -18,6 +19,11 @@ export async function loadMyEvents() {
   const user = await getCurrentUser();
   const today = todayDay();
   return { rows: await listMyEvents(user, today), today };
+}
+
+export async function loadMyBookmarks() {
+  const user = await getCurrentUser();
+  return { items: await listMyBookmarks(user) };
 }
 
 export async function loadMyDrafts() {

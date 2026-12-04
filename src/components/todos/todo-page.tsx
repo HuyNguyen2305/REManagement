@@ -18,6 +18,7 @@ export function TodoPage({
   projectId,
   toolId,
   toolLabel,
+  bookmark,
   members,
   todo,
   children,
@@ -25,6 +26,7 @@ export function TodoPage({
   projectId: string;
   toolId: string;
   toolLabel: string;
+  bookmark: React.ReactNode; // the Bookmark button, drawn by the page (it knows if this to-do is saved)
   members: Person[];
   children?: ReactNode; // the comments, rendered on the server
   todo: {
@@ -74,13 +76,16 @@ export function TodoPage({
               </Button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={() => setEditing(true)}
-              className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              Edit
-            </button>
+            <div className="flex shrink-0 items-center gap-1">
+              {bookmark}
+              <button
+                type="button"
+                onClick={() => setEditing(true)}
+                className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-2 text-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                Edit
+              </button>
+            </div>
           )}
         </PanelBar>
 

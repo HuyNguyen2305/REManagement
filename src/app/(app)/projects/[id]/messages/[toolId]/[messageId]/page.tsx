@@ -1,3 +1,5 @@
+import { BookmarkToggle } from "@/components/bookmark-toggle";
+import { isBookmarked } from "@/server/bookmarks/queries";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
@@ -24,6 +26,7 @@ export default async function MessagePage({
   const { user, project, tool } = await requireTool(id, toolId, "messages");
   const post = await getMessage(project.id, messageId);
   if (!post || post.toolId !== tool.id) notFound();
+  const bookmarked = await isBookmarked(user.id, "message", post.id);
 
   const base = `/projects/${project.id}/messages/${tool.id}`;
   const here = `${base}/${post.id}`;
@@ -37,13 +40,21 @@ export default async function MessagePage({
         <PanelBar>
           <BackLink href={base} label={tool.name} />
           {!editing && (
-            <MessageMenu
-              projectId={project.id}
-              toolId={tool.id}
-              messageId={post.id}
-              pinned={!!post.pinnedAt}
-              canEdit={canEdit}
-            />
+            <div className="flex items-center gap-1">
+              <BookmarkToggle
+                projectId={project.id}
+                kind="message"
+                itemId={post.id}
+                initial={bookmarked}
+              />
+              <MessageMenu
+                projectId={project.id}
+                toolId={tool.id}
+                messageId={post.id}
+                pinned={!!post.pinnedAt}
+                canEdit={canEdit}
+              />
+            </div>
           )}
         </PanelBar>
         {editing ? (

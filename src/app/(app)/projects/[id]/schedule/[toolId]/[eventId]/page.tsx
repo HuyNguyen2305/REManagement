@@ -1,3 +1,5 @@
+import { BookmarkToggle } from "@/components/bookmark-toggle";
+import { isBookmarked } from "@/server/bookmarks/queries";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
@@ -27,6 +29,7 @@ export default async function EventPage({
     listMembers(project.id),
   ]);
   if (!event || event.toolId !== tool.id) notFound();
+  const bookmarked = await isBookmarked(user.id, "event", event.id);
 
   return (
     <PageFrame>
@@ -37,6 +40,12 @@ export default async function EventPage({
             label={`${project.name} · ${tool.name}`}
           />
           <div className="flex items-center">
+            <BookmarkToggle
+              projectId={project.id}
+              kind="event"
+              itemId={event.id}
+              initial={bookmarked}
+            />
             <EventDialog
               projectId={project.id}
               toolId={tool.id}
