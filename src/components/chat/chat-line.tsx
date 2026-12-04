@@ -3,10 +3,9 @@
 import { Pencil, Reply, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useState, useTransition } from "react";
-import { MENU_ITEM, MENU_PANEL } from "@/components/menu-styles";
+import { ConfirmMenu } from "@/components/confirm-menu";
+import { MENU_ITEM } from "@/components/menu-styles";
 import { PendingButton } from "@/components/pending-button";
-import { Popover } from "@/components/popover";
-import { MenuDots } from "@/components/tool-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
@@ -53,7 +52,6 @@ export function ChatLineView({
   const router = useRouter();
   const [boosting, boost] = useTransition();
   const [editing, setEditing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   // Leave the box once the save went through (the new text arrives with the next refresh of the room).
   const [state, action] = useActionState<ChatState, FormData>(
@@ -133,112 +131,82 @@ export function ChatLineView({
       </div>
       {!editing && (
         <span className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
-          <Popover
+          <ConfirmMenu
             label="Message options"
-            onOpenChange={(open) => !open && setConfirming(false)}
-            trigger={<MenuDots />}
-            triggerClassName="size-6 min-h-0 min-w-0 justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground group-open/pop:bg-muted max-sm:size-11"
             panelClassName={cn(
-              MENU_PANEL,
-              "mt-1 w-72",
+              "w-72",
               mine ? "right-0 origin-top-right" : "left-0 origin-top-left",
             )}
-          >
-            {confirming ? (
-              <form
-                action={async () => {
-                  await deleteChat(projectId, id);
-                }}
-                className="flex flex-col gap-2 p-1.5"
-              >
-                <p className="text-sm">Delete this message for good?</p>
-                <PendingButton
-                  className={`${buttonVariants({ variant: "destructive" })} max-sm:h-11`}
-                >
-                  Yes, delete
-                </PendingButton>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  data-close
-                  onClick={() => setConfirming(false)}
-                  className="max-sm:h-11"
-                >
-                  Never mind
-                </Button>
-              </form>
-            ) : (
-              <>
-                <div className="flex items-center justify-between gap-0.5 px-1 pb-1">
-                  {QUICK_EMOJIS.map((e) => (
-                    <button
-                      key={e}
-                      type="button"
-                      data-close
-                      aria-label={
-                        myBoosts.includes(e)
-                          ? `Take back ${e}`
-                          : `Boost with ${e}`
-                      }
-                      aria-pressed={myBoosts.includes(e)}
-                      disabled={boosting}
-                      onClick={() =>
-                        boost(async () => {
-                          try {
-                            await toggleReaction(projectId, "chat", id, e);
-                          } catch {} // a failed boost just does not show; the refresh below shows what is true
-                          router.refresh();
-                        })
-                      }
-                      className={cn(
-                        "flex size-8 items-center justify-center rounded-md text-lg outline-none hover:bg-muted focus-visible:bg-muted max-sm:size-10",
-                        myBoosts.includes(e) && "bg-muted",
-                      )}
-                    >
-                      {e}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  data-close
-                  onClick={() =>
-                    window.dispatchEvent(
-                      new CustomEvent<ReplyTarget>(REPLY_EVENT, {
-                        detail: { id, name: authorName, text: quoteText(body) },
-                      }),
-                    )
+            danger={
+              canDelete
+                ? {
+                    icon: (
+                      <Trash2 aria-hidden className="absolute left-3 size-4" />
+                    ),
+                    text: "Delete",
+                    question: "Delete this message for good?",
+                    yes: "Yes, delete",
+                    onConfirm: () => deleteChat(projectId, id),
                   }
-                  className={MENU_ITEM}
+                : undefined
+            }
+          >
+            <div className="flex items-center justify-between gap-0.5 px-1 pb-1">
+              {QUICK_EMOJIS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  data-close
+                  aria-label={
+                    myBoosts.includes(e) ? `Take back ${e}` : `Boost with ${e}`
+                  }
+                  aria-pressed={myBoosts.includes(e)}
+                  disabled={boosting}
+                  onClick={() =>
+                    boost(async () => {
+                      try {
+                        await toggleReaction(projectId, "chat", id, e);
+                      } catch {} // a failed boost just does not show; the refresh below shows what is true
+                      router.refresh();
+                    })
+                  }
+                  className={cn(
+                    "flex size-8 items-center justify-center rounded-md text-lg outline-none hover:bg-muted focus-visible:bg-muted max-sm:size-10",
+                    myBoosts.includes(e) && "bg-muted",
+                  )}
                 >
-                  <Reply aria-hidden className="absolute left-3 size-4" />
-                  Reply
+                  {e}
                 </button>
-                {(canEdit || canDelete) && <hr className="mx-1 mb-1" />}
-                {canEdit && (
-                  <button
-                    type="button"
-                    data-close
-                    onClick={() => setEditing(true)}
-                    className={MENU_ITEM}
-                  >
-                    <Pencil aria-hidden className="absolute left-3 size-4" />
-                    Edit
-                  </button>
-                )}
-                {canDelete && (
-                  <button
-                    type="button"
-                    onClick={() => setConfirming(true)}
-                    className={`${MENU_ITEM} text-destructive`}
-                  >
-                    <Trash2 aria-hidden className="absolute left-3 size-4" />
-                    Delete
-                  </button>
-                )}
-              </>
+              ))}
+            </div>
+            <button
+              type="button"
+              data-close
+              onClick={() =>
+                window.dispatchEvent(
+                  new CustomEvent<ReplyTarget>(REPLY_EVENT, {
+                    detail: { id, name: authorName, text: quoteText(body) },
+                  }),
+                )
+              }
+              className={MENU_ITEM}
+            >
+              <Reply aria-hidden className="absolute left-3 size-4" />
+              Reply
+            </button>
+            {(canEdit || canDelete) && <hr className="mx-1 mb-1" />}
+            {canEdit && (
+              <button
+                type="button"
+                data-close
+                onClick={() => setEditing(true)}
+                className={MENU_ITEM}
+              >
+                <Pencil aria-hidden className="absolute left-3 size-4" />
+                Edit
+              </button>
             )}
-          </Popover>
+          </ConfirmMenu>
         </span>
       )}
     </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   useActionState,
@@ -38,6 +39,7 @@ export function ItemDialog({
   action,
   members,
   initial,
+  commentsHref,
   open,
   onClose,
 }: {
@@ -46,6 +48,7 @@ export function ItemDialog({
   action: (prev: RoadmapState, formData: FormData) => Promise<RoadmapState>;
   members: { id: string; name: string }[];
   initial?: ItemValues;
+  commentsHref?: string; // an objective being edited: its page, where the comments are
   open: boolean;
   onClose: () => void;
 }) {
@@ -212,6 +215,14 @@ export function ItemDialog({
           >
             Never mind
           </Button>
+          {commentsHref && (
+            <Link
+              href={commentsHref}
+              className="inline-flex items-center px-2 text-sm underline max-sm:min-h-11"
+            >
+              Open page and comments
+            </Link>
+          )}
         </div>
       </form>
     </dialog>

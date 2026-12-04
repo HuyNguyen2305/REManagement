@@ -2,10 +2,9 @@
 
 import { EyeOff, Pencil, Trash2 } from "lucide-react";
 import { useActionState, useState } from "react";
-import { MENU_ITEM, MENU_PANEL } from "@/components/menu-styles";
+import { ConfirmMenu } from "@/components/confirm-menu";
+import { MENU_ITEM } from "@/components/menu-styles";
 import { PendingButton } from "@/components/pending-button";
-import { Popover } from "@/components/popover";
-import { MenuDots } from "@/components/tool-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { COMMENT_MAX } from "@/lib/comment";
@@ -57,7 +56,6 @@ export function AnswerItem({
     {},
   );
   const [editing, setEditing] = useState(false);
-  const [confirming, setConfirming] = useState(false);
   const [state, action] = useActionState<CommentState, FormData>(
     async (prev, formData) => {
       const result = await editAnswer(projectId, id, prev, formData);
@@ -112,68 +110,39 @@ export function AnswerItem({
             </span>
           )}
         </p>
-        <Popover
+        <ConfirmMenu
           label="Answer options"
-          onOpenChange={(open) => !open && setConfirming(false)}
-          trigger={<MenuDots />}
-          triggerClassName="size-6 min-h-0 min-w-0 shrink-0 justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground group-open/pop:bg-muted max-sm:size-11"
-          panelClassName={`${MENU_PANEL} right-0 mt-1 w-64 origin-top-right`}
+          panelClassName="right-0 origin-top-right"
+          danger={{
+            icon: mine ? (
+              <Trash2 aria-hidden className="absolute left-3 size-4" />
+            ) : (
+              <EyeOff aria-hidden className="absolute left-3 size-4" />
+            ),
+            text: mine ? "Delete" : "Hide from me",
+            question: mine
+              ? `Delete this answer for everyone, for good?${
+                  replies.length
+                    ? ` This also deletes ${replies.length === 1 ? "its reply" : `its ${replies.length} replies`}.`
+                    : ""
+                }`
+              : "Hide this answer from your view, for good?",
+            yes: mine ? "Yes, delete" : "Yes, hide",
+            onConfirm: () => removeAnswer(projectId, id),
+          }}
         >
-          {confirming ? (
-            <form
-              action={async () => {
-                await removeAnswer(projectId, id);
-              }}
-              className="flex flex-col gap-2 p-1.5"
+          {mine && (
+            <button
+              type="button"
+              data-close
+              onClick={() => setEditing(true)}
+              className={MENU_ITEM}
             >
-              <p className="text-sm">
-                {mine
-                  ? "Delete this answer for everyone, for good?"
-                  : "Hide this answer from your view, for good?"}
-              </p>
-              <PendingButton
-                className={`${buttonVariants({ variant: "destructive" })} max-sm:h-11`}
-              >
-                {mine ? "Yes, delete" : "Yes, hide"}
-              </PendingButton>
-              <Button
-                type="button"
-                variant="secondary"
-                data-close
-                onClick={() => setConfirming(false)}
-                className="max-sm:h-11"
-              >
-                Never mind
-              </Button>
-            </form>
-          ) : (
-            <>
-              {mine && (
-                <button
-                  type="button"
-                  data-close
-                  onClick={() => setEditing(true)}
-                  className={MENU_ITEM}
-                >
-                  <Pencil aria-hidden className="absolute left-3 size-4" />
-                  Edit
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setConfirming(true)}
-                className={`${MENU_ITEM} text-destructive`}
-              >
-                {mine ? (
-                  <Trash2 aria-hidden className="absolute left-3 size-4" />
-                ) : (
-                  <EyeOff aria-hidden className="absolute left-3 size-4" />
-                )}
-                {mine ? "Delete" : "Hide from me"}
-              </button>
-            </>
+              <Pencil aria-hidden className="absolute left-3 size-4" />
+              Edit
+            </button>
           )}
-        </Popover>
+        </ConfirmMenu>
       </div>
       <Reactions
         projectId={projectId}

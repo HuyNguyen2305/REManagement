@@ -165,12 +165,22 @@ export async function getQuestion(
       .limit(500),
   ]);
   const hidden = new Set(
-    (
-      await db
-        .select({ id: checkinAnswerHides.answerId })
-        .from(checkinAnswerHides)
-        .where(eq(checkinAnswerHides.userId, viewerId))
-    ).map((h) => h.id),
+    answers.length
+      ? (
+          await db
+            .select({ id: checkinAnswerHides.answerId })
+            .from(checkinAnswerHides)
+            .where(
+              and(
+                eq(checkinAnswerHides.userId, viewerId),
+                inArray(
+                  checkinAnswerHides.answerId,
+                  answers.map((a) => a.id),
+                ),
+              ),
+            )
+        ).map((h) => h.id)
+      : [],
   );
   const replies = answers.length
     ? await db

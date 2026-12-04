@@ -152,6 +152,11 @@ export function RoadmapProvider({
         action={action}
         members={members}
         initial={values}
+        commentsHref={
+          dialog?.type === "edit-objective"
+            ? `/projects/${projectId}/roadmap/${toolId}/o/${dialog.objective.id}`
+            : undefined
+        }
         open={dialog !== null}
         onClose={() => setDialog(null)}
       />
