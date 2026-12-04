@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   cardColumns,
@@ -8,6 +8,7 @@ import {
   keyResults,
   objectiveComments,
   objectives,
+  projectTools,
   roadmapLinks,
   todoLists,
   todos,
@@ -244,4 +245,43 @@ export async function getObjective(
       .orderBy(asc(objectiveComments.createdAt)),
   ]);
   return { ...o, keyResults: keyResultRows, comments };
+}
+
+// The key results a to-do, card or event is linked to, with where each one opens (its objective's page). Roadmaps that were
+// switched off are skipped. Call only after requireMember.
+export async function listRoadmapOf(
+  projectId: string,
+  kind: LinkKind,
+  itemId: string,
+) {
+  const column = {
+    todo: roadmapLinks.todoId,
+    card: roadmapLinks.cardId,
+    event: roadmapLinks.eventId,
+  }[kind];
+  const rows = await db
+    .select({
+      objectiveId: objectives.id,
+      objective: objectives.title,
+      keyResult: keyResults.title,
+      toolId: roadmapLinks.toolId,
+    })
+    .from(roadmapLinks)
+    .innerJoin(keyResults, eq(keyResults.id, roadmapLinks.keyResultId))
+    .innerJoin(objectives, eq(objectives.id, keyResults.objectiveId))
+    .innerJoin(projectTools, eq(projectTools.id, roadmapLinks.toolId))
+    .where(
+      and(
+        eq(roadmapLinks.projectId, projectId),
+        eq(column, itemId),
+        isNull(projectTools.removedAt),
+      ),
+    )
+    .orderBy(asc(roadmapLinks.createdAt));
+  return rows.map((r) => ({
+    key: `${r.objectiveId}:${r.keyResult}`,
+    objective: r.objective,
+    keyResult: r.keyResult,
+    href: `/projects/${projectId}/roadmap/${r.toolId}/o/${r.objectiveId}`,
+  }));
 }

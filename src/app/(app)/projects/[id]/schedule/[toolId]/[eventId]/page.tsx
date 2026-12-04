@@ -12,6 +12,7 @@ import { EventDialog } from "@/components/events/event-dialog";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { eventIcs, occurrences, repeatLine, whenLine } from "@/lib/calendar";
+import { RoadmapChips } from "@/components/roadmap/roadmap-chips";
 import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { isRealDay } from "@/server/todos/validate";
@@ -169,6 +170,11 @@ export default async function EventPage({
             )}
           </dl>
           <section aria-label="Comments" className="mt-10 border-t pt-4">
+            <RoadmapChips
+              projectId={project.id}
+              kind="event"
+              itemId={event.id}
+            />
             <Boosts
               projectId={project.id}
               type="event"

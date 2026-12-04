@@ -493,3 +493,81 @@ d(
     ).toHaveLength(0);
   },
 );
+
+d(
+  "roadmap chips: an item shows the key results it is linked to, not those of another item, project or a switched-off roadmap",
+  async () => {
+    as(ids.an);
+    const [rm] = await db
+      .insert(s.projectTools)
+      .values({ projectId, kind: "roadmap", name: "Chips" })
+      .returning({ id: s.projectTools.id });
+    const [todoTool] = await db
+      .insert(s.projectTools)
+      .values({ projectId, kind: "todos", name: "To-dos chips" })
+      .returning({ id: s.projectTools.id });
+    const [list] = await db
+      .insert(s.todoLists)
+      .values({
+        projectId,
+        toolId: todoTool.id,
+        name: "L",
+        createdById: ids.an,
+      })
+      .returning({ id: s.todoLists.id });
+    const [linked, other] = await db
+      .insert(s.todos)
+      .values(
+        ["Có liên kết", "Không"].map((title) => ({
+          listId: list.id,
+          projectId,
+          title,
+          createdById: ids.an,
+        })),
+      )
+      .returning({ id: s.todos.id });
+    const [o] = await db
+      .insert(s.objectives)
+      .values({
+        projectId,
+        toolId: rm.id,
+        title: "Mục tiêu",
+        createdById: ids.an,
+      })
+      .returning({ id: s.objectives.id });
+    const [k] = await db
+      .insert(s.keyResults)
+      .values({
+        projectId,
+        toolId: rm.id,
+        objectiveId: o.id,
+        title: "Kết quả",
+      })
+      .returning({ id: s.keyResults.id });
+    await db.insert(s.roadmapLinks).values({
+      projectId,
+      toolId: rm.id,
+      keyResultId: k.id,
+      todoId: linked.id,
+      createdById: ids.an,
+    });
+    expect(await q.listRoadmapOf(projectId, "todo", linked.id)).toEqual([
+      {
+        key: `${o.id}:Kết quả`,
+        objective: "Mục tiêu",
+        keyResult: "Kết quả",
+        href: `/projects/${projectId}/roadmap/${rm.id}/o/${o.id}`,
+      },
+    ]);
+    expect(await q.listRoadmapOf(projectId, "todo", other.id)).toEqual([]);
+    expect(await q.listRoadmapOf(projectId, "card", linked.id)).toEqual([]);
+    expect(await q.listRoadmapOf(otherProjectId, "todo", linked.id)).toEqual(
+      [],
+    );
+    await db
+      .update(s.projectTools)
+      .set({ removedAt: new Date() })
+      .where(eq(s.projectTools.id, rm.id));
+    expect(await q.listRoadmapOf(projectId, "todo", linked.id)).toEqual([]);
+  },
+);

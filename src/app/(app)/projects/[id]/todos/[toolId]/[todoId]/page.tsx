@@ -5,6 +5,7 @@ import { CommentForm } from "@/components/comment-form";
 import { CommentList } from "@/components/comment-list";
 import { TodoPage } from "@/components/todos/todo-page";
 import { formatDay, formatDue } from "@/lib/format";
+import { RoadmapChips } from "@/components/roadmap/roadmap-chips";
 import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { addTodoComment } from "@/server/todos/actions";
@@ -54,6 +55,7 @@ export default async function TodoRoute({
         assignees: todo.assignees,
       }}
     >
+      <RoadmapChips projectId={project.id} kind="todo" itemId={todo.id} />
       <Boosts
         projectId={project.id}
         type="todo"

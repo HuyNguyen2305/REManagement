@@ -13,6 +13,7 @@ import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { columnColor } from "@/lib/cards";
 import { formatDay, formatDue } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { RoadmapChips } from "@/components/roadmap/roadmap-chips";
 import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { addCardComment } from "@/server/cards/actions";
@@ -177,6 +178,11 @@ export default async function CardPage({
               </div>
             </dl>
             <section aria-label="Comments" className="mt-10 border-t pt-4">
+              <RoadmapChips
+                projectId={project.id}
+                kind="card"
+                itemId={card.id}
+              />
               <Boosts
                 projectId={project.id}
                 type="card"
