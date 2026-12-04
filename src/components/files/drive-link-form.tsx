@@ -6,7 +6,7 @@ import { DriveLinkIcon } from "@/components/files/drive-link-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { DRIVE_KINDS } from "@/lib/links";
+import { DRIVE_KINDS, driveKind } from "@/lib/links";
 import { submitKeeping } from "@/lib/submit-keeping";
 import {
   addDriveLink,
@@ -16,17 +16,20 @@ import {
 import { NAME_MAX, NOTES_MAX, URL_MAX } from "@/server/links/validate";
 
 // Basecamp's "Link a Google Doc" page: a title, the pasted link, what kind of document it is (Doc, Sheet, Slide, Other;
-// it picks the icon) and notes. Adds a link in `folderId` of the Files tool, or edits `link`. Saved or cancelled, it goes to `back`.
+// it picks the icon) and notes. Meet and External links have no kind to pick. Adds a link in `folderId` of the Files tool
+// (starting as `initialKind`), or edits `link`. Saved or cancelled, it goes to `back`.
 export function DriveLinkForm({
   projectId,
   toolId,
   folderId,
+  initialKind,
   link,
   back,
 }: {
   projectId: string;
   toolId: string;
   folderId: string | null;
+  initialKind?: string;
   link?: {
     id: string;
     kind: string;
@@ -37,7 +40,9 @@ export function DriveLinkForm({
   back: string;
 }) {
   const router = useRouter();
-  const [kind, setKind] = useState(link?.kind ?? "doc"); // the icon follows the radio
+  const [kind, setKind] = useState(link?.kind ?? initialKind ?? "doc"); // the icon follows the radio
+  const def = driveKind(kind);
+  const google = def?.group === "google";
   const [, start] = useTransition();
   const [state, action, pending] = useActionState<DriveLinkState, FormData>(
     async (prev, formData) => {
@@ -70,7 +75,9 @@ export function DriveLinkForm({
         />
       </label>
       <label className="flex flex-col gap-1 text-sm font-semibold">
-        Paste the Google Drive link here
+        {google
+          ? "Paste the Google Drive link here"
+          : `Paste the ${def?.name ?? ""} link here`}
         <Input
           name="url"
           type="text"
@@ -79,33 +86,42 @@ export function DriveLinkForm({
           maxLength={URL_MAX}
           autoComplete="off"
           defaultValue={link?.url ?? ""}
-          placeholder="e.g. https://docs.google.com/…"
+          placeholder={
+            def?.group === "meet"
+              ? "e.g. https://meet.google.com/…"
+              : google
+                ? "e.g. https://docs.google.com/…"
+                : "e.g. https://…"
+          }
           className="h-11 font-normal sm:h-9"
         />
       </label>
-      <fieldset className="flex flex-col gap-1">
-        <legend className="text-sm font-semibold">
-          What kind of document is this?
-        </legend>
-        <div className="flex flex-wrap gap-x-5">
-          {DRIVE_KINDS.map((k) => (
-            <label
-              key={k.id}
-              className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9"
-            >
-              <input
-                type="radio"
-                name="kind"
-                value={k.id}
-                checked={kind === k.id}
-                onChange={() => setKind(k.id)}
-                className="size-4"
-              />
-              {k.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      {!google && <input type="hidden" name="kind" value={kind} />}
+      {google && (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="text-sm font-semibold">
+            What kind of document is this?
+          </legend>
+          <div className="flex flex-wrap gap-x-5">
+            {DRIVE_KINDS.filter((k) => k.group === "google").map((k) => (
+              <label
+                key={k.id}
+                className="flex min-h-11 items-center gap-2 text-sm sm:min-h-9"
+              >
+                <input
+                  type="radio"
+                  name="kind"
+                  value={k.id}
+                  checked={kind === k.id}
+                  onChange={() => setKind(k.id)}
+                  className="size-4"
+                />
+                {k.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       <label className="flex flex-col gap-1 text-sm font-semibold">
         Notes
         <Textarea

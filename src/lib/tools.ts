@@ -12,7 +12,7 @@ export const TOOLS = [
   },
   {
     id: "files",
-    name: "Files",
+    name: "Docs and Files",
     description: "Store files, images and PDFs",
   },
   {
@@ -50,7 +50,16 @@ export const isToolKind = (value: unknown): value is ToolKind =>
 export const toolById = (id: string) => TOOLS.find((t) => t.id === id);
 
 // A tool on a project, as the pages need it: where it lives and what people call it.
-export type ProjectTool = { id: string; kind: ToolKind; name: string };
+export type ProjectTool = {
+  id: string;
+  kind: ToolKind;
+  name: string;
+  view?: string; // Docs and Files only: "grid" or "list" (see filesView)
+};
+
+// Anything but "list" is the grid, the default.
+export const filesView = (v: unknown): "grid" | "list" =>
+  v === "list" ? "list" : "grid";
 export const toolHref = (
   projectId: string,
   tool: { id: string; kind: string },

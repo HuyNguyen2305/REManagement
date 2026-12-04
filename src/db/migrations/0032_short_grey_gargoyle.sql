@@ -1,0 +1,1 @@
+ALTER TABLE "project_tools" ADD COLUMN "view" text DEFAULT 'grid' NOT NULL;

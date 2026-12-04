@@ -3,16 +3,26 @@
 import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { driveLinks, files, folders } from "@/db/schema";
+import { documents, driveLinks, files, folders } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
 import { requireMember } from "@/server/access";
 import { logActivity } from "@/server/activity";
 
-type Kind = "file" | "folder" | "link";
+type Kind = "file" | "folder" | "link" | "doc";
 
 // What the Activity feed calls each kind, and how its summary reads.
-const SUBJECT = { file: "file", folder: "folder", link: "drive_link" } as const;
-const PREFIX = { file: "", folder: "the folder ", link: "the link " } as const;
+const SUBJECT = {
+  file: "file",
+  folder: "folder",
+  link: "drive_link",
+  doc: "document",
+} as const;
+const PREFIX = {
+  file: "",
+  folder: "the folder ",
+  link: "the link ",
+  doc: "the doc ",
+} as const;
 
 // The folder and every folder below it, as a CTE the statements below share.
 const tree = (folderId: string) => sql`
@@ -43,6 +53,22 @@ export async function trashItem(projectId: string, kind: Kind, id: string) {
           ),
         )
         .returning({ name: files.name });
+      if (!row) throw new Error("Not found");
+      name = row.name;
+    } else if (kind === "doc") {
+      // Only a posted doc: a draft is private, and "Never mind" discards it.
+      const [row] = await tx
+        .update(documents)
+        .set({ deletedAt: sql`${now}::timestamptz`, deletedById: user.id })
+        .where(
+          and(
+            eq(documents.id, id),
+            eq(documents.projectId, projectId),
+            isNull(documents.deletedAt),
+            isNotNull(documents.postedAt),
+          ),
+        )
+        .returning({ name: documents.title });
       if (!row) throw new Error("Not found");
       name = row.name;
     } else if (kind === "link") {
@@ -81,6 +107,9 @@ export async function trashItem(projectId: string, kind: Kind, id: string) {
       await tx.execute(sql`${tree(id)}
         update drive_links set deleted_at = ${now}::timestamptz, deleted_by_id = ${user.id}
         where folder_id in (select id from tree) and deleted_at is null`);
+      await tx.execute(sql`${tree(id)}
+        update documents set deleted_at = ${now}::timestamptz, deleted_by_id = ${user.id}
+        where folder_id in (select id from tree) and deleted_at is null and posted_at is not null`);
     }
     await logActivity(tx, {
       projectId,
@@ -126,6 +155,32 @@ export async function restoreItem(projectId: string, kind: Kind, id: string) {
           ),
         )
         .returning({ name: files.name });
+      if (!row) throw new Error("Not found");
+      name = row.name;
+    } else if (kind === "doc") {
+      const [inTrashedFolder] = await tx
+        .select({ id: folders.id })
+        .from(documents)
+        .innerJoin(folders, eq(folders.id, documents.folderId))
+        .where(
+          and(
+            eq(documents.id, id),
+            eq(documents.projectId, projectId),
+            isNotNull(folders.deletedAt),
+          ),
+        );
+      if (inTrashedFolder) throw new Error("Restore the folder first.");
+      const [row] = await tx
+        .update(documents)
+        .set({ deletedAt: null, deletedById: null })
+        .where(
+          and(
+            eq(documents.id, id),
+            eq(documents.projectId, projectId),
+            isNotNull(documents.deletedAt),
+          ),
+        )
+        .returning({ name: documents.title });
       if (!row) throw new Error("Not found");
       name = row.name;
     } else if (kind === "link") {
@@ -176,6 +231,9 @@ export async function restoreItem(projectId: string, kind: Kind, id: string) {
         where folder_id in (select id from tree) and deleted_at = ${at}::timestamptz`);
       await tx.execute(sql`${tree(id)}
         update drive_links set deleted_at = null, deleted_by_id = null
+        where folder_id in (select id from tree) and deleted_at = ${at}::timestamptz`);
+      await tx.execute(sql`${tree(id)}
+        update documents set deleted_at = null, deleted_by_id = null
         where folder_id in (select id from tree) and deleted_at = ${at}::timestamptz`);
     }
     await logActivity(tx, {

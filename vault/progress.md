@@ -840,3 +840,60 @@ Owner reported wrong orders, cards jumping to another line and extreme lag when 
 - Tests: integration cases for moving to an index and back (written, NOT run: needs the production database).
 - Checked in Chrome (synthetic mouse): objective group lifts and dims (2 rows), 3 steady reorders along a path, 0 flips when still, drag back and Escape restore; home cards unchanged after the refactor. Not checked: key result drag (the test project has one per objective), touch hold on the Timeline, a saved drop.
 - Steps since last review: 2 of 3 (C, D).
+
+## Redesign list, step E: native Docs in Docs & Files (2026-12-04, branch `claude/work`)
+
+Owner's answers: a draft is visible only to its author; comments are plain text; no images in the body for now.
+
+- Tables `documents` (title, sanitised HTML body, `postedAt` null = draft, folder, trash columns) and `document_comments`; migration `0031_many_miss_america.sql` (generated, see "Not done").
+- "+ New…" has "Start a new doc" at the top: makes an empty draft and opens the editor (`files/<tool>/d/<id>/edit`). Editor: title, the Message board's Tiptap editor, "Post this document", "Save draft", "Never mind" (throws an unposted draft away for good). A posted doc has "Save changes" instead; its author or an Admin can edit.
+- Doc page (`.../d/<id>`): title, author and date, body, plain-text comments. A draft opens in the editor instead. "..." menu has Copy link and Put in the trash.
+- Folder view: docs show before files and links (grid tile with a body preview and comment count, list row); the author's own drafts show with a "Draft" badge. The Filter box matches title and preview text, accents ignored. The trash page lists docs; trashing and restoring a folder moves its docs too (drafts stay put).
+- Activity: a row when a doc is first posted and for each comment. Creating an empty draft is not logged (it is private).
+- Server: `src/server/docs/{actions,validate}.ts`; each action checks membership (or Admin). Body cleaning is the Message board's `cleanBody`. `getFolderView` returns docs only when given `viewerId`; the project home Files card does not show docs yet.
+- Tests: `tests/unit/doc-validate.test.ts` (rules, ordering), folder trash test counts the extra statements; `tests/integration/docs.test.ts` written, NOT run (needs migration 0031 on the production database, ask first).
+- Not done / not checked: migration not applied, so nothing checked in Chrome yet; docs on the home Files card; image or table in the body; notifications. Steps since last review: 3 of 3 (C, D, E), so Review 19 is next.
+
+### Step E follow-ups (2026-12-04)
+
+- Owner tried Docs: it works. Asked for: default tool name "Docs and Files", the editor's Link button fixed, and the "+ New" link list widened like Basecamp.
+- `src/lib/tools.ts`: the Files tool's default name is now "Docs and Files" (new tools only; an existing tool keeps its name until renamed on its page).
+- "+ New" > "Or link to files from…": Google Drive, Doc, Sheet, Slides, Meet, External link. Each opens `link/new?kind=<id>`. `DRIVE_KINDS` got `meet` and `external` (plain text kind, no migration) and a `group`; Google kinds still need a Google address, Meet needs `meet.google.com`, External takes any http(s) address. The form hides the Doc/Sheet/Slide/Other radios for Meet and External; the link page says "Open in Google Meet" / "Open link".
+- Editor Link button (`rich-editor.tsx`, shared with the Message board): the browser prompt is gone; an inline address field opens. With text selected it links that text; with nothing selected the address becomes linked text (the old code did nothing then). Enter adds the link, not the page's form.
+- Checked in Chrome: link field and Enter (no save), New menu with all six, Meet form. Not checked: saving a link of each kind (writes to production), External form, the link in a posted doc's page. Steps since last review: 3 of 3, Review 19 next.
+
+### Step E follow-up 2: docs in adding order, home card as a list (2026-12-04)
+
+- Docs are now mixed with files and links in one list by the day they were added (a doc counts from its posting day; a draft from its start). `orderEntries(files, links, docs, sort, keep?)` returns entries with `kind` ("file" | "link" | "doc"); the separate `orderDocs` is gone. Files page, home card and tests use it.
+- Home "Docs and Files" card is now the page's list view in small (`FilesPreview`): a small icon or picture, the name, "author · date" (a draft says "Draft ·"), 7 rows (`FILES_CARD_ROWS`), folders first, newest kept when there are more. Always a list (owner OK'd the recommendation); no Grid/List setting saved, so no migration.
+- The existing tool row (project Test Project) was renamed "Files" to "Docs and Files" directly in the database (one row, matched by id, kind and old name). No Activity row, since no person did it in the app.
+- Checked in Chrome: the home card with images, a Google Sheet link, the doc and a Drive link in order. Not checked: a card with more than 7 items, phone width, a draft on the card.
+
+## Review 19 fixes (2026-12-04, branch `claude/work`)
+
+Review 19 covered steps C (drag home cards), D (drag Timeline rows) and E (native Docs, link kinds, editor link, home card list) with a business logic and features check. Ran `/ponytail-review`, `/code-review` (medium) and the dead-code check (knip clean, every new export used). Fixed:
+
+1. "Never mind" deleted a draft with saved work. Now it only removes a blank draft; a draft with saved work has "Delete draft" with a confirm (`deleteDraft`, author only).
+2. Blank drafts piled up. A blank draft (title and body both empty; text-less HTML is stored as nothing) is no longer listed on the page or the home card.
+3. The home card loaded every doc. The docs query now has the card limit.
+4. `moveTool` now locks the rows (`for update`), like `moveObjective`.
+5. `/code-review`: the docs limit and order used the start day, not the posted day, so a just-posted old draft could drop off the card. Both now use `coalesce(posted_at, created_at)`. The doc preview now strips tags before cutting. "Delete draft" appears after a first "Save draft", and "Draft saved." clears on typing.
+6. Tests: unit case for text-less bodies; `tests/integration/docs.test.ts` run against the database, 4 passed (blank draft hidden, Never mind keeps saved work, Delete draft, card limit, privacy, post once, comments, trash).
+
+Skipped, with reasons:
+
+- Any member can trash any posted doc (`trashItem`): same as files, which the owner chose.
+- "Start a new doc" writes a row at once and no Activity row until posting: a private blank draft, deliberate (rule 6 is met when the doc is posted). Purging old blank drafts is in "Later".
+- A draft left open in a folder that someone then trashes: Cancel lands on a 404 page. Rare; fix if it ever happens.
+
+Not checked: "Delete draft" click path in Chrome, phone width, a real touch drag (steps C, D). Steps since last review: 0 of 3.
+
+### Step E follow-up 3: the home Docs and Files card follows the tool's Grid/List switch (2026-12-04)
+
+- Owner's answers: one setting for the whole team, stored on the tool; the default is grid (the page's old default).
+- New column `project_tools.view` (text, default `grid`), migration `0032_short_grey_gargoyle.sql` (generated; NOT applied yet, ask first). `filesView()` in `lib/tools.ts` turns anything but "list" into "grid".
+- The page's Grid/List switch is now two small forms calling `setFilesView(projectId, toolId, view)` (`server/projects/tools.ts`: any member or Admin, Files tools only, "grid" or "list" only, no Activity row). The page reads the saved view; the old `?view=` link parameter is gone (sort stays).
+- Home card: `FilesPreview` takes `view`: grid is the 3x3 tiles (9 items, doc tile added), list is the compact rows (7 items); `tool-card.tsx` loads the right number.
+- Tests: `filesView` unit case; `setFilesView` integration case (written, NOT run until the migration is applied).
+- Not checked in Chrome yet: it needs the migration. Steps since last review: 1 of 3.
+- Applied migration 0032 and ran `docs.test.ts` (5 passed, including `setFilesView`). Checked in Chrome: the page's Grid and List buttons each save the choice (read back from the database), and the home card follows (grid tiles, list rows, doc tile in both). Found and fixed on the way: `listTools` picked columns by name and left `view` out, so the card never saw it. The tool was set back to grid afterwards. Once an earlier List click read back as grid and I could not reproduce it; watch for it. Steps since last review: 1 of 3.

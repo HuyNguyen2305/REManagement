@@ -118,3 +118,4 @@ A tool card is one clickable panel: clicking it opens the tool (only Files has a
 - Later (Automatic Check-ins, owner request 2026-12-03): the last tool the owner wants to add, as in Basecamp (the owner had its Automatic Check-ins page open in Chrome). Step 1 (questions and schedule) and step 2 (answers, open prompts) built 2026-12-03. Notes in memory `basecamp-check-ins`.
 - Later (Roadmap links): link files and messages, a hint when all of a key result's linked items are done, links shown on the to-do, card and event pages.
 - Later (Check-ins): edit or delete an answer, replies, rich-text answers, emails and notifications (step 21), answers feed on the front page, a Bookmark button.
+- Later (Docs): purge blank drafts older than a day (they are hidden but stay in the table), images and tables in the body, notifications, docs on a draft-aware trash, a Grid/List setting for the home Docs and Files card (it is always a list now).

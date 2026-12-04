@@ -56,26 +56,50 @@ export type LinkService = (typeof LINK_SERVICES)[number]["id"];
 export const linkService = (id: string) =>
   LINK_SERVICES.find((s) => s.id === id);
 
-// The kinds of Google link inside Docs & Files (Basecamp's Doc / Sheet / Slide / Other). Each shows the icon of a service above.
+// The kinds of link inside Docs & Files: Google Doc / Sheet / Slide / Drive (Basecamp's Doc / Sheet / Slide / Other), a Google
+// Meet and any other site. Each shows the icon of a service above. group "google" kinds can be switched among on the form.
 export const DRIVE_KINDS = [
-  { id: "doc", label: "Doc", service: "google-docs", name: "Google Doc" },
+  {
+    id: "doc",
+    label: "Doc",
+    service: "google-docs",
+    name: "Google Doc",
+    group: "google",
+  },
   {
     id: "sheet",
     label: "Sheet",
     service: "google-sheets",
     name: "Google Sheet",
+    group: "google",
   },
   {
     id: "slide",
     label: "Slide",
     service: "google-slides",
     name: "Google Slides",
+    group: "google",
   },
   {
     id: "other",
     label: "Other",
     service: "google-drive",
     name: "Google Drive",
+    group: "google",
+  },
+  {
+    id: "meet",
+    label: "Meet",
+    service: "google-meet",
+    name: "Google Meet",
+    group: "meet",
+  },
+  {
+    id: "external",
+    label: "External link",
+    service: "link",
+    name: "External link",
+    group: "external",
   },
 ] as const;
 

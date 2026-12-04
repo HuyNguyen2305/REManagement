@@ -26,3 +26,10 @@ test("dates show in Vietnam time, whatever the server zone", () => {
 test("midnight shows as 00:05, not 24:05", () => {
   expect(formatTime(new Date("2026-11-29T17:05:00Z"))).toBe("00:05"); // 00:05 on the 30th in Vietnam
 });
+
+test('Docs and Files view: only "list" is the list, anything else is the grid', async () => {
+  const { filesView } = await import("@/lib/tools");
+  expect(filesView("list")).toBe("list");
+  for (const v of ["grid", "", "LIST", undefined, null, 3])
+    expect(filesView(v)).toBe("grid");
+});

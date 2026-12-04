@@ -11,6 +11,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { EmptyState } from "@/components/empty-state";
+import { DocRow, DocTile } from "@/components/docs/doc-items";
+import { CommentCount } from "@/components/files/comment-count";
 import { DriveLinkIcon } from "@/components/files/drive-link-icon";
 import { FileThumb } from "@/components/files/file-thumb";
 import { FilterBox } from "@/components/files/filter-box";
@@ -29,7 +31,9 @@ import { previewKey, previewKind } from "@/lib/preview";
 import { orderEntries } from "@/lib/files-order";
 import { signPreviews } from "@/lib/storage";
 import { cn } from "@/lib/utils";
+import { filesView } from "@/lib/tools";
 import { requireTool } from "@/server/access";
+import { setFilesView } from "@/server/projects/tools";
 import { downloadFile } from "@/server/files/actions";
 import { getFolderView } from "@/server/files/queries";
 import { trashItem } from "@/server/files/trash";
@@ -42,18 +46,18 @@ export default async function FilesPage({
   searchParams,
 }: {
   params: Promise<{ id: string; toolId: string; folder?: string[] }>;
-  searchParams: Promise<{ sort?: string; view?: string; add?: string }>;
+  searchParams: Promise<{ sort?: string; add?: string }>;
 }) {
   const { id, toolId, folder } = await params;
   const query = await searchParams;
   // Oldest first is the default: the order things were added.
   const sort =
     query.sort === "name" || query.sort === "newest" ? query.sort : "oldest";
-  const list = query.view === "list";
-  const { project, tool } = await requireTool(id, toolId, "files");
+  const { user, project, tool } = await requireTool(id, toolId, "files");
+  const list = filesView(tool.view) === "list"; // the team's Grid/List choice, saved on the tool
   if ((folder?.length ?? 0) > 1) notFound();
   const folderId = folder?.[0] ?? null;
-  const view = await getFolderView(tool.id, folderId);
+  const view = await getFolderView(tool.id, folderId, { viewerId: user.id });
   if (!view) notFound();
 
   const here = view.path.at(-1);
@@ -63,10 +67,11 @@ export default async function FilesPage({
   const empty =
     view.subfolders.length === 0 &&
     view.files.length === 0 &&
-    view.links.length === 0;
+    view.links.length === 0 &&
+    view.docs.length === 0;
 
-  // Files and Google links share one order (oldest first by default). Each entry is one or the other.
-  const entries = orderEntries(view.files, view.links, sort);
+  // Files, links and docs share one order (oldest first by default).
+  const entries = orderEntries(view.files, view.links, view.docs, sort);
   // One batch of signed links for the pictures; a failure just leaves the icons.
   const thumbs = await signPreviews(
     view.files
@@ -75,14 +80,10 @@ export default async function FilesPage({
   ).catch(() => new Map<string, string>());
 
   const current = `${base}${here ? `/${here.id}` : ""}`;
-  // A link to `to` (this page by default) that keeps the grid/list and sort choices.
-  const link = (next: { sort?: string; view?: string }, to = current) => {
-    const q = new URLSearchParams();
+  // A link to `to` (this page by default) that keeps the sort choice.
+  const link = (next: { sort?: string }, to = current) => {
     const s = next.sort ?? sort;
-    const v = next.view ?? (list ? "list" : "grid");
-    if (s !== "oldest") q.set("sort", s);
-    if (v === "list") q.set("view", v);
-    return q.size ? `${to}?${q}` : to;
+    return s !== "oldest" ? `${to}?sort=${s}` : to;
   };
   const backTo = here
     ? parent
@@ -134,16 +135,25 @@ export default async function FilesPage({
             ["list", "List", List],
           ] as const
         ).map(([value, label, Icon]) => (
-          <Link
+          // Saves the team's choice on the tool; the home card follows it.
+          <form
             key={value}
-            href={link({ view: value })}
-            aria-label={`${label} view`}
-            title={`${label} view`}
-            aria-current={(value === "list") === list ? "true" : undefined}
-            className="flex size-9 items-center justify-center text-muted-foreground outline-none first:rounded-l-[7px] last:rounded-r-[7px] hover:text-foreground focus-visible:bg-muted aria-[current]:bg-muted aria-[current]:text-foreground max-sm:size-11"
+            action={setFilesView.bind(null, project.id, tool.id, value)}
+            className="flex"
           >
-            <Icon aria-hidden className="size-4" />
-          </Link>
+            <button
+              type="submit"
+              aria-label={`${label} view`}
+              title={`${label} view`}
+              aria-current={(value === "list") === list ? "true" : undefined}
+              className={cn(
+                "flex size-9 items-center justify-center text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted aria-[current]:bg-muted aria-[current]:text-foreground max-sm:size-11",
+                value === "grid" ? "rounded-l-[7px]" : "rounded-r-[7px]",
+              )}
+            >
+              <Icon aria-hidden className="size-4" />
+            </button>
+          </form>
         ))}
       </nav>
     </>
@@ -270,8 +280,21 @@ export default async function FilesPage({
                   </li>
                 ))}
                 {entries.map((e) => {
-                  const f = e.file;
-                  if (!f)
+                  if (e.kind === "doc")
+                    return (
+                      <DocRow
+                        key={e.doc.id}
+                        doc={e.doc}
+                        base={base}
+                        trash={trashItem.bind(
+                          null,
+                          project.id,
+                          "doc",
+                          e.doc.id,
+                        )}
+                      />
+                    );
+                  if (e.kind === "link")
                     return (
                       <LinkRow
                         key={e.link.id}
@@ -285,6 +308,7 @@ export default async function FilesPage({
                         )}
                       />
                     );
+                  const f = e.file;
                   return (
                     <li
                       key={f.id}
@@ -388,8 +412,24 @@ export default async function FilesPage({
                   </li>
                 ))}
                 {entries.map((e) => {
-                  const f = e.file;
-                  if (!f)
+                  if (e.kind === "doc")
+                    return (
+                      <DocTile
+                        key={e.doc.id}
+                        doc={e.doc}
+                        base={base}
+                        trash={trashItem.bind(
+                          null,
+                          project.id,
+                          "doc",
+                          e.doc.id,
+                        )}
+                        tile={tile}
+                        stretched={stretched}
+                        actions={actions}
+                      />
+                    );
+                  if (e.kind === "link")
                     return (
                       <LinkTile
                         key={e.link.id}
@@ -406,6 +446,7 @@ export default async function FilesPage({
                         actions={actions}
                       />
                     );
+                  const f = e.file;
                   const url = thumbs.get(previewKey(f));
                   return (
                     <li key={f.id} data-name={f.name} className={tile}>
@@ -493,23 +534,6 @@ export default async function FilesPage({
         </div>
       </Workspace>
     </PageFrame>
-  );
-}
-
-// Small blue circle with how many comments a file has (nothing when none).
-function CommentCount({ n, corner }: { n: number; corner?: boolean }) {
-  if (n === 0) return null;
-  return (
-    <span
-      role="img"
-      aria-label={`${n} ${n === 1 ? "comment" : "comments"}`}
-      className={cn(
-        "pointer-events-none flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground",
-        corner && "absolute right-2 bottom-2",
-      )}
-    >
-      {n > 99 ? "99+" : n}
-    </span>
   );
 }
 

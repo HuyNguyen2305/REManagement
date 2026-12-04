@@ -117,6 +117,8 @@ export const projectTools = pgTable(
     kind: text("kind").notNull(),
     name: text("name").notNull(),
     position: integer("position").notNull().default(0),
+    // How a Docs and Files tool shows its items, on its page and on the home card: grid | list. Other tools ignore it.
+    view: text("view").notNull().default("grid"),
     removedAt: timestamp("removed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -485,6 +487,58 @@ export const driveLinks = pgTable(
     deletedById: uuid("deleted_by_id").references(() => users.id),
   },
   (t) => [index().on(t.toolId, t.folderId)],
+).enableRLS();
+
+// A doc inside a Files tool (Basecamp's "Start a new doc"). body is sanitised HTML from the editor (same rules as messages).
+// postedAt null = a draft: only its author sees it. Trashed and restored like a file; folderId null = the tool's root.
+export const documents = pgTable(
+  "documents",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    toolId: uuid("tool_id")
+      .notNull()
+      .references(() => projectTools.id, { onDelete: "cascade" }),
+    folderId: uuid("folder_id").references(() => folders.id, {
+      onDelete: "cascade",
+    }),
+    title: text("title").notNull().default(""),
+    body: text("body").notNull().default(""),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    postedAt: timestamp("posted_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    deletedAt: timestamp("deleted_at", { withTimezone: true }),
+    deletedById: uuid("deleted_by_id").references(() => users.id),
+  },
+  (t) => [index().on(t.toolId, t.folderId)],
+).enableRLS();
+
+// Plain-text comments on a posted doc.
+export const documentComments = pgTable(
+  "document_comments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    documentId: uuid("document_id")
+      .notNull()
+      .references(() => documents.id, { onDelete: "cascade" }),
+    authorId: uuid("author_id")
+      .notNull()
+      .references(() => users.id),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index().on(t.documentId, t.createdAt)],
 ).enableRLS();
 
 // One message in a Chat tool's room. Plain text. Deleted for good (until step 22) by its author or an Admin.

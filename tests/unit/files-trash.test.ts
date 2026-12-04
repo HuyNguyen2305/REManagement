@@ -116,11 +116,11 @@ test("trashing a file writes one Activity row; a bad id or missing file is refus
   await expect(trashItem(P, "file", F)).rejects.toThrow("Not found");
 });
 
-test("trashing and restoring a folder moves its whole tree (folders, then files, then Google links)", async () => {
+test("trashing and restoring a folder moves its whole tree (folders, then files, then Google links, then docs)", async () => {
   await trashItem(P, "folder", F);
-  expect(mocks.executed).toBe(3);
+  expect(mocks.executed).toBe(4);
   await restoreItem(P, "folder", F);
-  expect(mocks.executed).toBe(6);
+  expect(mocks.executed).toBe(8);
   expect(mocks.activity.map((a) => a.verb)).toEqual(["trashed", "restored"]);
 });
 

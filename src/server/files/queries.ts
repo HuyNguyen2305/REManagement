@@ -1,7 +1,19 @@
 import "server-only";
-import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  isNotNull,
+  isNull,
+  ne,
+  or,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
 import {
+  documentComments,
+  documents,
   driveLinks,
   fileComments,
   fileVersions,
@@ -10,13 +22,14 @@ import {
   users,
 } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
+import { plainText } from "@/server/messages/text";
 
-// One folder's view: its path from the root (for the breadcrumb), subfolders and files. folderId null = the tool's root.
-// Returns null when the folder is not in this tool.
+// One folder's view: its path from the root (for the breadcrumb), subfolders, files, links and docs. folderId null = the tool's root.
+// Docs come only when viewerId is given (it also lets that person see their own drafts). Returns null when the folder is not in this tool.
 export async function getFolderView(
   toolId: string,
   folderId: string | null,
-  options: { fileLimit?: number } = {},
+  options: { fileLimit?: number; viewerId?: string } = {},
 ) {
   const all = await db
     .select({ id: folders.id, parentId: folders.parentId, name: folders.name })
@@ -35,7 +48,8 @@ export async function getFolderView(
       path.unshift({ id: f.id, name: f.name });
   }
 
-  const [subfolders, items, links] = await Promise.all([
+  const { viewerId } = options;
+  const [subfolders, items, links, docRows] = await Promise.all([
     db
       .select({ id: folders.id, name: folders.name })
       .from(folders)
@@ -91,8 +105,49 @@ export async function getFolderView(
       )
       .orderBy(desc(driveLinks.createdAt))
       .limit(options.fileLimit ?? Number.MAX_SAFE_INTEGER),
+    viewerId
+      ? db
+          .select({
+            id: documents.id,
+            title: documents.title,
+            // Tags are stripped before cutting, so a markup-heavy start still leaves some text.
+            preview: sql<string>`left(regexp_replace(${documents.body}, '<[^>]+>', ' ', 'g'), 600)`,
+            postedAt: documents.postedAt,
+            createdAt: documents.createdAt,
+            authorName: users.name,
+            commentCount: sql<number>`(select count(*) from document_comments c where c.document_id = ${documents.id})::int`,
+          })
+          .from(documents)
+          .innerJoin(users, eq(users.id, documents.authorId))
+          .where(
+            and(
+              eq(documents.toolId, toolId),
+              isNull(documents.deletedAt),
+              folderId
+                ? eq(documents.folderId, folderId)
+                : isNull(documents.folderId),
+              // Posted docs, and the viewer's own drafts that have something in them (a blank one is not listed).
+              or(
+                isNotNull(documents.postedAt),
+                and(
+                  eq(documents.authorId, viewerId),
+                  or(ne(documents.title, ""), ne(documents.body, "")),
+                ),
+              ),
+            ),
+          )
+          // Newest by the day posted (a draft: the day started), like orderEntries, so a limit keeps the right ones.
+          .orderBy(
+            desc(sql`coalesce(${documents.postedAt}, ${documents.createdAt})`),
+          )
+          .limit(options.fileLimit ?? Number.MAX_SAFE_INTEGER)
+      : Promise.resolve([]),
   ]);
-  return { path, subfolders, files: items, links };
+  const docs = docRows.map(({ preview, ...d }) => ({
+    ...d,
+    preview: plainText(preview).slice(0, 200),
+  }));
+  return { path, subfolders, files: items, links, docs };
 }
 
 // One file with every version (newest first). Null when missing, trashed or in another project.
@@ -172,54 +227,116 @@ export async function getDriveLink(projectId: string, linkId: string) {
   return link ?? null;
 }
 
+// One doc with its comments. Null when missing, trashed, in another project, or someone else's draft.
+export async function getDoc(
+  projectId: string,
+  docId: string,
+  viewerId: string,
+) {
+  if (!isUuid(docId)) return null;
+  const [doc] = await db
+    .select({
+      id: documents.id,
+      toolId: documents.toolId,
+      folderId: documents.folderId,
+      title: documents.title,
+      body: documents.body,
+      authorId: documents.authorId,
+      postedAt: documents.postedAt,
+      createdAt: documents.createdAt,
+      updatedAt: documents.updatedAt,
+      authorName: users.name,
+    })
+    .from(documents)
+    .innerJoin(users, eq(users.id, documents.authorId))
+    .where(
+      and(
+        eq(documents.id, docId),
+        eq(documents.projectId, projectId),
+        isNull(documents.deletedAt),
+        or(isNotNull(documents.postedAt), eq(documents.authorId, viewerId)),
+      ),
+    );
+  if (!doc) return null;
+  const comments = await db
+    .select({
+      id: documentComments.id,
+      body: documentComments.body,
+      createdAt: documentComments.createdAt,
+      authorName: users.name,
+    })
+    .from(documentComments)
+    .innerJoin(users, eq(users.id, documentComments.authorId))
+    .where(eq(documentComments.documentId, doc.id))
+    .orderBy(asc(documentComments.createdAt));
+  return { ...doc, comments };
+}
+
 const TRASH_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
 
 // Trashed items that can be restored on their own: not inside another trashed folder (those come back with it).
 export async function listTrash(projectId: string) {
-  const [trashedFolders, trashedFiles, trashedLinks] = await Promise.all([
-    db
-      .select({
-        id: folders.id,
-        name: folders.name,
-        parentId: folders.parentId,
-        deletedAt: folders.deletedAt,
-        byName: users.name,
-      })
-      .from(folders)
-      .innerJoin(users, eq(users.id, folders.deletedById))
-      .where(
-        and(eq(folders.projectId, projectId), isNotNull(folders.deletedAt)),
-      ),
-    db
-      .select({
-        id: files.id,
-        name: files.name,
-        size: files.size,
-        folderId: files.folderId,
-        deletedAt: files.deletedAt,
-        byName: users.name,
-      })
-      .from(files)
-      .innerJoin(users, eq(users.id, files.deletedById))
-      .where(and(eq(files.projectId, projectId), isNotNull(files.deletedAt))),
-    db
-      .select({
-        id: driveLinks.id,
-        name: driveLinks.title,
-        folderId: driveLinks.folderId,
-        deletedAt: driveLinks.deletedAt,
-        byName: users.name,
-      })
-      .from(driveLinks)
-      .innerJoin(users, eq(users.id, driveLinks.deletedById))
-      .where(
-        and(
-          eq(driveLinks.projectId, projectId),
-          isNotNull(driveLinks.deletedAt),
+  const [trashedFolders, trashedFiles, trashedLinks, trashedDocs] =
+    await Promise.all([
+      db
+        .select({
+          id: folders.id,
+          name: folders.name,
+          parentId: folders.parentId,
+          deletedAt: folders.deletedAt,
+          byName: users.name,
+        })
+        .from(folders)
+        .innerJoin(users, eq(users.id, folders.deletedById))
+        .where(
+          and(eq(folders.projectId, projectId), isNotNull(folders.deletedAt)),
         ),
-      ),
-  ]);
+      db
+        .select({
+          id: files.id,
+          name: files.name,
+          size: files.size,
+          folderId: files.folderId,
+          deletedAt: files.deletedAt,
+          byName: users.name,
+        })
+        .from(files)
+        .innerJoin(users, eq(users.id, files.deletedById))
+        .where(and(eq(files.projectId, projectId), isNotNull(files.deletedAt))),
+      db
+        .select({
+          id: driveLinks.id,
+          name: driveLinks.title,
+          folderId: driveLinks.folderId,
+          deletedAt: driveLinks.deletedAt,
+          byName: users.name,
+        })
+        .from(driveLinks)
+        .innerJoin(users, eq(users.id, driveLinks.deletedById))
+        .where(
+          and(
+            eq(driveLinks.projectId, projectId),
+            isNotNull(driveLinks.deletedAt),
+          ),
+        ),
+      db
+        .select({
+          id: documents.id,
+          name: documents.title,
+          folderId: documents.folderId,
+          deletedAt: documents.deletedAt,
+          byName: users.name,
+        })
+        .from(documents)
+        .innerJoin(users, eq(users.id, documents.deletedById))
+        .where(
+          and(
+            eq(documents.projectId, projectId),
+            isNotNull(documents.deletedAt),
+          ),
+        ),
+    ]);
   const gone = new Set(trashedFolders.map((f) => f.id));
   return [
     ...trashedFolders
@@ -231,6 +348,9 @@ export async function listTrash(projectId: string) {
     ...trashedLinks
       .filter((l) => !l.folderId || !gone.has(l.folderId))
       .map((l) => ({ ...l, kind: "link" as const, size: null })),
+    ...trashedDocs
+      .filter((d) => !d.folderId || !gone.has(d.folderId))
+      .map((d) => ({ ...d, kind: "doc" as const, size: null })),
   ]
     .map((i) => ({
       ...i,

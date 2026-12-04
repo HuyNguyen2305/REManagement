@@ -30,6 +30,7 @@ export default async function DriveLinkPage({
   const link = await getDriveLink(project.id, linkId);
   if (!link || link.toolId !== tool.id) notFound();
 
+  const kind = driveKind(link.kind);
   const base = `/projects/${project.id}/files/${tool.id}`;
   const back = `${base}${link.folderId ? `/${link.folderId}` : ""}`;
   async function trash() {
@@ -75,7 +76,7 @@ export default async function DriveLinkPage({
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
           {link.authorName} on {formatDay(link.createdAt)} ·{" "}
-          {driveKind(link.kind)?.name ?? "Google file"}
+          {kind?.name ?? "Link"}
         </p>
 
         <div className="mt-8 flex flex-col items-center gap-4">
@@ -86,7 +87,11 @@ export default async function DriveLinkPage({
             rel="noopener noreferrer"
             className={buttonVariants({ variant: "outline" })}
           >
-            View on Google
+            {kind?.group === "google"
+              ? "View on Google"
+              : kind?.group === "meet"
+                ? "Open in Google Meet"
+                : "Open link"}
             <ExternalLink aria-hidden />
           </a>
         </div>

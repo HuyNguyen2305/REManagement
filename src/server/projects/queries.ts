@@ -115,6 +115,7 @@ export async function listTools(projectId: string) {
       id: projectTools.id,
       kind: projectTools.kind,
       name: projectTools.name,
+      view: projectTools.view,
       removedAt: projectTools.removedAt,
     })
     .from(projectTools)
