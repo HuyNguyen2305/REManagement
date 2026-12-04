@@ -25,6 +25,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name").notNull(),
   avatarUrl: text("avatar_url"),
+  jobTitle: text("job_title"), // optional, e.g. "Lighting designer"; the person edits it in My Profile
   role: userRole("role").notNull().default("member"),
   bgHue: integer("bg_hue").notNull().default(264), // hue (0-360) of the page background glow; each person picks their own
   deactivatedAt: timestamp("deactivated_at", { withTimezone: true }),

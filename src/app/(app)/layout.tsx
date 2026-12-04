@@ -19,7 +19,12 @@ export default async function AppLayout({
     >
       <AppNav projects={projects} />
       <div className="pt-14">{children}</div>
-      <BottomBar name={user.name} hue={user.bgHue} />
+      <BottomBar
+        name={user.name}
+        hue={user.bgHue}
+        jobTitle={user.jobTitle}
+        email={user.email}
+      />
     </div>
   );
 }
