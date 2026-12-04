@@ -3,14 +3,8 @@
 import { SlidersHorizontal, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { Popover } from "@/components/popover";
-import {
-  CopyLink,
-  MENU_ITEM,
-  MENU_PANEL,
-  MENU_TRIGGER,
-  MenuDivider,
-  MenuDots,
-} from "@/components/tool-menu";
+import { CopyLink, MenuDivider, MenuDots } from "@/components/tool-menu";
+import { MENU_ITEM, MENU_PANEL, MENU_TRIGGER } from "@/components/menu-styles";
 
 // The "…" menu on a project, built from the same parts as the tool and message menus: Customize tools and the trash,
 // a divider, Copy link. Settings, leave and delete come with their steps.

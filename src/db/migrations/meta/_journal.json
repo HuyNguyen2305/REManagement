@@ -232,6 +232,13 @@
       "when": 1796351542756,
       "tag": "0032_short_grey_gargoyle",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796355503256,
+      "tag": "0033_classy_valeria_richards",
+      "breakpoints": true
     }
   ]
 }

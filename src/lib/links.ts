@@ -44,6 +44,12 @@ export const LINK_SERVICES = [
     placeholder: "https://gamevui.vn/…",
   },
   {
+    id: "rem-design",
+    name: "REM Design",
+    hosts: ["rem-design.co", "www.rem-design.co"],
+    placeholder: "https://rem-design.co/",
+  },
+  {
     id: "link",
     name: "External Service",
     hosts: null,

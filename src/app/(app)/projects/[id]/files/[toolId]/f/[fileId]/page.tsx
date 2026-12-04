@@ -11,6 +11,7 @@ import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
 import { formatDay, formatShortDate, formatSize } from "@/lib/format";
 import { previewKind } from "@/lib/preview";
 import { signPreview } from "@/lib/storage";
+import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { downloadFile } from "@/server/files/actions";
 import { addComment } from "@/server/files/comments";
@@ -24,7 +25,7 @@ export default async function FilePage({
   params: Promise<{ id: string; toolId: string; fileId: string }>;
 }) {
   const { id, toolId, fileId } = await params;
-  const { project, tool } = await requireTool(id, toolId, "files");
+  const { user, project, tool } = await requireTool(id, toolId, "files");
   const file = await getFile(project.id, fileId);
   if (!file || file.toolId !== tool.id) notFound();
 
@@ -121,8 +122,22 @@ export default async function FilePage({
           ))}
         </ul>
 
+        <Boosts
+          projectId={project.id}
+          type="file"
+          id={file.id}
+          viewerId={user.id}
+          className="mt-8"
+        />
         <h2 className="mt-10 text-lg font-semibold">Comments</h2>
-        <CommentList comments={file.comments} />
+        <CommentList
+          comments={file.comments}
+          boost={{
+            projectId: project.id,
+            type: "file_comment",
+            viewerId: user.id,
+          }}
+        />
         <CommentForm post={addComment.bind(null, project.id, file.id)} />
       </Workspace>
     </PageFrame>

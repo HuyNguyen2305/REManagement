@@ -6,14 +6,9 @@ import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { DeleteItem } from "@/components/delete-item";
 import { Popover } from "@/components/popover";
-import {
-  CopyLink,
-  MENU_ITEM,
-  MENU_PANEL,
-  MENU_TRIGGER,
-  MenuDivider,
-  MenuDots,
-} from "@/components/tool-menu";
+import { CopyLink, MenuDivider, MenuDots } from "@/components/tool-menu";
+import { MENU_ITEM, MENU_PANEL, MENU_TRIGGER } from "@/components/menu-styles";
+
 import { deleteCard, setCardHold } from "@/server/cards/actions";
 
 // The "…" on a card page: Edit, put on hold (when its column has On hold), Copy link, Delete.

@@ -10,6 +10,7 @@ import { CopyLink, MenuDots } from "@/components/tool-menu";
 import { MENU_ITEM, MENU_PANEL, MENU_TRIGGER } from "@/components/menu-styles";
 import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
 import { formatDay } from "@/lib/format";
+import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { addDocComment } from "@/server/docs/actions";
 import { getDoc } from "@/server/files/queries";
@@ -88,7 +89,21 @@ export default async function DocPage({
             dangerouslySetInnerHTML={{ __html: doc.body }}
           />
           <section aria-label="Comments" className="mt-10 border-t pt-4">
-            <CommentList comments={doc.comments} />
+            <Boosts
+              projectId={project.id}
+              type="doc"
+              id={doc.id}
+              viewerId={user.id}
+              className="mt-6"
+            />
+            <CommentList
+              comments={doc.comments}
+              boost={{
+                projectId: project.id,
+                type: "doc_comment",
+                viewerId: user.id,
+              }}
+            />
             <CommentForm post={addDocComment.bind(null, project.id, doc.id)} />
           </section>
         </article>

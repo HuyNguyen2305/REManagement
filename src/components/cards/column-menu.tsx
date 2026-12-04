@@ -5,12 +5,9 @@ import { useRouter } from "next/navigation";
 import { useActionState } from "react";
 import { DeleteItem } from "@/components/delete-item";
 import { Popover } from "@/components/popover";
-import {
-  MENU_ITEM,
-  MENU_TRIGGER,
-  MenuDivider,
-  MenuDots,
-} from "@/components/tool-menu";
+import { MenuDivider, MenuDots } from "@/components/tool-menu";
+import { MENU_ITEM, MENU_TRIGGER } from "@/components/menu-styles";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { COLUMN_COLORS } from "@/lib/cards";

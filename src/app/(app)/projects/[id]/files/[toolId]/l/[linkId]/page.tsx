@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
 import { formatDay } from "@/lib/format";
 import { driveKind } from "@/lib/links";
+import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { getDriveLink } from "@/server/files/queries";
 import { trashItem } from "@/server/files/trash";
@@ -21,7 +22,7 @@ export default async function DriveLinkPage({
   params: Promise<{ id: string; toolId: string; linkId: string }>;
 }) {
   const { id, toolId, linkId } = await params;
-  const { project, tool } = await requireTool(id, toolId, "files");
+  const { user, project, tool } = await requireTool(id, toolId, "files");
   const link = await getDriveLink(project.id, linkId);
   if (!link || link.toolId !== tool.id) notFound();
 
@@ -96,6 +97,13 @@ export default async function DriveLinkPage({
             {link.notes}
           </p>
         )}
+        <Boosts
+          projectId={project.id}
+          type="link"
+          id={link.id}
+          viewerId={user.id}
+          className="mt-8"
+        />
       </Workspace>
     </PageFrame>
   );

@@ -9,6 +9,7 @@ import { EventDialog } from "@/components/events/event-dialog";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { eventIcs, whenLine } from "@/lib/calendar";
+import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { addEventComment } from "@/server/events/actions";
 import { getEvent } from "@/server/events/queries";
@@ -20,7 +21,7 @@ export default async function EventPage({
   params: Promise<{ id: string; toolId: string; eventId: string }>;
 }) {
   const { id, toolId, eventId } = await params;
-  const { project, tool } = await requireTool(id, toolId, "schedule");
+  const { user, project, tool } = await requireTool(id, toolId, "schedule");
   const [event, members] = await Promise.all([
     getEvent(project.id, eventId),
     listMembers(project.id),
@@ -115,7 +116,21 @@ export default async function EventPage({
             )}
           </dl>
           <section aria-label="Comments" className="mt-10 border-t pt-4">
-            <CommentList comments={event.comments} />
+            <Boosts
+              projectId={project.id}
+              type="event"
+              id={event.id}
+              viewerId={user.id}
+              className="mt-6"
+            />
+            <CommentList
+              comments={event.comments}
+              boost={{
+                projectId: project.id,
+                type: "event_comment",
+                viewerId: user.id,
+              }}
+            />
             <CommentForm
               post={addEventComment.bind(null, project.id, event.id)}
             />

@@ -4,7 +4,9 @@ import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { Popover } from "@/components/popover";
-import { MENU_ITEM, MENU_TRIGGER, MenuDots } from "@/components/tool-menu";
+import { MenuDots } from "@/components/tool-menu";
+import { MENU_ITEM, MENU_TRIGGER } from "@/components/menu-styles";
+
 import { END_OF_COLUMN } from "@/lib/cards";
 import { cn } from "@/lib/utils";
 import { moveCard } from "@/server/cards/actions";

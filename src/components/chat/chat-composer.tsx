@@ -2,12 +2,13 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useRef, useTransition } from "react";
+import { EmojiButton } from "@/components/emoji-button";
 import { submitKeeping } from "@/lib/submit-keeping";
 import { sendChat, type ChatState } from "@/server/chat/actions";
 import { CHAT_MAX } from "@/server/chat/validate";
 
 // Basecamp's composer: one rounded box at the foot of the room, no send button. Enter sends, Shift+Enter makes a new line.
-// Text only for now (attachments, voice notes and emoji come later).
+// Text and emoji for now (attachments and voice notes come later).
 export function ChatComposer({
   projectId,
   toolId,
@@ -35,7 +36,7 @@ export function ChatComposer({
       onSubmit={submitKeeping(action, start)}
       className="flex flex-col gap-1"
     >
-      <div className="rounded-xl border border-input bg-card p-1.5 focus-within:border-ring">
+      <div className="flex items-end gap-1 rounded-xl border border-input bg-card p-1.5 focus-within:border-ring">
         <textarea
           ref={box}
           name="body"
@@ -57,8 +58,9 @@ export function ChatComposer({
               if (!pending) e.currentTarget.form?.requestSubmit(); // not while the last one is still being sent
             }
           }}
-          className="block max-h-40 min-h-11 field-sizing-content w-full resize-none bg-transparent px-2 py-2.5 text-base outline-none placeholder:text-muted-foreground sm:text-sm"
+          className="block max-h-40 min-h-11 field-sizing-content min-w-0 flex-1 resize-none bg-transparent px-2 py-2.5 text-base outline-none placeholder:text-muted-foreground sm:text-sm"
         />
+        <EmojiButton target={box} />
       </div>
       {state.error && (
         <p role="alert" className="px-1 text-sm text-destructive">

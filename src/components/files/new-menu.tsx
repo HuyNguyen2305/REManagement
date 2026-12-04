@@ -1,6 +1,7 @@
 "use client";
 
-import { MENU_ROW } from "@/components/tool-menu";
+import { MENU_ROW } from "@/components/menu-styles";
+
 import { FilePlus, FolderPlus, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";

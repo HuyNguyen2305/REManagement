@@ -2,17 +2,8 @@
 
 import { Link2, MoreHorizontal } from "lucide-react";
 import { useState } from "react";
+import { MENU_ITEM, MENU_PANEL, MENU_TRIGGER } from "@/components/menu-styles";
 import { Popover } from "@/components/popover";
-
-import {
-  MENU_ITEM,
-  MENU_PANEL,
-  MENU_ROW,
-  MENU_TRIGGER,
-} from "@/components/menu-styles";
-
-// Client files can keep importing the class strings from here; server files must use menu-styles (see there).
-export { MENU_ITEM, MENU_PANEL, MENU_ROW, MENU_TRIGGER };
 
 export function MenuDivider() {
   return <hr role="separator" className="my-1 border-t border-border" />;

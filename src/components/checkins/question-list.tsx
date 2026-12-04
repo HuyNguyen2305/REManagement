@@ -10,12 +10,9 @@ import { ROW, ROW_HOVER, ROW_LIST } from "@/components/row";
 import { DeleteItem } from "@/components/delete-item";
 import { Popover } from "@/components/popover";
 import { QuestionDialog } from "@/components/checkins/question-dialog";
-import {
-  MENU_ITEM,
-  MENU_PANEL,
-  MENU_TRIGGER,
-  MenuDots,
-} from "@/components/tool-menu";
+import { MenuDots } from "@/components/tool-menu";
+import { MENU_ITEM, MENU_PANEL, MENU_TRIGGER } from "@/components/menu-styles";
+
 import { TOOLBAR_NEW } from "@/components/toolbar";
 import { scheduleText } from "@/lib/checkins";
 import {

@@ -102,6 +102,15 @@ export function LinkIcon({
           height={96}
           className="size-full rounded-lg object-contain"
         />
+      ) : id === "rem-design" ? (
+        // REMSTUDIO stacked in two rows (REM / STUDIO), so its letters are bigger than the one-line wordmark in a small square.
+        <Image
+          src="/logos/remstudio-stack.png"
+          alt=""
+          width={589}
+          height={298}
+          className="size-full object-contain p-[4%]"
+        />
       ) : (
         <Link2 aria-hidden className="size-1/2" />
       )}

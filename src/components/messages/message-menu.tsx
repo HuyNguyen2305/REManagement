@@ -3,14 +3,9 @@
 import { Pencil, Pin, PinOff } from "lucide-react";
 import Link from "next/link";
 import { Popover } from "@/components/popover";
-import {
-  CopyLink,
-  MENU_ITEM,
-  MENU_PANEL,
-  MENU_TRIGGER,
-  MenuDivider,
-  MenuDots,
-} from "@/components/tool-menu";
+import { CopyLink, MenuDivider, MenuDots } from "@/components/tool-menu";
+import { MENU_ITEM, MENU_PANEL, MENU_TRIGGER } from "@/components/menu-styles";
+
 import { DeleteMessage } from "@/components/messages/delete-message";
 import { setPinned } from "@/server/messages/actions";
 

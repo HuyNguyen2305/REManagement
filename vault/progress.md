@@ -897,3 +897,46 @@ Not checked: "Delete draft" click path in Chrome, phone width, a real touch drag
 - Tests: `filesView` unit case; `setFilesView` integration case (written, NOT run until the migration is applied).
 - Not checked in Chrome yet: it needs the migration. Steps since last review: 1 of 3.
 - Applied migration 0032 and ran `docs.test.ts` (5 passed, including `setFilesView`). Checked in Chrome: the page's Grid and List buttons each save the choice (read back from the database), and the home card follows (grid tiles, list rows, doc tile in both). Found and fixed on the way: `listTools` picked columns by name and left `view` out, so the card never saw it. The tool was set back to grid afterwards. Once an earlier List click read back as grid and I could not reproduce it; watch for it. Steps since last review: 1 of 3.
+
+## Queue item 1: REM Design external link (2026-12-04, branch `claude/work`)
+
+- New link service "REM Design" in `lib/links.ts` (after GameVui.vn, before External Service): only `rem-design.co` and `www.rem-design.co`, hint `https://rem-design.co/`. Icon: the stored stacked REMSTUDIO logo (`public/logos/remstudio-stack.png`; a local copy is in the ignored `assets/logo/`): REM over STUDIO, made from the wordmark letters (the one-line wordmark was too small to read at icon size, owner asked for a bigger two-row version). No migration, no link row created (the owner wanted only the option).
+- Unit test: the allowed and refused addresses (`rem-design.co.evil.com`, `rem-design.com`). Checked in Chrome: the Add a link picker shows the tile. Not checked: adding a real REM Design link (writes to production), phone width.
+- Steps since last review: 2 of 3.
+
+## Queue item 2: emoji picker (2026-12-04, branch `claude/work`)
+
+- Owner's answers: emojis in Chat, comments and check-ins; a bigger list with work-related emojis, in groups.
+- `src/lib/emoji.ts`: `EMOJI_GROUPS` (Faces, Hands, Work, Status, Lighting and building, Celebrate and fun, 75 emojis) and a pure `insertAt` (at the cursor or over a selection, null when it would pass the box limit). `src/components/emoji-button.tsx`: a smiley (shared `Popover`, opens upward, scrolls inside a 16rem panel) that inserts into a textarea, keeps its focus and cursor and fires `input` so the box resizes.
+- Wired into `ChatComposer` (inside the box, right) and `CommentForm` (inside the box, bottom-right corner, like Chat), which also serves check-in answers, so every comment box and the check-in answer box have it. Not in: the Message board and Docs editor, check-in question form, titles, reactions (Later).
+- Tests: `tests/unit/emoji.test.ts` (insert positions, limit, list has no duplicate). No migration.
+- Checked in Chrome: Chat picker opens above the box; picking 👍 in "Chào bạn" gave "Chào👍 bạn" with the caret after it and focus kept; the comment form on a doc shows it. Not checked: the check-in answer page, phone width, a box at its character limit. Nothing was sent.
+- Steps since last review: 3 of 3, so Review 20 (queue items 1, 2 and the Grid/List switch) is next, before queue item 3.
+
+## Review 20 fixes (2026-12-04, branch `claude/work`)
+
+Review 20 covered the Docs and Files Grid/List setting, the menu-styles move, the REM Design link and logo, and the emoji picker (ran `/ponytail-review` by hand and `/code-review` medium; knip clean). No important bugs. Fixed:
+
+1. Picking an emoji wiped the box's undo history. It now types the emoji through the browser (`insertText`), so Ctrl+Z removes only the emoji (checked in Chrome); the old way stays as a fallback.
+2. The picker opens upward only where asked (Chat); the comment boxes open it downward, so a short page near the top of the screen can't cut it off.
+3. `tool-menu.tsx` no longer re-exports the menu class strings (the trap behind the "Put in the trash" bug); all client files import them from `menu-styles.ts`.
+
+Skipped, with reasons:
+
+- The picker closes after each emoji: one pick at a time is deliberate. Tapping the smiley on a phone may hide the keyboard; check on a real phone.
+- Emoji buttons are labelled with the emoji itself, not a name: screen readers read emoji names on their own; a named list can come with a search box.
+- Only `rem-design.co` and `www.rem-design.co` are accepted (not other subdomains): same rule as the other services; widen on request.
+- The new logo file must be added to the commit with the code that uses it (`git add -A` does it).
+
+Not checked: a real phone, the check-in answer page itself, a box at its character limit. Steps since last review: 0 of 3.
+
+## Queue item: Boosts (emoji reactions, Basecamp's rocket) — built, migration 0033 applied to the database (2026-12-04)
+
+- New table `reactions` (migration `0033_classy_valeria_richards.sql`): project, subject type + id, person, emoji; one row per person per emoji per thing. No foreign key to the thing, so a deleted thing leaves unread boosts behind (harmless; the project's delete removes them).
+- `toggleReaction` (`src/server/reactions/actions.ts`): member or Admin; kind, id and emoji checked; the thing must belong to that project (`subject.ts`); a second click takes your own boost back. Deliberately writes no Activity row (owner's decision 2026-12-04: it would flood the feed).
+- `Reactions` (`src/components/reactions.tsx`): a pill per boost (avatar and emoji), rocket opens 7 quick emojis (👍 👏 ❤️ 😂 😮 🎉 🙏) and a "…" for the whole picker list. Click your own pill to take it back.
+- Placed on: message posts and comments, chat lines (rocket shows on hover), files and file comments, docs and doc comments, links, to-dos and comments, cards and comments, events and comments.
+- Tests: `tests/unit/reactions.test.ts`, `tests/integration/reactions.test.ts` (needs the migration; run only with the owner's OK). 171 unit tests pass.
+- Checked in Chrome: add and take back a boost on a doc, quick row on one line ending in "+" (the full list opens from it), Chat rocket floating on hover. Integration test passes (2 tests). Not checked: phone width, the Chat 10-second refresh showing others' boosts, the other pages.
+- Steps since last review: 1 of 3.
+- Follow-up (owner): a panel near the bottom of a short page was cut off and the page could not scroll. Both panels (boosts and the comment/Chat emoji picker) now open up or down by the room below the button, decided at each click (`src/lib/use-open-up.ts`). Boost quick row is one line ending in "+". Chat rocket floats over the bubble corner on hover.
