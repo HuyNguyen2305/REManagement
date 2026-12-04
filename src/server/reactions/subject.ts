@@ -30,6 +30,10 @@ const PROJECT_OF: Record<ReactionType, (id: string) => ReturnType<typeof sql>> =
     event: (id) => sql`select project_id from events where id = ${id}`,
     event_comment: (id) =>
       sql`select e.project_id from event_comments c join events e on e.id = c.event_id where c.id = ${id}`,
+    checkin_answer: (id) =>
+      sql`select project_id from checkin_answers where id = ${id}`,
+    checkin_answer_reply: (id) =>
+      sql`select a.project_id from checkin_answer_replies r join checkin_answers a on a.id = r.answer_id where r.id = ${id}`,
   };
 
 export async function projectOf(type: ReactionType, id: string) {

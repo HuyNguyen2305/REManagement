@@ -9,6 +9,8 @@ import { MenuDots } from "@/components/tool-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { COMMENT_MAX } from "@/lib/comment";
+import { Reactions } from "@/components/reactions";
+import type { Boost } from "@/lib/reactions";
 import { ReplyItem } from "@/components/checkins/reply-item";
 import {
   editAnswer,
@@ -26,6 +28,7 @@ export function AnswerItem({
   edited,
   mine,
   myId,
+  boosts,
   replies,
 }: {
   projectId: string;
@@ -34,12 +37,14 @@ export function AnswerItem({
   edited: boolean;
   mine: boolean;
   myId: string;
+  boosts: Boost[];
   replies: {
     id: string;
     authorId: string;
     name: string;
     when: string;
     body: string;
+    boosts: Boost[];
   }[];
 }) {
   const [replying, setReplying] = useState(false);
@@ -170,6 +175,14 @@ export function AnswerItem({
           )}
         </Popover>
       </div>
+      <Reactions
+        projectId={projectId}
+        type="checkin_answer"
+        id={id}
+        viewerId={myId}
+        items={boosts}
+        className="mt-1.5"
+      />
       {replies.length > 0 && (
         <ul className="mt-2 flex flex-col gap-2 border-l-2 pl-3">
           {replies.map((r) => (
@@ -181,6 +194,8 @@ export function AnswerItem({
               when={r.when}
               body={r.body}
               mine={r.authorId === myId}
+              viewerId={myId}
+              boosts={r.boosts}
             />
           ))}
         </ul>

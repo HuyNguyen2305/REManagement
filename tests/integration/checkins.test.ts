@@ -527,6 +527,35 @@ d(
     const reply = page!.days[0].answers[0].replies;
     expect(reply.map((r) => [r.name, r.body])).toEqual([["Bình", "Tốt"]]);
 
+    // boosts: any member on an answer and on a reply; a stranger and another project are refused
+    const { toggleReaction } = await import("@/server/reactions/actions");
+    const rid = (await q.getQuestion(projectId, row.id, ids.an))!.days[0]
+      .answers[0].replies[0].id;
+    expect(
+      await toggleReaction(projectId, "checkin_answer", ans.id, "👍"),
+    ).toEqual({});
+    expect(
+      await toggleReaction(projectId, "checkin_answer_reply", rid, "🚀"),
+    ).toEqual({});
+    expect(
+      await toggleReaction(otherProjectId, "checkin_answer", ans.id, "👍"),
+    ).toEqual({ error: "That no longer exists." });
+    const { listReactions } = await import("@/server/reactions/queries");
+    expect(
+      [...(await listReactions("checkin_answer", [ans.id])).get(ans.id)!].map(
+        (b) => b.emoji,
+      ),
+    ).toEqual(["👍"]);
+    expect(
+      (await listReactions("checkin_answer_reply", [rid])).get(rid)!,
+    ).toHaveLength(1);
+    expect(
+      await toggleReaction(projectId, "checkin_answer", ans.id, "👍"),
+    ).toEqual({}); // taken back
+    expect(
+      (await listReactions("checkin_answer", [ans.id])).get(ans.id),
+    ).toBeUndefined();
+
     // only the author deletes: the answer's author and an Admin are refused
     as(ids.an, "admin");
     expect(await c.deleteReply(projectId, reply[0].id)).toEqual({
@@ -544,6 +573,7 @@ d(
     await expect(
       c.replyToAnswer(projectId, ans.id, {}, say("x")),
     ).rejects.toThrow("NOT_FOUND");
+    await db.delete(s.reactions).where(eq(s.reactions.subjectId, rid)); // boosts are not tied to what they are on
     await db.delete(s.checkinAnswers).where(eq(s.checkinAnswers.id, ans.id));
     expect(
       await db

@@ -7,6 +7,8 @@ import { PendingButton } from "@/components/pending-button";
 import { Popover } from "@/components/popover";
 import { MenuDots } from "@/components/tool-menu";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Reactions } from "@/components/reactions";
+import type { Boost } from "@/lib/reactions";
 import { deleteReply } from "@/server/checkins/actions";
 
 // One reply under an answer; the author's own has a "..." menu with Delete (asks first, for good).
@@ -17,6 +19,8 @@ export function ReplyItem({
   when,
   body,
   mine,
+  viewerId,
+  boosts,
 }: {
   projectId: string;
   id: string;
@@ -24,16 +28,26 @@ export function ReplyItem({
   when: string;
   body: string;
   mine: boolean;
+  viewerId: string;
+  boosts: Boost[];
 }) {
   const [confirming, setConfirming] = useState(false);
   return (
     <li className="flex items-start gap-1 text-sm">
-      <p className="min-w-0 flex-1 leading-relaxed break-words whitespace-pre-wrap">
+      <div className="min-w-0 flex-1 leading-relaxed break-words whitespace-pre-wrap">
         <span className="font-semibold">{name}</span>
         <span className="text-muted-foreground"> · {when}</span>
         <br />
         {body}
-      </p>
+        <Reactions
+          projectId={projectId}
+          type="checkin_answer_reply"
+          id={id}
+          viewerId={viewerId}
+          items={boosts}
+          className="mt-1"
+        />
+      </div>
       {mine && (
         <Popover
           label="Reply options"
