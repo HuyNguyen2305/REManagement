@@ -1,4 +1,4 @@
-import { MENU_ROW } from "@/components/tool-menu";
+import { MENU_ROW } from "@/components/menu-styles";
 import { MoreVertical } from "lucide-react";
 import { Popover } from "@/components/popover";
 

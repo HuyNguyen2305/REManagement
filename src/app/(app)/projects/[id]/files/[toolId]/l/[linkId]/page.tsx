@@ -4,13 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { DriveLinkIcon } from "@/components/files/drive-link-icon";
 import { Popover } from "@/components/popover";
-import {
-  CopyLink,
-  MENU_ITEM,
-  MENU_PANEL,
-  MENU_TRIGGER,
-  MenuDots,
-} from "@/components/tool-menu";
+import { CopyLink, MenuDots } from "@/components/tool-menu";
+import { MENU_ITEM, MENU_PANEL, MENU_TRIGGER } from "@/components/menu-styles";
 import { buttonVariants } from "@/components/ui/button";
 import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
 import { formatDay } from "@/lib/format";

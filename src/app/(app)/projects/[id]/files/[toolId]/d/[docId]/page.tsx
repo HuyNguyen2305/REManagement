@@ -6,13 +6,8 @@ import { BackLink } from "@/components/back-link";
 import { CommentForm } from "@/components/comment-form";
 import { CommentList } from "@/components/comment-list";
 import { Popover } from "@/components/popover";
-import {
-  CopyLink,
-  MENU_ITEM,
-  MENU_PANEL,
-  MENU_TRIGGER,
-  MenuDots,
-} from "@/components/tool-menu";
+import { CopyLink, MenuDots } from "@/components/tool-menu";
+import { MENU_ITEM, MENU_PANEL, MENU_TRIGGER } from "@/components/menu-styles";
 import { PageFrame, PanelBar, Workspace } from "@/components/workspace";
 import { formatDay } from "@/lib/format";
 import { requireTool } from "@/server/access";
