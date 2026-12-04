@@ -19,7 +19,7 @@ export function PasswordForm() {
       // Remount on success so the three fields clear.
       key={state.ok ? "done" : "form"}
       onSubmit={submitKeeping(action, start)}
-      className="mt-6 flex max-w-md flex-col gap-4"
+      className="mt-3 flex flex-col gap-4"
     >
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="current">Current password</Label>

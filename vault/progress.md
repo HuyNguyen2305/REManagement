@@ -998,3 +998,11 @@ Steps since last review: 0 of 3.
 - Tests: `tests/unit/profile.test.ts`; `tests/integration/profile.test.ts` (needs the migration; run with the owner's OK).
 - Steps since last review: 2 of 3.
 - Checked: integration tests pass (2). In Chrome: saved a Vietnamese name and job title ("Saved.", accents kept, the bottom-bar initials changed), then restored the test account's original name and cleared the title (confirmed in the database). Not checked: phone width, the job title on Admin → Users (same list code as the email).
+
+## User settings — rework to a popup (2026-12-04, built, not committed)
+
+- Owner: settings do not need big pages; a popup is enough; the colour slider stays where it was; dark mode / light / device is **later** ("the mode can be discussed and built later"); footer features should open as a fixed sheet rising from the bottom, as big as the other pages (for wide pages like Card Table or the calendar, the page underneath slowly fades away as the sheet rises).
+- Done: the `/settings` pages (list, profile, password, preferences) are deleted. Avatar menu = colour slider, Account & Settings, Log out. "Account & Settings" opens one centred popup (`SettingsDialog`) with My Profile and Change password; the forms moved to `src/components/settings/`, rules, actions and tests unchanged. `AccountMenu` (client) owns the menu and the popup; `BottomBar` passes name, hue, job title and email.
+- Checked in Chrome: menu, popup, Esc closes. Not checked: saving from inside the popup (same forms as checked before), phone height with the keyboard open.
+- Steps since last review: 3 of 3 (this rework revises steps 1 to 3). Review 22 is due next, on this final shape, before the sheet work.
+- Next (planned, owner-approved direction): sheet component (fixed, page-sized, rises from the bottom, the page beneath fades), via Next intercepting routes so the same address also works as a full page; then My Tasks as the first sheet, then My Events and My Activity, then My Drafts (avatar menu).

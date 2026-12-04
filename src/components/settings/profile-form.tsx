@@ -25,12 +25,12 @@ export function ProfileForm({
   return (
     <form
       onSubmit={submitKeeping(action, start)}
-      className="mt-6 flex max-w-md flex-col gap-4"
+      className="mt-3 flex flex-col gap-4"
     >
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="name">Name</Label>
+        <Label htmlFor="profile-name">Name</Label>
         <Input
-          id="name"
+          id="profile-name"
           name="name"
           defaultValue={name}
           maxLength={PROFILE_NAME_MAX}
@@ -39,9 +39,9 @@ export function ProfileForm({
         />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="jobTitle">Job title</Label>
+        <Label htmlFor="profile-title">Job title</Label>
         <Input
-          id="jobTitle"
+          id="profile-title"
           name="jobTitle"
           defaultValue={jobTitle}
           maxLength={JOB_TITLE_MAX}
@@ -50,9 +50,9 @@ export function ProfileForm({
         />
       </div>
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="profile-email">Email</Label>
         <Input
-          id="email"
+          id="profile-email"
           value={email}
           readOnly
           aria-describedby="email-note"
