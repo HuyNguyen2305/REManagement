@@ -1,6 +1,6 @@
 "use server";
 
-import { and, eq, TransactionRollbackError } from "drizzle-orm";
+import { and, eq, sql, TransactionRollbackError } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -131,6 +131,41 @@ export async function deleteChat(
   if (typeof result === "string") return { error: result };
   // After the commit: a Storage failure leaves stray files, never a half-deleted message.
   await deleteObjects(result);
+  refresh(projectId);
+  return { ok: true };
+}
+
+// Only the author edits what they said (not even an Admin). The text follows the sending rules; files stay as they were.
+export async function editChat(
+  projectId: string,
+  messageId: string,
+  _prev: ChatState,
+  formData: FormData,
+): Promise<ChatState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(messageId)) return { error: GONE };
+  const [msg] = await db
+    .select({
+      authorId: chatMessages.authorId,
+      files: sql<number>`(select count(*) from chat_attachments a where a.message_id = ${chatMessages.id})::int`,
+    })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.id, messageId),
+        eq(chatMessages.projectId, projectId),
+        inActiveTool(chatMessages.toolId),
+      ),
+    );
+  if (!msg) return { error: GONE };
+  if (msg.authorId !== user.id)
+    return { error: "You can only edit your own messages." };
+  const parsed = parseChatMessage(formData.get("body"), msg.files > 0);
+  if ("error" in parsed) return parsed;
+  await db
+    .update(chatMessages)
+    .set({ body: parsed.body, editedAt: new Date() })
+    .where(eq(chatMessages.id, messageId));
   refresh(projectId);
   return { ok: true };
 }

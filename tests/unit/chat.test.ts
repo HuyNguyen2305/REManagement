@@ -19,6 +19,7 @@ const line = (id: string, authorId: string, at: string): ChatLine => ({
   authorName: authorId,
   body: id,
   createdAt: new Date(at),
+  editedAt: null,
   attachments: [],
 });
 

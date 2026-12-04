@@ -131,6 +131,34 @@ d(
   },
 );
 
+d(
+  "only the author edits a message; the text rules apply and it is marked edited",
+  async () => {
+    as(ids.an);
+    await chat.sendChat(projectId, toolId, {}, body("sai chính tả"));
+    const id = (await q.listChat(toolId, 50)).lines.find(
+      (l) => l.body === "sai chính tả",
+    )!.id;
+    const edit = (text: string) => {
+      const f = new FormData();
+      f.set("body", text);
+      return chat.editChat(projectId, id, {}, f);
+    };
+    expect(await edit("  đúng chính tả ")).toEqual({ ok: true });
+    const line = (await q.listChat(toolId, 50)).lines.find((l) => l.id === id)!;
+    expect(line.body).toBe("đúng chính tả");
+    expect(line.editedAt).not.toBeNull();
+    expect(await edit("   ")).toHaveProperty("error"); // nothing to say and no files
+    as(ids.binh, "admin");
+    expect(await edit("của tôi")).toHaveProperty("error"); // not even an Admin
+    as(ids.an);
+    expect(
+      (await q.listChat(toolId, 50)).lines.find((l) => l.id === id)?.body,
+    ).toBe("đúng chính tả");
+    await db.delete(s.chatMessages).where(eq(s.chatMessages.id, id)); // the other tests count messages and Activity
+  },
+);
+
 d("a room that is not this project's, or a stranger, cannot send", async () => {
   as(ids.an);
   expect(

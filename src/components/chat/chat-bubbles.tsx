@@ -1,5 +1,6 @@
 import { Avatar } from "@/components/avatar";
 import { BUBBLE_MINE, BUBBLE_THEIRS } from "@/components/chat/bubble";
+import { ChatEdit } from "@/components/chat/chat-edit";
 import { ChatDelete } from "@/components/chat/chat-delete";
 import { ChatFiles } from "@/components/chat/chat-files";
 import { Reactions } from "@/components/reactions";
@@ -107,6 +108,11 @@ function GroupRow({
                   </p>
                 )}
                 {l.body}
+                {l.editedAt && (
+                  <span className="ml-1.5 text-[0.7rem] text-muted-foreground">
+                    (edited)
+                  </span>
+                )}
                 <ChatFiles
                   projectId={projectId}
                   files={l.attachments}
@@ -114,7 +120,15 @@ function GroupRow({
                 />
               </div>
               {(viewer.role === "admin" || l.authorId === viewer.id) && (
-                <span className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
+                <span className="flex opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
+                  {l.authorId === viewer.id && (
+                    <ChatEdit
+                      projectId={projectId}
+                      messageId={l.id}
+                      body={l.body}
+                      hasFiles={l.attachments.length > 0}
+                    />
+                  )}
                   <ChatDelete projectId={projectId} messageId={l.id} />
                 </span>
               )}

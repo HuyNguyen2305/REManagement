@@ -16,6 +16,7 @@ export type ChatLine = {
   authorName: string;
   body: string;
   createdAt: Date;
+  editedAt: Date | null;
   attachments: ChatAttachment[];
 };
 

@@ -641,6 +641,7 @@ export const chatMessages = pgTable(
       .notNull()
       .references(() => users.id),
     body: text("body").notNull(),
+    editedAt: timestamp("edited_at", { withTimezone: true }), // null = never edited; only the author edits
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
