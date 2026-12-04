@@ -64,6 +64,10 @@ export function RichEditor({
         ? [
             // The body keeps only the picture's id (data-image); src is just for showing it while editing.
             Image.extend({
+              // Only our own pictures (with an id): a picture pasted from a website has none and would be dropped on save.
+              parseHTML() {
+                return [{ tag: "img[data-image]" }];
+              },
               addAttributes() {
                 return {
                   ...this.parent?.(),

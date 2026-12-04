@@ -15,13 +15,16 @@ const ids = vi.hoisted(() => ({
   other: crypto.randomUUID(),
 }));
 let actor = ids.me;
+const removed = vi.hoisted(() => [] as string[]);
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 vi.mock("@/lib/storage", () => ({
   signUpload: async (k: string) => `https://upload.test/${k}`,
   signPreviews: async (keys: string[]) =>
     new Map(keys.map((k) => [k, `https://signed.test/${k}`])),
-  deleteObjects: async () => {},
+  deleteObjects: async (keys: string[]) => {
+    removed.push(...keys);
+  },
 }));
 vi.mock("@/server/access", () => ({
   requireMember: async () => ({ user: { id: actor, role: "member" } }),
@@ -31,6 +34,7 @@ const d = test.skipIf(!live);
 let db: typeof import("@/db").db;
 let s: typeof import("@/db/schema");
 let img: typeof import("@/server/docs/images");
+let docs: typeof import("@/server/docs/actions");
 let links: typeof import("@/server/docs/image-links");
 let projectId = "";
 let docId = "";
@@ -41,6 +45,7 @@ beforeAll(async () => {
   ({ db } = await import("@/db"));
   s = await import("@/db/schema");
   img = await import("@/server/docs/images");
+  docs = await import("@/server/docs/actions");
   links = await import("@/server/docs/image-links");
   await db.insert(s.users).values([
     { id: ids.me, email: `di-${ids.me}@example.test`, name: "Me" },
@@ -134,3 +139,57 @@ d("the page links only the pictures of its own doc", async () => {
   expect(out).not.toContain(theirs.storageKey); // another doc's picture is not linked
   expect(out).toContain(`<img data-image="${theirs.id}" />`);
 });
+
+d("a key that a file already uses can't become a picture", async () => {
+  const [{ id: toolId }] = await db
+    .select({ id: s.projectTools.id })
+    .from(s.projectTools)
+    .where(eq(s.projectTools.projectId, projectId));
+  const key = `projects/${projectId}/${crypto.randomUUID()}`;
+  await db.insert(s.files).values({
+    projectId,
+    toolId,
+    name: "a.pdf",
+    size: 1,
+    mimeType: "application/pdf",
+    storageKey: key,
+    uploadedById: ids.me,
+  });
+  expect(await img.addDocImage(projectId, docId, key, 1)).toHaveProperty(
+    "error",
+  );
+});
+
+d(
+  "deleting a draft removes its pictures and asks Storage to delete them",
+  async () => {
+    const [{ id: draft }] = await db
+      .insert(s.documents)
+      .values({
+        projectId,
+        toolId: await toolOf(),
+        authorId: ids.me,
+        title: "x",
+      })
+      .returning({ id: s.documents.id });
+    const key = `projects/${projectId}/${crypto.randomUUID()}`;
+    const added = await img.addDocImage(projectId, draft, key, 1);
+    expect(added).toHaveProperty("id");
+    removed.length = 0;
+    await docs.deleteDraft(projectId, draft);
+    expect(removed).toEqual([key]);
+    const left = await db
+      .select()
+      .from(s.documentImages)
+      .where(eq(s.documentImages.storageKey, key));
+    expect(left).toHaveLength(0);
+  },
+);
+
+const toolOf = async () =>
+  (
+    await db
+      .select({ id: s.projectTools.id })
+      .from(s.projectTools)
+      .where(eq(s.projectTools.projectId, projectId))
+  )[0].id;

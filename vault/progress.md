@@ -1120,3 +1120,7 @@ Diff e09b90c..1eb8b7b. Fixed: (1) a draft doc inside a purged folder is moved to
 ## Step 4a: multi-day event bars in the Calendar grid (2026-12-04)
 
 - `weekBars(events, week)` in `src/lib/calendar.ts` (bar start column, span, lane, cut at the week's edges); the grid is now one row per week with the bars in a layer under the day numbers; chips sit below the bars (`--lanes`). One-day events stay chips; on a phone, bars are hidden and multi-day events stay dots. Unit tests for bars, cuts and lanes; checked in the browser with a 3-day and a 9-day event (deleted after). Review counter: 3 of 3, Review 26 next.
+
+## Review 26 (2026-12-04)
+
+Diff 1eb8b7b..54340cd. Fixed: (1) `addDocImage` refuses a key that a file, version, chat file or picture already uses (`keysInUse`); (2) integration tests for that and for `deleteDraft` removing picture rows and asking Storage to delete the keys; (3) the editor only accepts pictures with an id (`img[data-image]`), so a web picture pasted in is not shown and then lost. Counter: 0 of 3. Idea noted in memory: the 404 page look for dark mode. Next: section 4 (Repeat events, Link and Circle event, scheduled posting) after the pause to push and merge.

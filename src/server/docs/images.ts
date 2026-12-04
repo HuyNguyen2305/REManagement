@@ -9,6 +9,7 @@ import { keyBelongsToProject, uploadKey } from "@/lib/upload-keys";
 import { isUuid } from "@/lib/uuid";
 import { requireMember } from "@/server/access";
 import { logActivity } from "@/server/activity";
+import { keysInUse } from "@/server/files/key-use";
 import { inActiveTool } from "@/server/tool-lookup";
 
 // Who may add pictures to this doc: the same people who may edit it (a draft: its author; a posted doc: its author or an
@@ -66,7 +67,13 @@ export async function addDocImage(
 ): Promise<{ id: string } | { error: string }> {
   const found = await editable(projectId, docId);
   if (!found) return { error: "That doc no longer exists." };
-  if (!keyBelongsToProject(key, projectId) || !Number.isInteger(size))
+  // The key must be fresh: deleting a picture deletes its stored object, so a key that a file or chat file already uses
+  // would take that file with it.
+  if (
+    !keyBelongsToProject(key, projectId) ||
+    !Number.isInteger(size) ||
+    (await keysInUse([key]))
+  )
     return { error: "That picture can't be added." };
   const id = await db.transaction(async (tx) => {
     const [row] = await tx
