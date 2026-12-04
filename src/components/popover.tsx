@@ -12,6 +12,7 @@ export function Popover({
   panelClassName,
   closeOnSubmit = true,
   defaultOpen = false,
+  onOpenChange,
   children,
 }: {
   trigger: React.ReactNode;
@@ -22,6 +23,8 @@ export function Popover({
   closeOnSubmit?: boolean;
   // Open on first render (a card's "Add" button links here); set it only for the first mount.
   defaultOpen?: boolean;
+  // Told when it opens or closes (a menu that changes its own content resets it when it closes).
+  onOpenChange?: (open: boolean) => void;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -76,10 +79,14 @@ export function Popover({
     <details
       ref={ref}
       // autoFocus does nothing inside a closed <details>, so a field marked data-autofocus gets focus when it opens.
-      onToggle={(e) =>
-        e.currentTarget.open &&
-        e.currentTarget.querySelector<HTMLElement>("[data-autofocus]")?.focus()
-      }
+      onToggle={(e) => {
+        const open = e.currentTarget.open;
+        if (open)
+          e.currentTarget
+            .querySelector<HTMLElement>("[data-autofocus]")
+            ?.focus();
+        onOpenChange?.(open);
+      }}
       className="group/pop relative"
     >
       <summary

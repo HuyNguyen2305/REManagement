@@ -148,6 +148,10 @@ d(
     const line = (await q.listChat(toolId, 50)).lines.find((l) => l.id === id)!;
     expect(line.body).toBe("đúng chính tả");
     expect(line.editedAt).not.toBeNull();
+    expect(await edit("đúng chính tả")).toEqual({ ok: true }); // the same text again
+    expect(
+      (await q.listChat(toolId, 50)).lines.find((l) => l.id === id)?.editedAt,
+    ).toEqual(line.editedAt); // and it is not marked edited again
     expect(await edit("   ")).toHaveProperty("error"); // nothing to say and no files
     as(ids.binh, "admin");
     expect(await edit("của tôi")).toHaveProperty("error"); // not even an Admin

@@ -1,6 +1,6 @@
 import { Avatar } from "@/components/avatar";
 import { BUBBLE_MINE, BUBBLE_THEIRS } from "@/components/chat/bubble";
-import { ChatLine } from "@/components/chat/chat-line";
+import { ChatLineView } from "@/components/chat/chat-line";
 import { ChatFiles } from "@/components/chat/chat-files";
 import { Reactions } from "@/components/reactions";
 import type { ChatBlock } from "@/lib/chat";
@@ -75,7 +75,7 @@ function GroupRow({
               mine && "items-end",
             )}
           >
-            <ChatLine
+            <ChatLineView
               projectId={projectId}
               id={l.id}
               body={l.body}

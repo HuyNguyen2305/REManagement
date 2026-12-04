@@ -1,7 +1,8 @@
 "use client";
 
 import { Pencil, Reply, Trash2 } from "lucide-react";
-import { useActionState, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useRef, useState, useTransition } from "react";
 import { MENU_ITEM, MENU_PANEL } from "@/components/menu-styles";
 import { PendingButton } from "@/components/pending-button";
 import { Popover } from "@/components/popover";
@@ -18,7 +19,7 @@ import { CHAT_MAX, quoteText } from "@/server/chat/validate";
 // One chat line like Basecamp's: the bubble, and a "..." beside it on hover (always on touch) with one menu: Edit (only
 // your own line) and Delete (your own, or any as an Admin). Edit happens in place: the bubble widens, the text becomes a
 // box with Save and Never mind under it. Delete asks again inside the menu, because it is for good.
-export function ChatLine({
+export function ChatLineView({
   projectId,
   id,
   body,
@@ -49,6 +50,8 @@ export function ChatLine({
   header: React.ReactNode; // the name and time, drawn on the server
   files: React.ReactNode; // the line's files
 }) {
+  const router = useRouter();
+  const [boosting, boost] = useTransition();
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const form = useRef<HTMLFormElement>(null);
@@ -132,6 +135,7 @@ export function ChatLine({
         <span className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
           <Popover
             label="Message options"
+            onOpenChange={(open) => !open && setConfirming(false)}
             trigger={<MenuDots />}
             triggerClassName="size-6 min-h-0 min-w-0 justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground group-open/pop:bg-muted max-sm:size-11"
             panelClassName={cn(
@@ -177,9 +181,15 @@ export function ChatLine({
                           : `Boost with ${e}`
                       }
                       aria-pressed={myBoosts.includes(e)}
-                      onClick={() => {
-                        void toggleReaction(projectId, "chat", id, e);
-                      }}
+                      disabled={boosting}
+                      onClick={() =>
+                        boost(async () => {
+                          try {
+                            await toggleReaction(projectId, "chat", id, e);
+                          } catch {} // a failed boost just does not show; the refresh below shows what is true
+                          router.refresh();
+                        })
+                      }
                       className={cn(
                         "flex size-8 items-center justify-center rounded-md text-lg outline-none hover:bg-muted focus-visible:bg-muted max-sm:size-10",
                         myBoosts.includes(e) && "bg-muted",

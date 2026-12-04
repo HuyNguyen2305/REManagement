@@ -128,7 +128,11 @@ export function CardTransferDialog({
           </p>
         )}
         <div className="flex gap-2">
-          <Button type="submit" disabled={pending} className="max-sm:h-11">
+          <Button
+            type="submit"
+            disabled={pending || !columnId}
+            className="max-sm:h-11"
+          >
             {pending ? `${verb === "Copy" ? "Copying" : "Moving"}…` : verb}
           </Button>
           <Button

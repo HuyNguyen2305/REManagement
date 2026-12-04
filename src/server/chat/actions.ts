@@ -166,6 +166,7 @@ export async function editChat(
   const [msg] = await db
     .select({
       authorId: chatMessages.authorId,
+      body: chatMessages.body,
       files: sql<number>`(select count(*) from chat_attachments a where a.message_id = ${chatMessages.id})::int`,
     })
     .from(chatMessages)
@@ -181,6 +182,7 @@ export async function editChat(
     return { error: "You can only edit your own messages." };
   const parsed = parseChatMessage(formData.get("body"), msg.files > 0);
   if ("error" in parsed) return parsed;
+  if (parsed.body === msg.body) return { ok: true }; // nothing changed: not "edited"
   await db
     .update(chatMessages)
     .set({ body: parsed.body, editedAt: new Date() })
