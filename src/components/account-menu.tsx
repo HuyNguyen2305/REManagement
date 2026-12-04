@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Palette, Settings } from "lucide-react";
+import { FileText, LogOut, Palette, Settings } from "lucide-react";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/avatar";
 import { HueSlider } from "@/components/hue-slider";
@@ -37,6 +37,19 @@ export function AccountMenu({
           <Palette aria-hidden className="size-4 shrink-0" />
           <HueSlider initial={hue} />
         </div>
+        <button
+          type="button"
+          data-close
+          onClick={() =>
+            window.dispatchEvent(
+              new CustomEvent("open-footer-panel", { detail: "drafts" }),
+            )
+          }
+          className={`${ROW} font-medium hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50`}
+        >
+          <FileText aria-hidden className="size-4 shrink-0" />
+          My Drafts
+        </button>
         <button
           type="button"
           data-close

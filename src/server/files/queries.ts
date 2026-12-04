@@ -19,10 +19,13 @@ import {
   fileVersions,
   files,
   folders,
+  projectTools,
+  projects,
   users,
 } from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
 import { plainText } from "@/server/messages/text";
+import { memberOf } from "@/server/projects/queries";
 
 // One folder's view: its path from the root (for the breadcrumb), subfolders, files, links and docs. folderId null = the tool's root.
 // Docs come only when viewerId is given (it also lets that person see their own drafts). Returns null when the folder is not in this tool.
@@ -364,4 +367,34 @@ export async function listTrash(projectId: string) {
       ),
     }))
     .sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
+}
+
+// My Drafts: my own unposted docs with something saved, across the open projects I belong to (an Admin: any open
+// project), newest edit first. A blank draft, a trashed one and one in a switched-off Docs tool are not listed.
+export async function listMyDrafts(viewer: Parameters<typeof memberOf>[0]) {
+  return db
+    .select({
+      id: documents.id,
+      title: documents.title,
+      updatedAt: documents.updatedAt,
+      toolId: documents.toolId,
+      projectId: projects.id,
+      projectName: projects.name,
+    })
+    .from(documents)
+    .innerJoin(projects, eq(projects.id, documents.projectId))
+    .innerJoin(projectTools, eq(projectTools.id, documents.toolId))
+    .where(
+      and(
+        eq(documents.authorId, viewer.id),
+        isNull(documents.postedAt),
+        isNull(documents.deletedAt),
+        or(ne(documents.title, ""), ne(documents.body, "")),
+        isNull(projects.archivedAt),
+        isNull(projectTools.removedAt),
+        viewer.role === "admin" ? undefined : memberOf(viewer),
+      ),
+    )
+    .orderBy(desc(documents.updatedAt))
+    .limit(100);
 }

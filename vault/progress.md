@@ -1057,3 +1057,9 @@ Fixes, all done:
 Found while checking in the browser, not by the review: a server-rendered panel could not use client pieces (the Filter box, the to-do tick) that the page underneath had not loaded ("Could not find the module ... in the React Client Manifest"). The panels now get plain data from `server/footer-data.ts` and draw it in the browser, as My Notes already did. Rule: never return client components from a server action.
 
 Counter: 0 of 3. Next: My Drafts (avatar menu), then Review 24 after three steps.
+
+## My Drafts (2026-12-04, step 1 of 3 since Review 23)
+
+- Avatar menu "My Drafts" opens a panel (the footer panel host listens for an `open-footer-panel` event, so there is one panel at a time and Esc, links and the drop work the same). `listMyDrafts` in `server/files/queries.ts`: my unposted, untrashed docs with something saved, open projects I belong to (Admin: any), Docs tool on, newest edit first, at most 100. Rows link to the editor; the bin asks "Delete for good?" then calls the editor's `deleteDraft` (author only, no Activity row, like the editor's own button). Test in `tests/integration/docs.test.ts`.
+- Not tried in the browser: a row with a real draft and the delete buttons (the test project has no draft).
+- My Boosts page dropped; My Bookmarks planned in `vault/memory.md`.

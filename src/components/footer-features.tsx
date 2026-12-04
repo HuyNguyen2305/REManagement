@@ -5,17 +5,20 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FooterSheet } from "@/components/footer-sheet";
 import { MyNotesEditor } from "@/components/my-notes-editor";
 import { MyActivityContent } from "@/components/my-activity-content";
+import { MyDraftsContent } from "@/components/my-drafts-content";
 import { MyEventsContent } from "@/components/my-events-content";
 import { MyTasksContent } from "@/components/my-tasks-content";
 import {
   loadMyActivity,
+  loadMyDrafts,
   loadMyEvents,
   loadMyTasks,
 } from "@/server/footer-data";
 
 const DROP_MS = 140; // the same as --dur-dialog-out in globals.css
-type Key = "tasks" | "events" | "activity" | "notes";
-const FEATURES: { key: Key; label: string }[] = [
+// "drafts" has no footer button: the avatar menu opens it (open-footer-panel event).
+type Key = "tasks" | "events" | "activity" | "notes" | "drafts";
+const FEATURES: { key: Exclude<Key, "drafts">; label: string }[] = [
   { key: "tasks", label: "My Tasks" },
   { key: "events", label: "My Events" },
   { key: "activity", label: "My Activity" },
@@ -77,8 +80,22 @@ export function FooterFeatures() {
       void loadMyTasks().then((d) => show(<MyTasksContent {...d} />));
     else if (key === "events")
       void loadMyEvents().then((d) => show(<MyEventsContent {...d} />));
+    else if (key === "drafts")
+      void loadMyDrafts().then((d) => show(<MyDraftsContent {...d} />));
     else void loadMyActivity().then((d) => show(<MyActivityContent {...d} />));
   };
+
+  // The avatar menu asks for My Drafts: open it, or drop it if it is already shown.
+  const toggleRef = useRef(toggle);
+  useEffect(() => {
+    toggleRef.current = toggle;
+  });
+  useEffect(() => {
+    const onAsk = (e: Event) =>
+      toggleRef.current((e as CustomEvent<Key>).detail);
+    window.addEventListener("open-footer-panel", onAsk);
+    return () => window.removeEventListener("open-footer-panel", onAsk);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -109,7 +126,7 @@ export function FooterFeatures() {
       ))}
       {active && (
         <FooterSheet
-          label={FEATURES.find((f) => f.key === active)!.label}
+          label={FEATURES.find((f) => f.key === active)?.label ?? "My Drafts"}
           closing={closing}
           onClose={close}
         >

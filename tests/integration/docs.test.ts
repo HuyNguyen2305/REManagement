@@ -252,3 +252,49 @@ d(
     expect(await view()).toBe("grid");
   },
 );
+
+d("My Drafts lists my own saved drafts only, in my open projects", async () => {
+  await db.insert(s.memberships).values({ projectId, userId: ids.me });
+  const me = { id: ids.me, role: "member" as const };
+  const mine = async () =>
+    (await q.listMyDrafts(me)).filter((x) => x.projectId === projectId);
+
+  const blank = await startedDraft();
+  const saved = await startedDraft();
+  await docs.saveDoc(
+    projectId,
+    saved.id,
+    {},
+    form("draft", "Saved", "<p>a</p>"),
+  );
+  const posted = await startedDraft();
+  await docs.saveDoc(
+    projectId,
+    posted.id,
+    {},
+    form("post", "Posted", "<p>b</p>"),
+  );
+  const titles = async () => (await mine()).map((x) => x.title);
+  expect(await titles()).toEqual(["Saved"]); // not the blank one, not the posted one
+
+  // Not someone else's drafts, and not when I am no longer in the project.
+  expect(await q.listMyDrafts({ id: ids.other, role: "member" })).toEqual([]);
+  await db.delete(s.memberships).where(eq(s.memberships.userId, ids.me));
+  expect(await titles()).toEqual([]);
+  await db.insert(s.memberships).values({ projectId, userId: ids.me });
+
+  // A switched-off Docs tool hides its drafts.
+  await db
+    .update(s.projectTools)
+    .set({ removedAt: new Date() })
+    .where(eq(s.projectTools.id, toolId));
+  try {
+    expect(await titles()).toEqual([]);
+  } finally {
+    await db
+      .update(s.projectTools)
+      .set({ removedAt: null })
+      .where(eq(s.projectTools.id, toolId));
+  }
+  await docs.discardDraft(projectId, blank.id);
+});
