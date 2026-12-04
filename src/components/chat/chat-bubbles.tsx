@@ -84,6 +84,9 @@ function GroupRow({
               canEdit={l.authorId === viewer.id}
               canDelete={viewer.role === "admin" || l.authorId === viewer.id}
               mine={mine}
+              myBoosts={(boosts.get(l.id) ?? [])
+                .filter((x) => x.userId === viewer.id)
+                .map((x) => x.emoji)}
               bubbleClass={mine ? BUBBLE_MINE : BUBBLE_THEIRS}
               header={
                 i === 0 && (

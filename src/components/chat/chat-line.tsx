@@ -10,6 +10,8 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { deleteChat, editChat, type ChatState } from "@/server/chat/actions";
+import { QUICK_EMOJIS } from "@/lib/reactions";
+import { toggleReaction } from "@/server/reactions/actions";
 import { CHAT_MAX } from "@/server/chat/validate";
 
 // One chat line like Basecamp's: the bubble, and a "..." beside it on hover (always on touch) with one menu: Edit (only
@@ -24,6 +26,7 @@ export function ChatLine({
   canEdit,
   canDelete,
   mine,
+  myBoosts,
   bubbleClass,
   header,
   files,
@@ -36,6 +39,7 @@ export function ChatLine({
   canEdit: boolean;
   canDelete: boolean;
   mine: boolean;
+  myBoosts: string[]; // the emojis I already boosted this line with
   bubbleClass: string;
   header: React.ReactNode; // the name and time, drawn on the server
   files: React.ReactNode; // the line's files
@@ -113,7 +117,7 @@ export function ChatLine({
           </>
         )}
       </div>
-      {!editing && (canEdit || canDelete) && (
+      {!editing && (
         <span className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
           <Popover
             label="Message options"
@@ -121,7 +125,7 @@ export function ChatLine({
             triggerClassName="size-6 min-h-0 min-w-0 justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground group-open/pop:bg-muted max-sm:size-11"
             panelClassName={cn(
               MENU_PANEL,
-              "mt-1 w-56",
+              "mt-1 w-64",
               mine ? "right-0 origin-top-right" : "left-0 origin-top-left",
             )}
           >
@@ -150,6 +154,31 @@ export function ChatLine({
               </form>
             ) : (
               <>
+                <div className="flex items-center justify-between gap-0.5 px-1 pb-1">
+                  {QUICK_EMOJIS.map((e) => (
+                    <button
+                      key={e}
+                      type="button"
+                      data-close
+                      aria-label={
+                        myBoosts.includes(e)
+                          ? `Take back ${e}`
+                          : `Boost with ${e}`
+                      }
+                      aria-pressed={myBoosts.includes(e)}
+                      onClick={() => {
+                        void toggleReaction(projectId, "chat", id, e);
+                      }}
+                      className={cn(
+                        "flex size-8 items-center justify-center rounded-md text-lg outline-none hover:bg-muted focus-visible:bg-muted max-sm:size-10",
+                        myBoosts.includes(e) && "bg-muted",
+                      )}
+                    >
+                      {e}
+                    </button>
+                  ))}
+                </div>
+                {(canEdit || canDelete) && <hr className="mx-1 mb-1" />}
                 {canEdit && (
                   <button
                     type="button"
