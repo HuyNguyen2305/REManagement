@@ -17,6 +17,7 @@ export function MessageForm({
   initial,
   submitLabel,
   cancelHref,
+  postAt,
 }: {
   action: (prev: MessageState, formData: FormData) => Promise<MessageState>;
   base: string; // /projects/<id>/messages/<toolId>
@@ -24,6 +25,7 @@ export function MessageForm({
   initial?: { title: string; body: string; categoryId: string | null };
   submitLabel: string;
   cancelHref: string;
+  postAt?: string; // shows "Post later" (a datetime-local value, "" = now); left out once a post is out
 }) {
   const router = useRouter();
   const [body, setBody] = useState(initial?.body ?? "");
@@ -72,6 +74,21 @@ export function MessageForm({
         onChange={setBody}
       />
       <input type="hidden" name="body" value={body} />
+      {postAt !== undefined && (
+        <label className="flex flex-wrap items-center gap-2 text-sm">
+          Post later
+          <input
+            type="datetime-local"
+            name="postAt"
+            defaultValue={postAt}
+            aria-label="Post later (Vietnam time)"
+            className="h-11 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring sm:h-9 sm:text-sm"
+          />
+          <span className="text-muted-foreground">
+            Vietnam time. Leave empty to post now.
+          </span>
+        </label>
+      )}
       {state.error && (
         <p role="alert" className="text-sm text-destructive">
           {state.error}

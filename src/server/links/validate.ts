@@ -8,7 +8,7 @@ export const URL_MAX = 2000;
 
 // Only web addresses are kept (never javascript: and friends), a missing "https://" is added, and hosts (when given) limit
 // where the link may point. The browser's URL parser decides the host, so "docs.google.com@evil.com" is evil.com.
-function parseWebUrl(
+export function parseWebUrl(
   input: string,
   hosts: readonly string[] | null,
 ): { url: string } | { error: string; wrongHost?: true } {

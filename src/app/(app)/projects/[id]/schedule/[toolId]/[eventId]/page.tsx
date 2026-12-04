@@ -1,5 +1,6 @@
 import { BookmarkToggle } from "@/components/bookmark-toggle";
 import { isBookmarked } from "@/server/bookmarks/queries";
+import { CircleDot } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/avatar";
 import { BackLink } from "@/components/back-link";
@@ -10,25 +11,35 @@ import { DateTile } from "@/components/events/event-bits";
 import { EventDialog } from "@/components/events/event-dialog";
 import { ToolMenu } from "@/components/tool-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { eventIcs, whenLine } from "@/lib/calendar";
+import { eventIcs, occurrences, repeatLine, whenLine } from "@/lib/calendar";
 import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
+import { isRealDay } from "@/server/todos/validate";
 import { addEventComment } from "@/server/events/actions";
 import { getEvent } from "@/server/events/queries";
 import { listMembers } from "@/server/projects/queries";
 
 export default async function EventPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string; toolId: string; eventId: string }>;
+  searchParams: Promise<{ on?: string }>;
 }) {
   const { id, toolId, eventId } = await params;
+  const { on } = await searchParams;
   const { user, project, tool } = await requireTool(id, toolId, "schedule");
   const [event, members] = await Promise.all([
     getEvent(project.id, eventId),
     listMembers(project.id),
   ]);
   if (!event || event.toolId !== tool.id) notFound();
+  // A repeat opened from one of its runs shows that run's date (the form and the .ics keep the whole series).
+  const run =
+    event.repeat && on && isRealDay(on)
+      ? occurrences(event, on, on)[0]
+      : undefined;
+  const shown = { ...event, ...run };
   const bookmarked = await isBookmarked(user.id, "event", event.id);
 
   return (
@@ -58,6 +69,10 @@ export default async function EventPage({
                 startTime: event.startTime,
                 endTime: event.endTime,
                 notes: event.notes,
+                link: event.link,
+                circled: event.circled,
+                repeat: event.repeat,
+                repeatUntil: event.repeatUntil,
                 participantIds: event.participants.map((p) => p.id),
               }}
               trigger="Edit"
@@ -74,11 +89,17 @@ export default async function EventPage({
         </PanelBar>
         <article className="mt-8">
           <header className="flex items-start gap-4">
-            <DateTile day={event.startOn} />
+            <DateTile day={shown.startOn} />
             <div className="min-w-0">
               <h1 className="display-title text-2xl break-words sm:text-3xl">
                 {event.title}
               </h1>
+              {event.circled && (
+                <p className="mt-1 inline-flex items-center gap-1 text-sm font-medium text-primary">
+                  <CircleDot aria-hidden className="size-4" />
+                  Circled
+                </p>
+              )}
               <p className="mt-1 flex items-center gap-1.5 text-sm text-muted-foreground">
                 Added by <Avatar name={event.authorName} className="size-5" />
                 <span className="break-words text-foreground">
@@ -90,7 +111,7 @@ export default async function EventPage({
           <dl className="mt-8 grid grid-cols-[5rem_1fr] items-start gap-x-4 gap-y-4 max-sm:grid-cols-1 max-sm:gap-y-1">
             <dt className="font-semibold">When</dt>
             <dd className="flex flex-wrap items-center gap-x-3 gap-y-2 max-sm:mb-3">
-              <span>{whenLine(event)}</span>
+              <span>{whenLine(shown)}</span>
               <a
                 href={`data:text/calendar;charset=utf-8,${encodeURIComponent(eventIcs(event))}`}
                 download="event.ics"
@@ -99,6 +120,29 @@ export default async function EventPage({
                 Add to my calendar
               </a>
             </dd>
+            {event.link && (
+              <>
+                <dt className="font-semibold">Link</dt>
+                <dd className="min-w-0 max-sm:mb-3">
+                  <a
+                    href={event.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="break-all text-primary underline"
+                  >
+                    {event.link}
+                  </a>
+                </dd>
+              </>
+            )}
+            {event.repeat && (
+              <>
+                <dt className="font-semibold">Repeats</dt>
+                <dd className="max-sm:mb-3">
+                  {repeatLine(event.repeat, event.repeatUntil)}
+                </dd>
+              </>
+            )}
             {event.participants.length > 0 && (
               <>
                 <dt className="font-semibold">With</dt>

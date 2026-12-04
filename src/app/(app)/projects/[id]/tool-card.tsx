@@ -104,7 +104,11 @@ async function Preview({
     case "todos":
       return <TodosPreview lists={await listTodoPreview(tool.id)} />;
     case "messages": {
-      const posts = await listLatestMessages(tool.id, 4);
+      const posts = await listLatestMessages(
+        tool.id,
+        4,
+        (await getCurrentUser()).id,
+      );
       return (
         <MessagesPreview
           posts={posts.map((p) => ({

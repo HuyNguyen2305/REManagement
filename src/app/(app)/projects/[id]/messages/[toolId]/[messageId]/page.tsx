@@ -8,7 +8,7 @@ import { CommentList } from "@/components/comment-list";
 import { MessageForm } from "@/components/messages/message-form";
 import { MessageMenu } from "@/components/messages/message-menu";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
-import { formatDay } from "@/lib/format";
+import { formatDay, formatTime, zoneParts } from "@/lib/format";
 import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { addMessageComment, updateMessage } from "@/server/messages/actions";
@@ -24,7 +24,7 @@ export default async function MessagePage({
   const { id, toolId, messageId } = await params;
   const { edit } = await searchParams;
   const { user, project, tool } = await requireTool(id, toolId, "messages");
-  const post = await getMessage(project.id, messageId);
+  const post = await getMessage(project.id, messageId, user.id);
   if (!post || post.toolId !== tool.id) notFound();
   const bookmarked = await isBookmarked(user.id, "message", post.id);
 
@@ -67,6 +67,11 @@ export default async function MessagePage({
               body: post.body,
               categoryId: post.categoryId,
             }}
+            postAt={
+              post.scheduled
+                ? `${zoneParts(post.createdAt).day}T${zoneParts(post.createdAt).time}`
+                : undefined
+            }
             submitLabel="Save changes"
             cancelHref={here}
           />
@@ -75,10 +80,16 @@ export default async function MessagePage({
             <h1 className="display-title text-2xl break-words sm:text-3xl">
               {post.title}
             </h1>
+            {post.scheduled && (
+              <p className="mt-2 inline-block rounded-full bg-muted px-3 py-1 text-sm">
+                Scheduled: only you can see this until it posts.
+              </p>
+            )}
             <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
               <Avatar name={post.authorName} className="size-7" />
               <span>
                 {post.authorName} on {formatDay(post.createdAt)}
+                {post.scheduled && ` at ${formatTime(post.createdAt)}`}
                 {post.categoryName && (
                   <>
                     {" · "}

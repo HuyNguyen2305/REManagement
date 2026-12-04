@@ -5,6 +5,7 @@ import {
   TITLE_MAX,
   cleanBody,
   parseMessageInput,
+  parsePostAt,
   parseMyNotes,
 } from "@/server/messages/validate";
 
@@ -36,6 +37,7 @@ test("title and body rules", () => {
   expect(parseMessageInput(form("  Chào   bạn ", "<p>Xin chào</p>"))).toEqual({
     title: "Chào bạn",
     body: "<p>Xin chào</p>",
+    postAt: null,
   });
   expect(parseMessageInput(form("", "<p>x</p>"))).toHaveProperty("error");
   expect(
@@ -133,4 +135,15 @@ test("a picture keeps only its id: no address, no other attributes, and none wit
   ).toBe(`<p>x</p><img data-image="${id}" />`);
   expect(cleanBody('<img src="https://evil.test/a.png">')).toBe("");
   expect(cleanBody('<img data-image="../../etc">')).toBe("");
+});
+
+test("Post later: Vietnam wall clock, in the future, within a year", () => {
+  const now = new Date("2026-12-04T00:00:00Z");
+  expect(parsePostAt("", now)).toEqual({ postAt: null });
+  expect(parsePostAt("2026-12-09T09:00", now)).toEqual({
+    postAt: new Date("2026-12-09T02:00:00Z"), // 09:00 in UTC+7
+  });
+  expect(parsePostAt("2026-12-03T09:00", now)).toHaveProperty("error");
+  expect(parsePostAt("2028-01-01T09:00", now)).toHaveProperty("error");
+  expect(parsePostAt("tomorrow", now)).toHaveProperty("error");
 });

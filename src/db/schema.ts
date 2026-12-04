@@ -16,6 +16,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { REPEATS } from "@/lib/calendar";
 
 const userRole = pgEnum("user_role", ["admin", "member"]);
 
@@ -428,6 +429,10 @@ export const events = pgTable(
     endOn: date("end_on", { mode: "string" }).notNull(),
     startTime: text("start_time"),
     endTime: text("end_time"),
+    link: text("link"), // an optional web address (a meeting room, a document)
+    circled: boolean("circled").notNull().default(false), // marked as important
+    repeat: text("repeat", { enum: REPEATS }), // null = happens once
+    repeatUntil: date("repeat_until", { mode: "string" }), // null = never ends
     notes: text("notes").notNull().default(""),
     createdById: uuid("created_by_id")
       .notNull()

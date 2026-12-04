@@ -107,7 +107,7 @@ d(
     expect(made.ok).toBe(true);
     const id = made.id!;
 
-    const post = await q.getMessage(projectId, id);
+    const post = await q.getMessage(projectId, id, ids.as);
     expect(post).toMatchObject({
       title: "Chào cả nhà",
       body: "<p>Xin chào</p>",
@@ -128,7 +128,9 @@ d(
         form("Hacked", "<p>x</p>"),
       ),
     ).toHaveProperty("error");
-    expect((await q.getMessage(projectId, id))?.title).toBe("Chào cả nhà");
+    expect((await q.getMessage(projectId, id, ids.as))?.title).toBe(
+      "Chào cả nhà",
+    );
 
     ids.as = ids.author;
     expect(
@@ -138,7 +140,94 @@ d(
     expect(
       await actions.updateMessage(projectId, id, {}, form("Admin", "<p>z</p>")),
     ).toMatchObject({ ok: true });
-    expect((await q.getMessage(projectId, id))?.title).toBe("Admin");
+    expect((await q.getMessage(projectId, id, ids.as))?.title).toBe("Admin");
+  },
+);
+
+d(
+  "a scheduled post is seen only by its author until its time; its Activity row waits too",
+  async () => {
+    ids.as = ids.author;
+    const f = form("Hẹn giờ", "<p>Sau</p>");
+    f.set(
+      "postAt",
+      new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 16),
+    );
+    const made = await actions.createMessage(projectId, toolId, {}, f);
+    expect(made.ok).toBe(true);
+    const id = made.id!;
+
+    expect((await q.getMessage(projectId, id, ids.author))?.scheduled).toBe(
+      true,
+    );
+    expect(await q.getMessage(projectId, id, ids.other)).toBeNull();
+    const titles = async (who: string) =>
+      (await q.listMessages(toolId, who)).all.map((m) => m.title);
+    expect(await titles(ids.author)).toContain("Hẹn giờ");
+    expect(await titles(ids.other)).not.toContain("Hẹn giờ");
+    ids.as = ids.other;
+    expect(
+      await actions.addMessageComment(projectId, id, {}, form("", "x")),
+    ).toHaveProperty("error"); // nobody else can comment yet
+    const { listActivity } = await import("@/server/projects/queries");
+    const feed = await listActivity({ id: ids.admin, role: "admin" } as never, {
+      projectId,
+    });
+    expect(feed.map((a) => a.summary)).not.toContain(
+      "posted a message: Hẹn giờ",
+    );
+
+    // The author's own comment on it waits for the post's time too.
+    ids.as = ids.author;
+    expect(
+      await actions.addMessageComment(projectId, id, {}, form("", "tôi")),
+    ).toMatchObject({ posted: 1 });
+    const seen = async () =>
+      (
+        await listActivity({ id: ids.admin, role: "admin" } as never, {
+          projectId,
+        })
+      ).map((a) => a.summary);
+    expect(await seen()).not.toContain("commented on Hẹn giờ");
+
+    // Posting now (an empty time) makes it visible to everyone.
+    ids.as = ids.author;
+    expect(
+      await actions.updateMessage(
+        projectId,
+        id,
+        {},
+        form("Hẹn giờ", "<p>Sau</p>"),
+      ),
+    ).toMatchObject({ ok: true });
+    expect(await q.getMessage(projectId, id, ids.other)).not.toBeNull();
+    expect(await seen()).toEqual(
+      expect.arrayContaining([
+        "posted a message: Hẹn giờ",
+        "commented on Hẹn giờ",
+      ]),
+    ); // the author's comment came out with the post
+    await actions.deleteMessage(projectId, id);
+  },
+);
+
+d(
+  "deleting a scheduled post leaves nothing in the feed: no waiting rows, no 'deleted' line",
+  async () => {
+    ids.as = ids.author;
+    const f = form("Sẽ xoá", "<p>x</p>");
+    f.set(
+      "postAt",
+      new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 16),
+    );
+    const id = (await actions.createMessage(projectId, toolId, {}, f)).id!;
+    await actions.addMessageComment(projectId, id, {}, form("", "bình luận"));
+    expect(await actions.deleteMessage(projectId, id)).toEqual({ ok: true });
+    const rows = await db
+      .select({ summary: s.activity.summary })
+      .from(s.activity)
+      .where(eq(s.activity.subjectId, id));
+    expect(rows).toEqual([]);
   },
 );
 
@@ -158,15 +247,19 @@ d(
       {},
       form("In second", "<p>b</p>"),
     );
-    const first = (await q.listMessages(toolId)).all.map((m) => m.title);
-    const second = (await q.listMessages(board2)).all.map((m) => m.title);
+    const first = (await q.listMessages(toolId, ids.as)).all.map(
+      (m) => m.title,
+    );
+    const second = (await q.listMessages(board2, ids.as)).all.map(
+      (m) => m.title,
+    );
     expect(first).toContain("In first");
     expect(first).not.toContain("In second");
     expect(second).toEqual(["In second"]);
     // the home card of a board shows only its own posts
-    expect((await q.listLatestMessages(board2, 3)).map((m) => m.title)).toEqual(
-      ["In second"],
-    );
+    expect(
+      (await q.listLatestMessages(board2, 3, ids.as)).map((m) => m.title),
+    ).toEqual(["In second"]);
 
     const [other] = await db
       .insert(s.projects)
@@ -213,10 +306,11 @@ d(
     expect(await actions.addMessageComment(projectId, id, {}, body)).toEqual({
       posted: 1,
     });
-    const post = await q.getMessage(projectId, id);
+    const post = await q.getMessage(projectId, id, ids.as);
     expect(post?.comments.map((c) => c.body)).toEqual(["Đồng ý"]);
     expect(
-      (await q.listMessages(toolId)).all.find((m) => m.id === id)?.commentCount,
+      (await q.listMessages(toolId, ids.as)).all.find((m) => m.id === id)
+        ?.commentCount,
     ).toBe(1);
     const rows = await db
       .select()
@@ -247,7 +341,7 @@ d(
         await actions.addMessageComment(projectId, id, {}, body),
       ).toHaveProperty("error");
       await actions.setPinned(projectId, id, true);
-      expect((await q.getMessage(projectId, id))?.pinnedAt).toBeNull();
+      expect((await q.getMessage(projectId, id, ids.as))?.pinnedAt).toBeNull();
     } finally {
       await setRemoved(toolId, null);
     }
@@ -315,17 +409,19 @@ d(
       ),
     ).toHaveProperty("error");
 
-    const byCat = await q.listMessages(toolId, { categoryId: mine.id });
+    const byCat = await q.listMessages(toolId, ids.as, { categoryId: mine.id });
     expect(byCat.all.map((m) => m.id)).toEqual([a.id]);
     expect(byCat.all[0].categoryName).toBe("Mine");
 
     await actions.setPinned(projectId, b.id!, true);
-    const listed = await q.listMessages(toolId);
+    const listed = await q.listMessages(toolId, ids.as);
     expect(listed.pinned.map((m) => m.id)).toEqual([b.id]);
     expect(listed.all[0].id).toBe(b.id);
 
     await actions.deleteCategory(projectId, mine.id);
-    expect((await q.getMessage(projectId, a.id!))?.categoryId).toBeNull();
+    expect(
+      (await q.getMessage(projectId, a.id!, ids.as))?.categoryId,
+    ).toBeNull();
   },
 );
 
@@ -347,7 +443,7 @@ d(
     expect(await actions.deleteMessage(projectId, mine.id!)).toEqual({
       error: "You can only delete your own messages.",
     });
-    expect(await q.getMessage(projectId, mine.id!)).not.toBeNull();
+    expect(await q.getMessage(projectId, mine.id!, ids.as)).not.toBeNull();
 
     await setRemoved(toolId, new Date());
     ids.as = ids.author;
@@ -362,7 +458,7 @@ d(
     expect(await actions.deleteMessage(projectId, mine.id!)).toEqual({
       ok: true,
     });
-    expect(await q.getMessage(projectId, mine.id!)).toBeNull();
+    expect(await q.getMessage(projectId, mine.id!, ids.as)).toBeNull();
     // a second delete (a double click, another tab) says so, not "only your own"
     expect(await actions.deleteMessage(projectId, mine.id!)).toEqual({
       error: "That message no longer exists.",

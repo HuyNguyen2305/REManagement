@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { ROW, ROW_LINK } from "@/components/row";
-import { formatShortDate } from "@/lib/format";
+import { formatShortDate, formatTime } from "@/lib/format";
 import { plainText } from "@/server/messages/text";
 
 type RowMessage = {
@@ -13,6 +13,7 @@ type RowMessage = {
   categoryEmoji: string | null;
   categoryName: string | null;
   commentCount: number;
+  scheduled: boolean;
 };
 
 // One post: avatar, bold title, "🎉 Category by Author - date - excerpt", and a blue comment count at the right.
@@ -36,8 +37,11 @@ export function MessageRow({
               </span>
             )}
             {!m.categoryName && <span className="mr-1">By</span>}
-            {m.authorName} · {formatShortDate(m.createdAt)} ·{" "}
-            {plainText(m.body)}
+            {m.authorName} ·{" "}
+            {m.scheduled
+              ? `Scheduled for ${formatShortDate(m.createdAt)}, ${formatTime(m.createdAt)}`
+              : formatShortDate(m.createdAt)}{" "}
+            · {plainText(m.body)}
           </p>
         </div>
         {m.commentCount > 0 && (

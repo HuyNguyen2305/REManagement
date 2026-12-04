@@ -1,6 +1,17 @@
 import "server-only";
 import { cache } from "react";
-import { and, asc, desc, eq, exists, inArray, isNull, not } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  inArray,
+  isNull,
+  lte,
+  not,
+  sql,
+} from "drizzle-orm";
 import { db } from "@/db";
 import {
   activity,
@@ -100,6 +111,7 @@ export function listActivity(
       and(
         // Rows from before moving a tool stopped being logged stay in the table but are not shown.
         not(and(eq(activity.verb, "moved"), eq(activity.subjectType, "tool"))!),
+        lte(activity.createdAt, sql`now()`), // a scheduled post's row waits for its time
         projectId
           ? eq(activity.projectId, projectId)
           : and(

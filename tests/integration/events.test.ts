@@ -95,6 +95,47 @@ afterAll(async () => {
     await db.delete(s.users).where(eq(s.users.id, id));
 });
 
+d("a link and a circle are saved and read back", async () => {
+  const made = await actions.createEvent(
+    projectId,
+    toolId,
+    {},
+    form({ ...base, link: "https://meet.google.com/abc", circled: "on" }),
+  );
+  expect(await q.getEvent(projectId, made.id!)).toMatchObject({
+    link: "https://meet.google.com/abc",
+    circled: true,
+  });
+  await actions.deleteEvent(projectId, made.id!);
+});
+
+d("a repeating event is one row that shows once per run in range", async () => {
+  const made = await actions.createEvent(
+    projectId,
+    toolId,
+    {},
+    form({ ...base, repeat: "weekly", repeatUntil: "2026-12-24" }),
+  );
+  const id = made.id!;
+  const list = await q.listEvents(toolId, "2026-12-01", "2027-02-28");
+  expect(list.filter((e) => e.id === id).map((e) => e.startOn)).toEqual([
+    "2026-12-10",
+    "2026-12-17",
+    "2026-12-24",
+  ]);
+  // A range that starts after the first run still finds it, because the row repeats into it.
+  expect(
+    (await q.listEvents(toolId, "2026-12-20", "2026-12-31")).map(
+      (e) => e.startOn,
+    ),
+  ).toEqual(["2026-12-24"]);
+  expect(await q.getEvent(projectId, id)).toMatchObject({
+    repeat: "weekly",
+    repeatUntil: "2026-12-24",
+  });
+  await actions.deleteEvent(projectId, id);
+});
+
 d(
   "an event is saved with people, listed by range, edited, logged and deleted",
   async () => {

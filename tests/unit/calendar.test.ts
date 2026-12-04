@@ -4,7 +4,10 @@ import {
   agendaDays,
   coversDay,
   eventWhen,
+  eventIcs,
+  eventPath,
   formatClock,
+  occurrences,
   weekBars,
   weekStart,
   weeksFrom,
@@ -146,4 +149,134 @@ test("bars that share a day sit on different lanes, and a later one reuses a fre
     ["b", 1],
     ["c", 0],
   ]);
+});
+
+const once = { repeat: null, repeatUntil: null };
+test("occurrences: a plain event is itself, only when it touches the range", () => {
+  const e = { startOn: "2026-12-10", endOn: "2026-12-12", ...once };
+  expect(occurrences(e, "2026-12-01", "2026-12-31")).toEqual([
+    { startOn: "2026-12-10", endOn: "2026-12-12" },
+  ]);
+  expect(occurrences(e, "2026-12-13", "2026-12-31")).toEqual([]);
+});
+
+test("occurrences: weekly keeps the length and stops at 'until'", () => {
+  const e = {
+    startOn: "2026-12-01",
+    endOn: "2026-12-02",
+    repeat: "weekly" as const,
+    repeatUntil: "2026-12-15",
+  };
+  expect(occurrences(e, "2026-12-03", "2027-01-31")).toEqual([
+    { startOn: "2026-12-08", endOn: "2026-12-09" },
+    { startOn: "2026-12-15", endOn: "2026-12-16" },
+  ]);
+  // A run that began before the range but still covers its first day counts.
+  expect(occurrences(e, "2026-12-09", "2026-12-09")).toEqual([
+    { startOn: "2026-12-08", endOn: "2026-12-09" },
+  ]);
+});
+
+test("occurrences: monthly on the 31st takes the last day; yearly Feb 29 takes Feb 28", () => {
+  const m = {
+    startOn: "2026-01-31",
+    endOn: "2026-01-31",
+    repeat: "monthly" as const,
+    repeatUntil: null,
+  };
+  expect(
+    occurrences(m, "2026-02-01", "2026-04-30").map((o) => o.startOn),
+  ).toEqual(["2026-02-28", "2026-03-31", "2026-04-30"]);
+  const y = {
+    startOn: "2024-02-29",
+    endOn: "2024-02-29",
+    repeat: "yearly" as const,
+    repeatUntil: null,
+  };
+  expect(
+    occurrences(y, "2025-01-01", "2028-12-31").map((o) => o.startOn),
+  ).toEqual(["2025-02-28", "2026-02-28", "2027-02-28", "2028-02-29"]);
+});
+
+test("occurrences: weekdays skip the weekend, and first stops at one", () => {
+  const e = {
+    startOn: "2026-12-04",
+    endOn: "2026-12-04",
+    repeat: "weekdays" as const,
+    repeatUntil: null,
+  }; // a Friday
+  expect(
+    occurrences(e, "2026-12-05", "2026-12-09").map((o) => o.startOn),
+  ).toEqual(["2026-12-07", "2026-12-08", "2026-12-09"]);
+  expect(occurrences(e, "2026-12-05", "2026-12-09", true)).toHaveLength(1);
+});
+
+test("event input: repeat and until", () => {
+  const form = (o: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({
+      title: "x",
+      startOn: "2026-12-04",
+      allDay: "on",
+      ...o,
+    }))
+      f.set(k, v);
+    return f;
+  };
+  expect(
+    parseEventInput(form({ repeat: "weekly", repeatUntil: "2027-01-01" })),
+  ).toMatchObject({ repeat: "weekly", repeatUntil: "2027-01-01" });
+  expect(
+    parseEventInput(form({ repeat: "bogus", repeatUntil: "2027-01-01" })),
+  ).toMatchObject({ repeat: null, repeatUntil: null });
+  expect(
+    parseEventInput(form({ repeat: "daily", repeatUntil: "2026-12-01" })),
+  ).toHaveProperty("error");
+});
+
+test("event input: link must be a web address, circle is a switch", () => {
+  const form = (o: Record<string, string>) => {
+    const f = new FormData();
+    for (const [k, v] of Object.entries({
+      title: "x",
+      startOn: "2026-12-04",
+      allDay: "on",
+      ...o,
+    }))
+      f.set(k, v);
+    return f;
+  };
+  expect(
+    parseEventInput(form({ link: "meet.google.com/abc", circled: "on" })),
+  ).toMatchObject({ link: "https://meet.google.com/abc", circled: true });
+  expect(parseEventInput(form({}))).toMatchObject({
+    link: null,
+    circled: false,
+  });
+  expect(parseEventInput(form({ link: "javascript:alert(1)" }))).toHaveProperty(
+    "error",
+  );
+});
+
+test("eventIcs carries the repeat", () => {
+  const base = {
+    id: "a",
+    title: "t",
+    startOn: "2026-12-04",
+    endOn: "2026-12-04",
+    startTime: null,
+    endTime: null,
+    notes: null,
+  };
+  expect(
+    eventIcs({ ...base, repeat: "weekdays", repeatUntil: "2027-01-01" }),
+  ).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR;UNTIL=20270101\r\n");
+});
+
+test("eventPath carries the run's day only for a repeat", () => {
+  const e = { id: "a", startOn: "2026-12-18" };
+  expect(eventPath("/b", { ...e, repeat: null })).toBe("/b/a");
+  expect(eventPath("/b", { ...e, repeat: "weekly" })).toBe(
+    "/b/a?on=2026-12-18",
+  );
 });

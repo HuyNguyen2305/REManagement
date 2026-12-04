@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, lte, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   messageCategories,
@@ -20,6 +20,7 @@ const columns = {
   createdAt: messages.createdAt,
   updatedAt: messages.updatedAt,
   pinnedAt: messages.pinnedAt,
+  scheduled: sql<boolean>`${messages.createdAt} > now()`, // a post date still ahead: only its author sees it
   categoryId: messages.categoryId,
   categoryEmoji: messageCategories.emoji,
   categoryName: messageCategories.name,
@@ -30,12 +31,17 @@ const columns = {
   commentCount: sql<number>`(select count(*) from message_comments c where c.message_id = "messages"."id")::int`,
 };
 
+// A scheduled post (post date still ahead) is seen by its author only.
+const visibleTo = (viewerId: string) =>
+  or(lte(messages.createdAt, sql`now()`), eq(messages.authorId, viewerId));
+
 // Lists need only the start of a post for the 2-line preview, so the rest of a long body is never loaded.
 const excerpt = sql<string>`left(${messages.body}, 600)`;
 
 // Pinned posts first (newest pin first), then the rest in the chosen order. Call only after requireMember.
 export async function listMessages(
   toolId: string,
+  viewerId: string,
   opts: { sort?: MessageSort; categoryId?: string } = {},
 ) {
   const rows = await db
@@ -46,6 +52,7 @@ export async function listMessages(
     .where(
       and(
         eq(messages.toolId, toolId),
+        visibleTo(viewerId),
         opts.categoryId ? eq(messages.categoryId, opts.categoryId) : undefined,
       ),
     )
@@ -61,13 +68,17 @@ export async function listMessages(
 }
 
 // The project-home card: pinned first, then newest, cut in SQL so the other posts are never loaded.
-export function listLatestMessages(toolId: string, limit: number) {
+export function listLatestMessages(
+  toolId: string,
+  limit: number,
+  viewerId: string,
+) {
   return db
     .select(columns)
     .from(messages)
     .innerJoin(users, eq(users.id, messages.authorId))
     .leftJoin(messageCategories, eq(messageCategories.id, messages.categoryId))
-    .where(eq(messages.toolId, toolId))
+    .where(and(eq(messages.toolId, toolId), visibleTo(viewerId)))
     .orderBy(
       sql`${messages.pinnedAt} desc nulls last`,
       desc(messages.createdAt),
@@ -87,14 +98,24 @@ export function listCategories(toolId: string) {
     .orderBy(asc(messageCategories.createdAt), asc(messageCategories.name));
 }
 
-export async function getMessage(projectId: string, messageId: string) {
+export async function getMessage(
+  projectId: string,
+  messageId: string,
+  viewerId: string,
+) {
   if (!isUuid(messageId)) return null;
   const [row] = await db
     .select(columns)
     .from(messages)
     .innerJoin(users, eq(users.id, messages.authorId))
     .leftJoin(messageCategories, eq(messageCategories.id, messages.categoryId))
-    .where(and(eq(messages.id, messageId), eq(messages.projectId, projectId)));
+    .where(
+      and(
+        eq(messages.id, messageId),
+        eq(messages.projectId, projectId),
+        visibleTo(viewerId),
+      ),
+    );
   if (!row) return null;
   const comments = await db
     .select({
