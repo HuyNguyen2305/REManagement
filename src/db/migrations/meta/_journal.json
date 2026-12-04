@@ -302,6 +302,13 @@
       "when": 1796377776756,
       "tag": "0042_many_moonstone",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796378238326,
+      "tag": "0043_wise_victor_mancha",
+      "breakpoints": true
     }
   ]
 }

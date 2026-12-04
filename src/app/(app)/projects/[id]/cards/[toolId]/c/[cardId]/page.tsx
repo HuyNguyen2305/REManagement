@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { Boosts } from "@/components/boosts";
 import { requireTool } from "@/server/access";
 import { addCardComment } from "@/server/cards/actions";
-import { getBoard, getCard } from "@/server/cards/queries";
+import { getBoard, getCard, listCardTargets } from "@/server/cards/queries";
 import { listMembers } from "@/server/projects/queries";
 
 const LABEL = "w-28 shrink-0 text-sm font-semibold";
@@ -34,9 +34,10 @@ export default async function CardPage({
   const card = await getCard(project.id, cardId);
   if (!card || card.toolId !== tool.id) notFound();
   const bookmarked = await isBookmarked(user.id, "card", card.id);
-  const [columns, members] = await Promise.all([
+  const [columns, members, targets] = await Promise.all([
     getBoard(tool.id),
     listMembers(project.id),
+    listCardTargets(project.id),
   ]);
   const base = `/projects/${project.id}/cards/${tool.id}`;
   const here = `${base}/c/${card.id}`;
@@ -63,6 +64,10 @@ export default async function CardPage({
                 board={base}
                 canHold={card.columnHold}
                 onHold={card.onHold}
+                commentsClosed={card.commentsClosed}
+                targets={targets}
+                toolId={tool.id}
+                columnId={card.columnId}
               />
             </div>
           )}
@@ -187,9 +192,15 @@ export default async function CardPage({
                   viewerId: user.id,
                 }}
               />
-              <CommentForm
-                post={addCardComment.bind(null, project.id, card.id)}
-              />
+              {card.commentsClosed ? (
+                <p className="mt-4 text-sm text-muted-foreground">
+                  Comments are closed on this card.
+                </p>
+              ) : (
+                <CommentForm
+                  post={addCardComment.bind(null, project.id, card.id)}
+                />
+              )}
             </section>
           </article>
         )}

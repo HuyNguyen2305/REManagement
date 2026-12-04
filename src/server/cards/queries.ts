@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   cardAssignees,
@@ -7,6 +7,7 @@ import {
   cardComments,
   cards,
   cardSteps,
+  projectTools,
   users,
 } from "@/db/schema";
 import { byColumnOrder } from "@/lib/cards";
@@ -119,6 +120,39 @@ export async function getBoard(toolId: string): Promise<BoardColumn[]> {
   });
 }
 
+// Every Card Table of the project that is switched on, each with its columns in board order: where a card can be moved or
+// copied to. Call only after requireMember.
+export async function listCardTargets(projectId: string) {
+  const tables = await db
+    .select({ id: projectTools.id, name: projectTools.name })
+    .from(projectTools)
+    .where(
+      and(
+        eq(projectTools.projectId, projectId),
+        eq(projectTools.kind, "cards"),
+        isNull(projectTools.removedAt),
+      ),
+    )
+    .orderBy(asc(projectTools.position), asc(projectTools.name));
+  if (tables.length === 0) return [];
+  const columns = await db
+    .select()
+    .from(cardColumns)
+    .where(
+      inArray(
+        cardColumns.toolId,
+        tables.map((t) => t.id),
+      ),
+    );
+  return tables.map((t) => ({
+    ...t,
+    columns: columns
+      .filter((c) => c.toolId === t.id)
+      .sort(byColumnOrder)
+      .map((c) => ({ id: c.id, name: c.name })),
+  }));
+}
+
 // One column (for the Not now and Done pages) with all its cards, newest move first. Null when missing or in another project.
 export async function getRail(projectId: string, columnId: string) {
   if (!isUuid(columnId)) return null;
@@ -147,6 +181,7 @@ export async function getCard(projectId: string, cardId: string) {
       notes: cards.notes,
       dueOn: cards.dueOn,
       onHold: cards.onHold,
+      commentsClosed: cards.commentsClosed,
       createdAt: cards.createdAt,
       authorName: users.name,
       columnId: cards.columnId,

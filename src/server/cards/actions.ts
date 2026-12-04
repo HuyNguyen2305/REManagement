@@ -9,6 +9,7 @@ import {
   cardComments,
   cards,
   cardSteps,
+  projectTools,
 } from "@/db/schema";
 import { parseComment } from "@/lib/comment";
 import { isColumnColor, placeAt } from "@/lib/cards";
@@ -25,7 +26,7 @@ import {
   parseStepInput,
 } from "./validate";
 
-export type CardState = { error?: string; ok?: boolean };
+export type CardState = { error?: string; ok?: boolean; href?: string }; // href: where to go after a move or copy
 
 const GONE = "That card no longer exists.";
 const COLUMN_GONE = "That column no longer exists.";
@@ -434,7 +435,7 @@ export async function addCardComment(
   if ("error" in parsed) return parsed;
   const ok = await db.transaction(async (tx) => {
     const [card] = await tx
-      .select({ title: cards.title })
+      .select({ title: cards.title, closed: cards.commentsClosed })
       .from(cards)
       .where(
         and(
@@ -444,6 +445,7 @@ export async function addCardComment(
         ),
       );
     if (!card) return false;
+    if (card.closed) return "closed" as const;
     await tx
       .insert(cardComments)
       .values({ cardId, authorId: user.id, body: parsed.body });
@@ -457,9 +459,203 @@ export async function addCardComment(
     });
     return true;
   });
+  if (ok === "closed") return { error: "Comments are closed on this card." };
   if (!ok) return { error: GONE };
   refresh(projectId);
   return { posted: (prev.posted ?? 0) + 1 }; // a new value each time, so the form can clear itself
+}
+
+// The column a card is being moved or copied to: it must be in a Card Table of this project that is switched on.
+// Locks the column, so two people dropping cards into it take turns.
+async function targetColumn(
+  tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
+  projectId: string,
+  columnId: string,
+) {
+  const [col] = await tx
+    .select({
+      id: cardColumns.id,
+      name: cardColumns.name,
+      toolId: cardColumns.toolId,
+      tableName: projectTools.name,
+    })
+    .from(cardColumns)
+    .innerJoin(projectTools, eq(projectTools.id, cardColumns.toolId))
+    .where(
+      and(
+        eq(cardColumns.id, columnId),
+        eq(cardColumns.projectId, projectId),
+        eq(projectTools.kind, "cards"),
+        isNull(projectTools.removedAt),
+      ),
+    )
+    .for("update", { of: cardColumns });
+  return col;
+}
+const cardHref = (projectId: string, toolId: string, cardId: string) =>
+  `/projects/${projectId}/cards/${toolId}/c/${cardId}`;
+
+// "Move…": the card itself goes to a column of any Card Table of the project (its comments, subtasks and boosts go with it),
+// to the end of that column.
+export async function moveCardToTable(
+  projectId: string,
+  cardId: string,
+  columnId: string,
+): Promise<CardState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(cardId) || !isUuid(columnId)) return { error: GONE };
+  const result = await db.transaction(async (tx) => {
+    const [card] = await tx
+      .select({
+        toolId: cards.toolId,
+        columnId: cards.columnId,
+        title: cards.title,
+      })
+      .from(cards)
+      .where(
+        and(
+          eq(cards.id, cardId),
+          eq(cards.projectId, projectId),
+          inActiveTool(cards.toolId),
+        ),
+      );
+    if (!card) return { error: GONE };
+    const col = await targetColumn(tx, projectId, columnId);
+    if (!col) return { error: COLUMN_GONE };
+    if (col.id === card.columnId) return { toolId: col.toolId };
+    const [last] = await tx
+      .select({ at: max(cards.position) })
+      .from(cards)
+      .where(eq(cards.columnId, col.id));
+    await tx
+      .update(cards)
+      .set({
+        toolId: col.toolId,
+        columnId: col.id,
+        position: (last?.at ?? -1) + 1,
+        onHold: false,
+        movedAt: new Date(),
+      })
+      .where(eq(cards.id, cardId));
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "moved",
+      subjectType: "card",
+      subjectId: cardId,
+      summary:
+        col.toolId === card.toolId
+          ? `moved the card ${card.title} to ${col.name}`
+          : `moved the card ${card.title} to ${col.tableName}, ${col.name}`,
+    });
+    return { toolId: col.toolId };
+  });
+  if ("error" in result) return { error: result.error };
+  refresh(projectId);
+  return { ok: true, href: cardHref(projectId, result.toolId, cardId) };
+}
+
+// "Copy…": a new card in a column of any Card Table of the project with the same title, notes, due day, people and
+// subtasks (all open). Comments, boosts and bookmarks are not copied. The copy is "added by" whoever copied it.
+export async function copyCard(
+  projectId: string,
+  cardId: string,
+  columnId: string,
+): Promise<CardState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(cardId) || !isUuid(columnId)) return { error: GONE };
+  const result = await db.transaction(async (tx) => {
+    const [card] = await tx
+      .select()
+      .from(cards)
+      .where(
+        and(
+          eq(cards.id, cardId),
+          eq(cards.projectId, projectId),
+          inActiveTool(cards.toolId),
+        ),
+      );
+    if (!card) return { error: GONE };
+    const col = await targetColumn(tx, projectId, columnId);
+    if (!col) return { error: COLUMN_GONE };
+    const [last] = await tx
+      .select({ at: max(cards.position) })
+      .from(cards)
+      .where(eq(cards.columnId, col.id));
+    const [copy] = await tx
+      .insert(cards)
+      .values({
+        projectId,
+        toolId: col.toolId,
+        columnId: col.id,
+        title: card.title,
+        notes: card.notes,
+        dueOn: card.dueOn,
+        position: (last?.at ?? -1) + 1,
+        createdById: user.id,
+      })
+      .returning({ id: cards.id });
+    const people = await tx
+      .select({ userId: cardAssignees.userId })
+      .from(cardAssignees)
+      .where(eq(cardAssignees.cardId, cardId));
+    if (people.length)
+      await tx
+        .insert(cardAssignees)
+        .values(people.map((p) => ({ cardId: copy.id, userId: p.userId })));
+    const steps = await tx
+      .select()
+      .from(cardSteps)
+      .where(eq(cardSteps.cardId, cardId))
+      .orderBy(cardSteps.position, cardSteps.createdAt);
+    if (steps.length)
+      await tx.insert(cardSteps).values(
+        steps.map((s, position) => ({
+          cardId: copy.id,
+          projectId,
+          title: s.title,
+          assigneeId: s.assigneeId,
+          dueOn: s.dueOn,
+          position,
+        })),
+      );
+    await logActivity(tx, {
+      projectId,
+      actorId: user.id,
+      verb: "added",
+      subjectType: "card",
+      subjectId: copy.id,
+      summary: `copied the card ${card.title} to ${col.name}`,
+    });
+    return { toolId: col.toolId, id: copy.id };
+  });
+  if ("error" in result) return { error: result.error };
+  refresh(projectId);
+  return { ok: true, href: cardHref(projectId, result.toolId, result.id) };
+}
+
+// "Close comments" / "Open comments": a closed card takes no new comments (the old ones stay).
+export async function setCommentsClosed(
+  projectId: string,
+  cardId: string,
+  closed: boolean,
+): Promise<CardState> {
+  await requireMember(projectId);
+  if (!isUuid(cardId)) return { error: GONE };
+  const [row] = await db
+    .update(cards)
+    .set({ commentsClosed: closed })
+    .where(
+      and(
+        eq(cards.id, cardId),
+        eq(cards.projectId, projectId),
+        inActiveTool(cards.toolId),
+      ),
+    )
+    .returning({ id: cards.id });
+  if (!row) return { error: GONE };
+  refresh(projectId);
+  return { ok: true };
 }
 
 // Put a card on hold or release it. Only in a column that has On hold enabled.

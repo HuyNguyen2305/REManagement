@@ -712,6 +712,7 @@ export const cards = pgTable(
     notes: text("notes").notNull().default(""), // sanitised HTML from the rich editor
     dueOn: date("due_on", { mode: "string" }), // a calendar day, no time zone
     onHold: boolean("on_hold").notNull().default(false),
+    commentsClosed: boolean("comments_closed").notNull().default(false), // no new comments; the old ones stay
     position: integer("position").notNull().default(0),
     createdById: uuid("created_by_id")
       .notNull()
