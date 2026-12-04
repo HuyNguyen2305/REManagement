@@ -1192,6 +1192,7 @@ Diff a0f014d..5db8fbc (6a to 6c, boosts on answers and replies) plus dead-code c
 Section order from the owner: 2, 3, 4, 5, 6, 8, then 1 and 7. Done: 2, 3, 4, 5 (5a to 5c), and in section 6: 6a, 6b (with boosts), 6c, Review 29 and its fixes, 6d. Last commit: `4a4decf` on `claude/work`, pushed. Review counter: 1 of 3 (6d). The owner opens the PR and merges; Claude never does.
 
 **Rest of section 6 (plan approved by the owner, in this order; notifications and emails are left to section 7):**
+
 - 6e "All linked items are done" hint on a key result, with a **Mark done** button (uses `setKeyResultStatus`; the status never changes by itself). No migration.
 - 6f Link files and messages to key results: migration 0047 (`roadmap_links.file_id`, `message_id`, keep the "exactly one target" check); picker gets File and Message; they show as chips only and do not count toward progress (owner OK'd). Ask before the migration. **Review 30 after 6f.**
 - 6g Owner and effort roll-ups: a third Roadmap tab, People (per owner: counts by status, effort S/M/L on open key results, an Unassigned row). No migration.
