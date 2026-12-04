@@ -11,7 +11,12 @@ import {
   ListOrdered,
   Quote,
 } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
+
+// "example.com" would become a path inside this app, so add https:// unless a scheme is there.
+const withScheme = (typed: string) =>
+  /^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : `https://${typed}`;
 
 // Tiptap with only what the server's sanitiser keeps. Calls onChange with HTML.
 export function RichEditor({
@@ -23,6 +28,8 @@ export function RichEditor({
   onChange: (html: string) => void;
   label: string;
 }) {
+  const [linking, setLinking] = useState(false);
+  const [address, setAddress] = useState("");
   const editor = useEditor({
     immediatelyRender: false, // server render has no editor; avoids a hydration mismatch
     extensions: [
@@ -48,6 +55,29 @@ export function RichEditor({
   if (!editor) return <div className="min-h-64 rounded-lg border" />;
 
   const run = (f: () => boolean) => f();
+  const closeLink = () => {
+    setLinking(false);
+    setAddress("");
+    editor.commands.focus();
+  };
+  const addLink = () => {
+    const typed = address.trim();
+    if (!typed) return;
+    const href = withScheme(typed);
+    const chain = editor.chain().focus();
+    // Nothing selected: there is no text to link, so the address itself becomes the linked text.
+    if (editor.state.selection.empty)
+      chain
+        .insertContent({
+          type: "text",
+          text: typed,
+          marks: [{ type: "link", attrs: { href } }],
+        })
+        .run();
+    else chain.setLink({ href }).run();
+    setLinking(false);
+    setAddress("");
+  };
   const tools = [
     ["Bold", Bold, "bold", () => editor.chain().focus().toggleBold().run()],
     [
@@ -87,13 +117,8 @@ export function RichEditor({
       () => {
         if (editor.isActive("link"))
           return editor.chain().focus().unsetLink().run();
-        const typed = window.prompt("Link address (https://…)")?.trim();
-        if (!typed) return false;
-        // "example.com" would become a path inside this app, so add https:// unless a scheme is there.
-        const href = /^[a-z][a-z0-9+.-]*:/i.test(typed)
-          ? typed
-          : `https://${typed}`;
-        return editor.chain().focus().setLink({ href }).run();
+        setLinking((open) => !open);
+        return true;
       },
     ],
   ] as const;
@@ -122,6 +147,41 @@ export function RichEditor({
           </button>
         ))}
       </div>
+      {linking && (
+        <div className="flex flex-wrap items-center gap-2 border-b p-2">
+          <input
+            autoFocus
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            autoComplete="off"
+            inputMode="url"
+            aria-label="Link address"
+            placeholder="Link address (https://…)"
+            onKeyDown={(e) => {
+              // Enter adds the link, not the page's form.
+              if (e.key === "Enter") {
+                e.preventDefault();
+                addLink();
+              } else if (e.key === "Escape") closeLink();
+            }}
+            className="h-11 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring sm:h-9 sm:text-sm"
+          />
+          <button
+            type="button"
+            onClick={addLink}
+            className="h-11 rounded-lg bg-primary px-3 text-sm font-semibold text-primary-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9"
+          >
+            Add link
+          </button>
+          <button
+            type="button"
+            onClick={closeLink}
+            className="h-11 rounded-lg px-3 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 sm:h-9"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
       <EditorContent editor={editor} className="rich p-3" />
     </div>
   );

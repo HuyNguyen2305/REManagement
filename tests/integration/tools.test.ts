@@ -76,8 +76,8 @@ d(
     await tools.addTool(projectId, "check-ins"); // not a kind (yet): ignored
     const list = await q.listTools(projectId);
     expect(list.map((t) => `${t.kind}:${t.name}`)).toEqual([
-      "files:Files",
-      "files:Files 2",
+      "files:Docs and Files",
+      "files:Docs and Files 2",
       "todos:To-dos",
     ]);
 
@@ -179,7 +179,7 @@ d(
         "restored",
       ]);
       expect(rows.find((r) => r.verb === "renamed")?.summary).toBe(
-        "renamed the tool Files to Drawings",
+        "renamed the tool Docs and Files to Drawings",
       );
       expect((await q.listTools(p2.id))[0].removedAt).toBeNull();
     } finally {
@@ -226,7 +226,7 @@ d(
 
       who.role = "member";
       await expect(
-        tools.deleteTool(p3.id, filesTool.id, "Files"),
+        tools.deleteTool(p3.id, filesTool.id, "Docs and Files"),
       ).rejects.toThrow("NOT_FOUND");
       who.role = "admin";
       expect(await tools.deleteTool(p3.id, filesTool.id, "files")).toEqual({
@@ -236,13 +236,17 @@ d(
         "error",
       );
       expect(
-        await tools.deleteTool(crypto.randomUUID(), filesTool.id, "Files"),
+        await tools.deleteTool(
+          crypto.randomUUID(),
+          filesTool.id,
+          "Docs and Files",
+        ),
       ).toEqual({ error: "That tool doesn't exist." });
       expect(await q.listTools(p3.id)).toHaveLength(3);
       expect(removed).toEqual([]);
 
       await expect(
-        tools.deleteTool(p3.id, filesTool.id, " Files "),
+        tools.deleteTool(p3.id, filesTool.id, " Docs and Files "),
       ).rejects.toThrow(`REDIRECT /projects/${p3.id}`);
       // Pictures too: the thumbnail copy of the file and of its older version.
       expect(removed.sort()).toEqual(
@@ -268,7 +272,7 @@ d(
         .from(s.activity)
         .where(eq(s.activity.subjectId, filesTool.id));
       expect(rows.find((r) => r.verb === "deleted")?.summary).toBe(
-        "deleted the tool Files",
+        "deleted the tool Docs and Files",
       );
     } finally {
       await db.delete(s.projects).where(eq(s.projects.id, p3.id));

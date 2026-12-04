@@ -95,3 +95,30 @@ test("Google Meet, YouTube and GameVui.vn links only accept their own sites", ()
   bad("youtube", "https://youtube.com.evil.com/x");
   bad("gamevui", "https://gamevui.com/x");
 });
+
+test("a Meet link needs meet.google.com; an External link takes any web address but not other schemes", () => {
+  expect(
+    parseDriveLinkInput(
+      drive({ kind: "meet", url: "meet.google.com/abc-defg" }),
+    ),
+  ).toHaveProperty("url", "https://meet.google.com/abc-defg");
+  expect(
+    parseDriveLinkInput(
+      drive({ kind: "meet", url: "https://docs.google.com/x" }),
+    ),
+  ).toHaveProperty("error");
+  expect(
+    parseDriveLinkInput(
+      drive({ kind: "external", url: "https://example.com/a?b=1" }),
+    ),
+  ).toHaveProperty("url", "https://example.com/a?b=1");
+  expect(
+    parseDriveLinkInput(
+      drive({ kind: "external", url: "javascript:alert(1)" }),
+    ),
+  ).toHaveProperty("error");
+  // A Google kind still refuses a non-Google address.
+  expect(
+    parseDriveLinkInput(drive({ kind: "doc", url: "https://example.com/x" })),
+  ).toHaveProperty("error");
+});

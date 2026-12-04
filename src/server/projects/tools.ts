@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -200,6 +200,28 @@ export async function renameTool(
   return { ok: true };
 }
 
+// The Grid/List switch of a Docs and Files tool: one choice for the whole team, used by its page and its home card.
+export async function setFilesView(
+  projectId: string,
+  toolId: string,
+  view: string,
+) {
+  await requireMember(projectId);
+  if (!isUuid(toolId) || (view !== "grid" && view !== "list")) return;
+  await db
+    .update(projectTools)
+    .set({ view })
+    .where(
+      and(
+        eq(projectTools.id, toolId),
+        eq(projectTools.projectId, projectId),
+        eq(projectTools.kind, "files"),
+        isNull(projectTools.removedAt),
+      ),
+    );
+  refresh(projectId);
+}
+
 // Drag a tool card to a new place on the project home: any member (or Admin). `index` counts the other tools shown; a tool
 // that is turned off keeps its number. Positions are written 0, 1, 2… for the shown tools (older rows may all be 0).
 export async function moveTool(
@@ -219,7 +241,8 @@ export async function moveTool(
       })
       .from(projectTools)
       .where(eq(projectTools.projectId, projectId))
-      .orderBy(asc(projectTools.position), asc(projectTools.createdAt));
+      .orderBy(asc(projectTools.position), asc(projectTools.createdAt))
+      .for("update"); // two people dragging at once must not interleave their positions
     const shown = rows.filter((r) => !r.removedAt);
     const tool = shown.find((r) => r.id === toolId);
     if (!tool) return false;

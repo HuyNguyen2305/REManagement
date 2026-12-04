@@ -1,17 +1,29 @@
 "use client";
 
 import { MENU_ROW } from "@/components/tool-menu";
-import { FolderPlus, Plus, Upload } from "lucide-react";
+import { FilePlus, FolderPlus, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { DRIVE_KINDS } from "@/lib/links";
 import { LinkIcon } from "@/components/links/link-icon";
 import { Popover } from "@/components/popover";
 import { TOOLBAR_NEW } from "@/components/toolbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { startDoc } from "@/server/docs/actions";
 import { createFolder, type FolderState } from "@/server/files/folders";
 
-// The blue "+ New…" button: Upload files, make a folder with a name field, or link a Google file (Basecamp's "Or link to files from…").
+// The links offered under "Or link to files from…", in this order (ids of DRIVE_KINDS; "other" is Google Drive).
+const LINK_ORDER = [
+  "other",
+  "doc",
+  "sheet",
+  "slide",
+  "meet",
+  "external",
+] as const;
+
+// The blue "+ New…" button: Start a doc, upload files, make a folder with a name field, or link a Google file (Basecamp's "Or link to files from…").
 export function NewMenu({
   projectId,
   toolId,
@@ -58,6 +70,12 @@ export function NewMenu({
       triggerClassName={TOOLBAR_NEW}
       panelClassName="left-0 w-72"
     >
+      <form action={startDoc.bind(null, projectId, toolId, parentId)}>
+        <button type="submit" className={MENU_ROW}>
+          <FilePlus aria-hidden className="size-4" />
+          Start a new doc
+        </button>
+      </form>
       <button type="button" data-close onClick={onUpload} className={MENU_ROW}>
         <Upload aria-hidden className="size-4" />
         Upload files
@@ -99,13 +117,19 @@ export function NewMenu({
         <p className="px-2 pb-1 text-xs text-muted-foreground">
           Or link to files from…
         </p>
-        <Link
-          href={`/projects/${projectId}/files/${toolId}/link/new${parentId ? `?in=${parentId}` : ""}`}
-          className={MENU_ROW}
-        >
-          <LinkIcon service="google-drive" className="size-5" />
-          Google Drive
-        </Link>
+        {LINK_ORDER.map((id) => {
+          const k = DRIVE_KINDS.find((d) => d.id === id)!;
+          return (
+            <Link
+              key={id}
+              href={`/projects/${projectId}/files/${toolId}/link/new?kind=${id}${parentId ? `&in=${parentId}` : ""}`}
+              className={MENU_ROW}
+            >
+              <LinkIcon service={k.service} className="size-5" />
+              {k.name}
+            </Link>
+          );
+        })}
       </div>
     </Popover>
   );

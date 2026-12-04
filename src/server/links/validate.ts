@@ -1,5 +1,7 @@
 import { GOOGLE_HOSTS, driveKind, linkService } from "@/lib/links";
 
+const MEET_HOSTS = ["meet.google.com"] as const;
+
 // Pure rules for external links, kept apart so they can be tested without a database.
 export const NAME_MAX = 100;
 export const URL_MAX = 2000;
@@ -55,7 +57,8 @@ export function parseLinkInput(
 
 export const NOTES_MAX = 5000;
 
-// A Google link in Docs & Files: kind (Doc, Sheet, Slide or Other), title, address (a Google one) and plain notes.
+// A link in Docs & Files: kind (Doc, Sheet, Slide, Drive, Meet or External), title, address and plain notes.
+// Google kinds need a Google address, Meet needs meet.google.com, External takes any web address.
 export function parseDriveLinkInput(
   formData: FormData,
 ):
@@ -71,11 +74,17 @@ export function parseDriveLinkInput(
     .normalize("NFC")
     .trim();
   if (notes.length > NOTES_MAX) return { error: "Those notes are too long." };
-  const parsed = parseWebUrl(String(formData.get("url") ?? ""), GOOGLE_HOSTS);
+  const meet = kind.group === "meet";
+  const parsed = parseWebUrl(
+    String(formData.get("url") ?? ""),
+    kind.group === "external" ? null : meet ? MEET_HOSTS : GOOGLE_HOSTS,
+  );
   if ("error" in parsed)
     return {
       error: parsed.wrongHost
-        ? "That isn't a Google link. It should start with https://docs.google.com/ or https://drive.google.com/."
+        ? meet
+          ? "That isn't a Google Meet link. It should start with https://meet.google.com/."
+          : "That isn't a Google link. It should start with https://docs.google.com/ or https://drive.google.com/."
         : parsed.error,
     };
   return { kind: kind.id, title, url: parsed.url, notes };

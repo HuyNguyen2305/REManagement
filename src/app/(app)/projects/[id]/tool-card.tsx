@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CalendarPreview } from "@/components/events/calendar-preview";
 import {
+  FILES_CARD_ITEMS,
   FilesPreview,
   type PreviewTile,
 } from "@/components/files/files-preview";
@@ -13,11 +14,11 @@ import { RoadmapPreview } from "@/components/roadmap/roadmap-preview";
 import { TodosPreview } from "@/components/todos/todos-preview";
 import { addDays, weekStart } from "@/lib/calendar";
 import { getCurrentUser } from "@/lib/auth";
-import { todayDay } from "@/lib/format";
+import { formatShortDate, todayDay } from "@/lib/format";
 import { orderEntries } from "@/lib/files-order";
 import { previewKey, previewKind } from "@/lib/preview";
 import { signPreviews } from "@/lib/storage";
-import { toolHref, type ProjectTool } from "@/lib/tools";
+import { filesView, toolHref, type ProjectTool } from "@/lib/tools";
 import { getBoard } from "@/server/cards/queries";
 import { listQuestions } from "@/server/checkins/queries";
 import { listObjectives } from "@/server/roadmap/queries";
@@ -38,44 +39,67 @@ async function Preview({
 }) {
   switch (tool.kind) {
     case "files": {
-      // The top level of this tool, 9 tiles: folders first, then files and Google links in the order they were added (oldest first,
+      // The top level of this tool: folders first, then files, links and docs in the order they were added (oldest first,
       // like the Files page); once there are more than fit, the newest ones are kept. Images get their picture.
-      const root = await getFolderView(tool.id, null, { fileLimit: 9 });
-      const folders = root?.subfolders.slice(0, 9) ?? [];
+      const view = filesView(tool.view);
+      const limit = FILES_CARD_ITEMS[view];
+      const viewer = await getCurrentUser();
+      const root = await getFolderView(tool.id, null, {
+        fileLimit: limit,
+        viewerId: viewer.id,
+      });
+      const folders = root?.subfolders.slice(0, limit) ?? [];
       const entries = root
-        ? orderEntries(root.files, root.links, "oldest", 9 - folders.length)
+        ? orderEntries(
+            root.files,
+            root.links,
+            root.docs,
+            "oldest",
+            limit - folders.length,
+          )
         : [];
       const thumbs = await signPreviews(
         entries.flatMap((e) =>
-          e.file && previewKind(e.file.mimeType) === "image"
+          e.kind === "file" && previewKind(e.file.mimeType) === "image"
             ? [previewKey(e.file)]
             : [],
         ),
       ).catch(() => new Map<string, string>());
+      const who = (name: string, at: Date) =>
+        `${name} · ${formatShortDate(at)}`;
       const tiles: PreviewTile[] = [
         ...folders.map((f): PreviewTile => ({
           kind: "folder",
           id: f.id,
           name: f.name,
         })),
-        ...entries.map((e): PreviewTile =>
-          e.link
-            ? {
-                kind: "link",
-                id: e.link.id,
-                name: e.link.title,
-                linkKind: e.link.kind,
-              }
-            : {
-                kind: "file",
-                id: e.file.id,
-                name: e.file.name,
-                mimeType: e.file.mimeType,
-                url: thumbs.get(previewKey(e.file)),
-              },
-        ),
+        ...entries.map((e): PreviewTile => {
+          if (e.kind === "link")
+            return {
+              kind: "link",
+              id: e.link.id,
+              name: e.link.title,
+              linkKind: e.link.kind,
+              meta: who(e.link.authorName, e.link.createdAt),
+            };
+          if (e.kind === "doc")
+            return {
+              kind: "doc",
+              id: e.doc.id,
+              name: e.name,
+              meta: `${e.doc.postedAt ? "" : "Draft · "}${who(e.doc.authorName, e.doc.postedAt ?? e.doc.createdAt)}`,
+            };
+          return {
+            kind: "file",
+            id: e.file.id,
+            name: e.file.name,
+            mimeType: e.file.mimeType,
+            url: thumbs.get(previewKey(e.file)),
+            meta: who(e.file.uploaderName, e.file.createdAt),
+          };
+        }),
       ];
-      return <FilesPreview tiles={tiles} />;
+      return <FilesPreview tiles={tiles} view={view} />;
     }
     case "todos":
       return <TodosPreview lists={await listTodoPreview(tool.id)} />;
