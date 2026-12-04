@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { AccountMenu } from "@/components/account-menu";
+import { FooterFeatures } from "@/components/footer-features";
 
 // Fixed 48px bar along the bottom, like Basecamp's. The avatar at the left opens the account menu (background colour, Account & Settings, log out); My Tasks sits in the middle.
 export function BottomBar({
@@ -24,14 +24,9 @@ export function BottomBar({
         />
         <nav
           aria-label="Personal"
-          className="pointer-events-none absolute inset-x-0 flex justify-center"
+          className="pointer-events-none absolute inset-x-0 flex justify-center gap-1"
         >
-          <Link
-            href="/my-tasks"
-            className="pointer-events-auto inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            My Tasks
-          </Link>
+          <FooterFeatures />
         </nav>
       </div>
     </footer>

@@ -64,7 +64,7 @@ export async function createMessage(
       verb: "added",
       subjectType: "message",
       subjectId: row.id,
-      summary: `posted the message ${parsed.title}`,
+      summary: `posted a message: ${parsed.title}`,
     });
     return row.id;
   });

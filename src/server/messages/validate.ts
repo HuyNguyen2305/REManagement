@@ -83,6 +83,15 @@ export function parseMessageInput(
   return { title, body };
 }
 
+// My Notes: the same cleaning as a message body. Text-less HTML ("<p></p>") is stored as nothing.
+export function parseMyNotes(
+  raw: unknown,
+): { body: string } | { error: string } {
+  const body = cleanBody(String(raw ?? "").normalize("NFC"));
+  if (body.length > BODY_MAX) return { error: "Your notes are too long." };
+  return { body: plainText(body) ? body : "" };
+}
+
 export const CATEGORY_NAME_MAX = 40;
 
 // An emoji is 1 to 8 UTF-16 units and not a letter or digit, so "FYI" or "12" is refused as an emoji.

@@ -1,8 +1,16 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lte, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { eventComments, eventParticipants, events, users } from "@/db/schema";
+import {
+  eventComments,
+  eventParticipants,
+  events,
+  projectTools,
+  projects,
+  users,
+} from "@/db/schema";
 import { isUuid } from "@/lib/uuid";
+import { memberOf } from "@/server/projects/queries";
 
 type Person = { id: string; name: string };
 
@@ -85,4 +93,35 @@ export async function getEvent(projectId: string, eventId: string) {
     .where(eq(eventComments.eventId, eventId))
     .orderBy(asc(eventComments.createdAt));
   return { ...event, comments };
+}
+
+// My Events: events that end today or later in the open projects I belong to (an Admin: every open project),
+// soonest first, at most 100. A Calendar that was switched off hides its events.
+export async function listMyEvents(
+  viewer: Parameters<typeof memberOf>[0],
+  today: string,
+) {
+  return db
+    .select({
+      ...columns,
+      projectId: projects.id,
+      projectName: projects.name,
+    })
+    .from(events)
+    .innerJoin(projects, eq(projects.id, events.projectId))
+    .innerJoin(projectTools, eq(projectTools.id, events.toolId))
+    .where(
+      and(
+        gte(events.endOn, today),
+        isNull(projects.archivedAt),
+        isNull(projectTools.removedAt),
+        viewer.role === "admin" ? undefined : memberOf(viewer),
+      ),
+    )
+    .orderBy(
+      asc(events.startOn),
+      sql`${events.startTime} asc nulls first`,
+      asc(events.title),
+    )
+    .limit(100);
 }

@@ -5,12 +5,11 @@ import { cn } from "@/lib/utils";
 export function Workspace({
   className,
   children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
+  ...rest
+}: React.ComponentProps<"div">) {
   return (
     <div
+      {...rest}
       className={cn(
         "workspace min-h-[calc(100dvh-3.5rem)] rounded-t-xl border-x border-paper-foreground/10 px-4 pb-16 shadow-[0_0_48px_rgb(0_0_0/0.14)] sm:px-10",
         className,

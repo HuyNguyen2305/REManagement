@@ -18,7 +18,7 @@ export default async function AppLayout({
       style={{ "--hue": user.bgHue } as React.CSSProperties}
     >
       <AppNav projects={projects} />
-      <div className="pt-14">{children}</div>
+      <div className="page-under pt-14">{children}</div>
       <BottomBar
         name={user.name}
         hue={user.bgHue}

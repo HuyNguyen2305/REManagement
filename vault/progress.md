@@ -1031,3 +1031,12 @@ Skipped, with reasons:
 Dead code and files: knip is clean (no unused files, exports, dependencies; no config file). All 19 dependencies and 14 dev dependencies are used (`@tiptap/pm` is Tiptap's required peer). Production-mode knip lists 8 exports and 2 types used only by their own file or by tests (`withoutAdd`, `foldLine`, `isAskingDay`, `insertAt`, `INVITE_DAYS`, `REACTION_TYPES`, `isZoom`, `fitWithin`; types `Person`, `AnswerRow`): pure helpers kept exported so tests can call them, so left as they are. `users.avatar_url` is unused on purpose (photo upload is Later). No `/settings` leftovers; every table is used; both public logos are used; CI runs lint, format, typecheck, tests, build and e2e.
 
 Steps since last review: 0 of 3.
+
+## Footer features as panels (2026-12-04)
+
+- Footer features are not pages. `footer-features.tsx` holds the open state; `footer-sheet.tsx` is the panel (the same column as the workspace, sits on the footer, rises out from behind it, drops on close); `server/footer-views.tsx` is one server action that returns the content, fresh each open. The page beneath fades (`data-sheet` on `#app-ground`). Basecamp reference: a `<dialog>` tray above the footer, same column width, active tab a dark pill.
+- Hover: a light pill; the open feature is a dark pill. Click the open feature again, the X, Esc or outside to drop it.
+- Removed: the `/my-tasks` page and the intercepting route.
+- My Events (`listMyEvents`, test in `tests/integration/events.test.ts`), My Activity (reuses `listActivity` and `ActivityTimeline`, latest 100), My Notes (one private rich-text note per person, table `user_notes`, migration 0036 applied 2026-12-04, autosaves after 0.8 s and on close; a client component that loads its own text, because a client component reachable only through a server action is missing from Next's client manifest in dev). Tests: `tests/integration/notes.test.ts`.
+- Activity wording: chat says "sent a chat message", Message board "posted a message: Title". Moving a home tool no longer logs, and old "moved the tool" rows are hidden by `listActivity`. Old rows keep their old wording.
+- Next: Review 23 (it is overdue: four steps since Review 22), then My Drafts.

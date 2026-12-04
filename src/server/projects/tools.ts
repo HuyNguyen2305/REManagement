@@ -239,13 +239,12 @@ export async function moveTool(
   toolId: string,
   index: number,
 ): Promise<{ error?: string }> {
-  const { user } = await requireMember(projectId);
+  await requireMember(projectId);
   if (!isUuid(toolId)) return { error: "That tool doesn't exist." };
   const found = await db.transaction(async (tx) => {
     const rows = await tx
       .select({
         id: projectTools.id,
-        name: projectTools.name,
         position: projectTools.position,
         removedAt: projectTools.removedAt,
       })
@@ -268,14 +267,7 @@ export async function moveTool(
           .update(projectTools)
           .set({ position })
           .where(eq(projectTools.id, id));
-    await logActivity(tx, {
-      projectId,
-      actorId: user.id,
-      verb: "moved",
-      subjectType: "tool",
-      subjectId: toolId,
-      summary: `moved the tool ${tool.name}`,
-    });
+    // No Activity row: arranging the home screen is not work the team needs to see.
     return true;
   });
   if (!found) return { error: "That tool doesn't exist." };

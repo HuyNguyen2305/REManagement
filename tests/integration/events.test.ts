@@ -240,3 +240,41 @@ d(
     }
   },
 );
+
+d("My Events lists upcoming events in my projects only", async () => {
+  const me = { id: ids.me, role: "member" as const };
+  const mk = (title: string, startOn: string, endOn = startOn) =>
+    actions.createEvent(
+      projectId,
+      toolId,
+      {},
+      form({ ...base, title, startOn, endOn }),
+    );
+  await mk("Past", "2026-11-01");
+  await mk("Running", "2026-12-01", "2026-12-20");
+  await mk("Soon", "2026-12-12");
+  const titles = async (v: { id: string; role: "member" | "admin" } = me) =>
+    (await q.listMyEvents(v, "2026-12-10"))
+      .map((e) => e.title)
+      .filter((t) => ["Past", "Running", "Soon"].includes(t)); // other tests leave events in this project
+  expect(await titles()).toEqual(["Running", "Soon"]);
+  // Not a member: nothing; an Admin: everything open.
+  expect(await titles({ id: ids.outsider, role: "member" })).toEqual([]);
+  expect(await titles({ id: ids.outsider, role: "admin" })).toEqual([
+    "Running",
+    "Soon",
+  ]);
+  // A Calendar switched off hides its events.
+  await db
+    .update(s.projectTools)
+    .set({ removedAt: new Date() })
+    .where(eq(s.projectTools.id, toolId));
+  try {
+    expect(await titles()).toEqual([]);
+  } finally {
+    await db
+      .update(s.projectTools)
+      .set({ removedAt: null })
+      .where(eq(s.projectTools.id, toolId));
+  }
+});

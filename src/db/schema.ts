@@ -34,6 +34,17 @@ export const users = pgTable("users", {
     .defaultNow(),
 }).enableRLS();
 
+// My Notes: one private scratch note per person. Its own table, so the big text is not read on every request with the user.
+export const userNotes = pgTable("user_notes", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  body: text("body").notNull().default(""),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow(),
+}).enableRLS();
+
 export const projects = pgTable("projects", {
   id: uuid("id").primaryKey().defaultRandom(),
   name: text("name").notNull(),
