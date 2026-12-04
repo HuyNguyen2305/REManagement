@@ -1,0 +1,181 @@
+"use client";
+
+import { Pencil, Trash2 } from "lucide-react";
+import { useActionState, useRef, useState } from "react";
+import { MENU_ITEM, MENU_PANEL } from "@/components/menu-styles";
+import { PendingButton } from "@/components/pending-button";
+import { Popover } from "@/components/popover";
+import { MenuDots } from "@/components/tool-menu";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import { deleteChat, editChat, type ChatState } from "@/server/chat/actions";
+import { CHAT_MAX } from "@/server/chat/validate";
+
+// One chat line like Basecamp's: the bubble, and a "..." beside it on hover (always on touch) with one menu: Edit (only
+// your own line) and Delete (your own, or any as an Admin). Edit happens in place: the bubble widens, the text becomes a
+// box with Save and Never mind under it. Delete asks again inside the menu, because it is for good.
+export function ChatLine({
+  projectId,
+  id,
+  body,
+  edited,
+  hasFiles,
+  canEdit,
+  canDelete,
+  mine,
+  bubbleClass,
+  header,
+  files,
+}: {
+  projectId: string;
+  id: string;
+  body: string;
+  edited: boolean;
+  hasFiles: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  mine: boolean;
+  bubbleClass: string;
+  header: React.ReactNode; // the name and time, drawn on the server
+  files: React.ReactNode; // the line's files
+}) {
+  const [editing, setEditing] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  // Leave the box once the save went through (the new text arrives with the next refresh of the room).
+  const [state, action] = useActionState<ChatState, FormData>(
+    async (prev, formData) => {
+      const result = await editChat(projectId, id, prev, formData);
+      if (result.ok) setEditing(false);
+      return result;
+    },
+    {},
+  );
+
+  return (
+    <div className={cn("flex items-start gap-1", mine && "flex-row-reverse")}>
+      <div
+        className={cn(
+          "min-w-0 rounded-xl px-3 py-2 leading-snug break-words whitespace-pre-wrap",
+          bubbleClass,
+          editing && "w-[28rem] max-w-full whitespace-normal",
+        )}
+      >
+        {header}
+        {editing ? (
+          <form ref={form} action={action} className="mt-1 flex flex-col gap-2">
+            <Textarea
+              name="body"
+              defaultValue={body}
+              required={!hasFiles}
+              maxLength={CHAT_MAX}
+              rows={3}
+              autoFocus
+              aria-label="Message"
+              className="bg-card"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") setEditing(false);
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  form.current?.requestSubmit();
+                }
+              }}
+            />
+            {state.error && (
+              <p role="alert" className="text-sm text-destructive">
+                {state.error}
+              </p>
+            )}
+            <div className="flex gap-2">
+              <PendingButton className={`${buttonVariants()} max-sm:h-11`}>
+                Save
+              </PendingButton>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setEditing(false)}
+                className="max-sm:h-11"
+              >
+                Never mind
+              </Button>
+            </div>
+          </form>
+        ) : (
+          <>
+            {body}
+            {edited && (
+              <span className="ml-1.5 text-[0.7rem] text-muted-foreground">
+                (edited)
+              </span>
+            )}
+            {files}
+          </>
+        )}
+      </div>
+      {!editing && (canEdit || canDelete) && (
+        <span className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
+          <Popover
+            label="Message options"
+            trigger={<MenuDots />}
+            triggerClassName="size-6 min-h-0 min-w-0 justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground group-open/pop:bg-muted max-sm:size-11"
+            panelClassName={cn(
+              MENU_PANEL,
+              "mt-1 w-56",
+              mine ? "right-0 origin-top-right" : "left-0 origin-top-left",
+            )}
+          >
+            {confirming ? (
+              <form
+                action={async () => {
+                  await deleteChat(projectId, id);
+                }}
+                className="flex flex-col gap-2 p-1.5"
+              >
+                <p className="text-sm">Delete this message for good?</p>
+                <PendingButton
+                  className={`${buttonVariants({ variant: "destructive" })} max-sm:h-11`}
+                >
+                  Yes, delete
+                </PendingButton>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  data-close
+                  onClick={() => setConfirming(false)}
+                  className="max-sm:h-11"
+                >
+                  Never mind
+                </Button>
+              </form>
+            ) : (
+              <>
+                {canEdit && (
+                  <button
+                    type="button"
+                    data-close
+                    onClick={() => setEditing(true)}
+                    className={MENU_ITEM}
+                  >
+                    <Pencil aria-hidden className="absolute left-3 size-4" />
+                    Edit
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(true)}
+                    className={`${MENU_ITEM} text-destructive`}
+                  >
+                    <Trash2 aria-hidden className="absolute left-3 size-4" />
+                    Delete
+                  </button>
+                )}
+              </>
+            )}
+          </Popover>
+        </span>
+      )}
+    </div>
+  );
+}

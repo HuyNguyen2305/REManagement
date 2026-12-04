@@ -1,7 +1,6 @@
 import { Avatar } from "@/components/avatar";
 import { BUBBLE_MINE, BUBBLE_THEIRS } from "@/components/chat/bubble";
-import { ChatEdit } from "@/components/chat/chat-edit";
-import { ChatDelete } from "@/components/chat/chat-delete";
+import { ChatLine } from "@/components/chat/chat-line";
 import { ChatFiles } from "@/components/chat/chat-files";
 import { Reactions } from "@/components/reactions";
 import type { ChatBlock } from "@/lib/chat";
@@ -76,19 +75,18 @@ function GroupRow({
               mine && "items-end",
             )}
           >
-            <div
-              className={cn(
-                "flex items-start gap-1",
-                mine && "flex-row-reverse",
-              )}
-            >
-              <div
-                className={cn(
-                  "min-w-0 rounded-xl px-3 py-2 leading-snug break-words whitespace-pre-wrap",
-                  mine ? BUBBLE_MINE : BUBBLE_THEIRS,
-                )}
-              >
-                {i === 0 && (
+            <ChatLine
+              projectId={projectId}
+              id={l.id}
+              body={l.body}
+              edited={!!l.editedAt}
+              hasFiles={l.attachments.length > 0}
+              canEdit={l.authorId === viewer.id}
+              canDelete={viewer.role === "admin" || l.authorId === viewer.id}
+              mine={mine}
+              bubbleClass={mine ? BUBBLE_MINE : BUBBLE_THEIRS}
+              header={
+                i === 0 && (
                   <p className="mb-0.5 text-xs leading-none">
                     {mine ? (
                       <>
@@ -106,33 +104,16 @@ function GroupRow({
                       </>
                     )}
                   </p>
-                )}
-                {l.body}
-                {l.editedAt && (
-                  <span className="ml-1.5 text-[0.7rem] text-muted-foreground">
-                    (edited)
-                  </span>
-                )}
+                )
+              }
+              files={
                 <ChatFiles
                   projectId={projectId}
                   files={l.attachments}
                   mine={mine}
                 />
-              </div>
-              {(viewer.role === "admin" || l.authorId === viewer.id) && (
-                <span className="flex opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
-                  {l.authorId === viewer.id && (
-                    <ChatEdit
-                      projectId={projectId}
-                      messageId={l.id}
-                      body={l.body}
-                      hasFiles={l.attachments.length > 0}
-                    />
-                  )}
-                  <ChatDelete projectId={projectId} messageId={l.id} />
-                </span>
-              )}
-            </div>
+              }
+            />
             <Reactions
               projectId={projectId}
               type="chat"
