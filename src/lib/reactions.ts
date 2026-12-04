@@ -22,8 +22,17 @@ export type ReactionType = (typeof REACTION_TYPES)[number];
 export const isReactionType = (v: unknown): v is ReactionType =>
   REACTION_TYPES.includes(v as ReactionType);
 
-// The quick row: approval, applause, love, laughter, surprise, celebration, thanks.
-export const QUICK_EMOJIS = ["👍", "👏", "❤️", "😂", "😮", "🎉", "🙏"] as const;
+// The quick row: approval, applause, love, laughter, surprise, celebration, thanks, and Basecamp's rocket.
+export const QUICK_EMOJIS = [
+  "👍",
+  "👏",
+  "❤️",
+  "😂",
+  "😮",
+  "🎉",
+  "🙏",
+  "🚀",
+] as const;
 
 // Only emojis from our own picker can be stored, so nothing odd ends up in the table.
 const ALLOWED = new Set<string>([

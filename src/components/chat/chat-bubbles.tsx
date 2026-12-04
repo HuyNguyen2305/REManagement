@@ -117,17 +117,17 @@ function GroupRow({
                 />
               }
             />
-            <Reactions
-              projectId={projectId}
-              type="chat"
-              id={l.id}
-              viewerId={viewer.id}
-              items={boosts.get(l.id) ?? []}
-              quiet
-              className={
-                mine ? "top-0 right-full mr-8" : "top-0 left-full ml-8"
-              }
-            />
+            {(boosts.get(l.id) ?? []).length > 0 && (
+              <Reactions
+                projectId={projectId}
+                type="chat"
+                id={l.id}
+                viewerId={viewer.id}
+                items={boosts.get(l.id) ?? []}
+                pillsOnly
+                className={mine ? "justify-end" : undefined}
+              />
+            )}
           </div>
         ))}
       </div>

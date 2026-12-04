@@ -125,7 +125,7 @@ export function ChatLine({
             triggerClassName="size-6 min-h-0 min-w-0 justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground group-open/pop:bg-muted max-sm:size-11"
             panelClassName={cn(
               MENU_PANEL,
-              "mt-1 w-64",
+              "mt-1 w-72",
               mine ? "right-0 origin-top-right" : "left-0 origin-top-left",
             )}
           >

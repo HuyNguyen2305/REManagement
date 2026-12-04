@@ -12,14 +12,14 @@ import { toggleReaction } from "@/server/reactions/actions";
 
 // Basecamp's boosts: one pill per boost (the person's avatar and their emoji), then a rocket that opens a quick row of emojis
 // and a "…" for the whole picker. Click your own pill to take it back.
-// `quiet` shows the rocket only on hover or focus (a chat line), unless the thing already has boosts.
+// `pillsOnly` (a chat line) shows just the pills: boosting there goes through the line's "..." menu.
 export function Reactions({
   projectId,
   type,
   id,
   viewerId,
   items,
-  quiet = false,
+  pillsOnly = false,
   className,
 }: {
   projectId: string;
@@ -27,7 +27,7 @@ export function Reactions({
   id: string;
   viewerId: string;
   items: Boost[];
-  quiet?: boolean;
+  pillsOnly?: boolean;
   className?: string;
 }) {
   const [busy, start] = useTransition();
@@ -39,8 +39,6 @@ export function Reactions({
       await toggleReaction(projectId, type, id, emoji);
     });
   };
-  // A chat line with no boosts yet: the rocket floats beside the bubble (the caller says where) instead of taking a row of its own.
-  const floating = quiet && items.length === 0;
   const mineOf = (emoji: string) =>
     items.some((b) => b.userId === viewerId && b.emoji === emoji);
 
@@ -49,7 +47,6 @@ export function Reactions({
       className={cn(
         "flex flex-wrap items-center gap-1.5 transition-opacity",
         busy && "opacity-60",
-        floating && "absolute z-10",
         className,
       )}
     >
@@ -77,79 +74,81 @@ export function Reactions({
           </span>
         ),
       )}
-      <span onClickCapture={decide} className="inline-flex">
-        <Popover
-          label="Boost"
-          trigger={<Rocket aria-hidden className="size-4" />}
-          triggerClassName={cn(
-            "size-9 justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground group-open/pop:bg-muted group-open/pop:text-foreground max-sm:size-11",
-            floating &&
-              "size-7 opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 group-open/pop:opacity-100 pointer-coarse:opacity-100",
-          )}
-          panelClassName={cn(
-            "left-0 w-80 max-w-[calc(100vw-2rem)] p-2",
-            up ? "bottom-full mt-0 mb-2 origin-bottom-left" : "origin-top-left",
-          )}
-        >
-          <div className="flex items-center gap-0.5">
-            {QUICK_EMOJIS.map((e) => (
-              <button
-                key={e}
-                type="button"
-                data-close
-                aria-label={mineOf(e) ? `Take back ${e}` : `Boost with ${e}`}
-                aria-pressed={mineOf(e)}
-                onClick={() => toggle(e)}
-                className={cn(
-                  "flex size-10 items-center justify-center rounded-md text-xl outline-none hover:bg-muted focus-visible:bg-muted sm:size-9",
-                  mineOf(e) && "bg-muted",
-                )}
-              >
-                {e}
-              </button>
-            ))}
-            <button
-              type="button"
-              aria-label="More emojis"
-              aria-expanded={more}
-              onClick={() => setMore((m) => !m)}
-              className="flex size-10 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:bg-muted sm:size-9"
-            >
-              <Plus aria-hidden className="size-5" />
-            </button>
-          </div>
-          {more && (
-            <div className="mt-1 max-h-56 overflow-y-auto border-t pt-1">
-              {EMOJI_GROUPS.map((g) => (
-                <div key={g.name} role="group" aria-label={g.name}>
-                  <p className="px-1 pt-1 pb-0.5 text-xs text-muted-foreground">
-                    {g.name}
-                  </p>
-                  <div className="grid grid-cols-7">
-                    {g.emojis.map((e) => (
-                      <button
-                        key={e}
-                        type="button"
-                        data-close
-                        aria-label={
-                          mineOf(e) ? `Take back ${e}` : `Boost with ${e}`
-                        }
-                        onClick={() => toggle(e)}
-                        className={cn(
-                          "flex size-10 items-center justify-center rounded-md text-xl outline-none hover:bg-muted focus-visible:bg-muted sm:size-9",
-                          mineOf(e) && "bg-muted",
-                        )}
-                      >
-                        {e}
-                      </button>
-                    ))}
-                  </div>
-                </div>
+      {!pillsOnly && (
+        <span onClickCapture={decide} className="inline-flex">
+          <Popover
+            label="Boost"
+            trigger={<Rocket aria-hidden className="size-4" />}
+            triggerClassName={cn(
+              "size-9 justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground group-open/pop:bg-muted group-open/pop:text-foreground max-sm:size-11",
+            )}
+            panelClassName={cn(
+              "left-0 w-[22rem] max-w-[calc(100vw-2rem)] p-2",
+              up
+                ? "bottom-full mt-0 mb-2 origin-bottom-left"
+                : "origin-top-left",
+            )}
+          >
+            <div className="flex items-center gap-0.5">
+              {QUICK_EMOJIS.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  data-close
+                  aria-label={mineOf(e) ? `Take back ${e}` : `Boost with ${e}`}
+                  aria-pressed={mineOf(e)}
+                  onClick={() => toggle(e)}
+                  className={cn(
+                    "flex size-10 items-center justify-center rounded-md text-xl outline-none hover:bg-muted focus-visible:bg-muted sm:size-9",
+                    mineOf(e) && "bg-muted",
+                  )}
+                >
+                  {e}
+                </button>
               ))}
+              <button
+                type="button"
+                aria-label="More emojis"
+                aria-expanded={more}
+                onClick={() => setMore((m) => !m)}
+                className="flex size-10 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:bg-muted sm:size-9"
+              >
+                <Plus aria-hidden className="size-5" />
+              </button>
             </div>
-          )}
-        </Popover>
-      </span>
+            {more && (
+              <div className="mt-1 max-h-56 overflow-y-auto border-t pt-1">
+                {EMOJI_GROUPS.map((g) => (
+                  <div key={g.name} role="group" aria-label={g.name}>
+                    <p className="px-1 pt-1 pb-0.5 text-xs text-muted-foreground">
+                      {g.name}
+                    </p>
+                    <div className="grid grid-cols-7">
+                      {g.emojis.map((e) => (
+                        <button
+                          key={e}
+                          type="button"
+                          data-close
+                          aria-label={
+                            mineOf(e) ? `Take back ${e}` : `Boost with ${e}`
+                          }
+                          onClick={() => toggle(e)}
+                          className={cn(
+                            "flex size-10 items-center justify-center rounded-md text-xl outline-none hover:bg-muted focus-visible:bg-muted sm:size-9",
+                            mineOf(e) && "bg-muted",
+                          )}
+                        >
+                          {e}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Popover>
+        </span>
+      )}
     </div>
   );
 }
