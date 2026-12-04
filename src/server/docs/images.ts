@@ -72,7 +72,9 @@ export async function addDocImage(
     const [row] = await tx
       .insert(documentImages)
       .values({ documentId: docId, projectId, storageKey: key, size })
+      .onConflictDoNothing() // a key can belong to one picture only
       .returning({ id: documentImages.id });
+    if (!row) return null;
     // A draft is private, so nothing is logged until it is posted.
     if (found.doc.postedAt)
       await logActivity(tx, {
@@ -85,5 +87,5 @@ export async function addDocImage(
       });
     return row.id;
   });
-  return { id };
+  return id ? { id } : { error: "That picture can't be added." };
 }

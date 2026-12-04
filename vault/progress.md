@@ -1106,3 +1106,9 @@ Counter: 0 of 3. Next step: not yet chosen.
 ## Review 25 (2026-12-04)
 
 Diff e09b90c..1eb8b7b. Fixed: (1) a draft doc inside a purged folder is moved to the top level, not deleted with the folder; the sweep's deletes moved to `src/server/sweep-core.ts` (`purge(tx)`) so a test can run the real deletes in a rolled-back transaction; (2) the boost and bookmark table lists are typed by kind, so a new kind must be added; (3) `exists()` in bookmarks is a `switch`. Counter: 0 of 3. Next: 3b images (migration 0038 approved), 3c blank drafts.
+
+## Step 3b: pictures in Docs (2026-12-04)
+
+- Migration 0038 (`document_images`) applied to production with the owner's OK. Image button in the Docs editor (PNG, JPEG, WebP, GIF, up to 10 MB), straight to Storage on a signed link (`startDocImage`, `addDocImage`, `uploadDocImage`). The body holds `<img data-image="id">` only (sanitiser drops src and everything else); `withImageLinks` gives each id of that doc a signed link on the doc page and the editor. A doc of only a picture counts as content (was stored as blank: found in the browser).
+- Cleanup: Delete draft and Never mind, deleting a tool, and the sweep (docs purged, pictures no body uses after one day) remove the Storage files; `keysInUse` knows the table so an aborted upload can't delete a live picture.
+- Checked in the browser: upload, save draft, reload (signed link shows), Delete draft (rows gone). Not checked: a posted doc page, Storage object really gone, phone width. Review counter: 1 of 3. Next: 3c blank drafts in the sweep.
