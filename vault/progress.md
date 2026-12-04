@@ -1087,5 +1087,13 @@ Not checked: the Bookmark button on to-dos, messages, docs and cards in the brow
 Counter: 0 of 3. Next step: not yet chosen.
 
 ## Step 2a: bookmark files and Google links (2026-12-04)
+
 - Kinds `file` and `link` (Google link) added to bookmarks; Bookmark button on the file page and the Google link page; My Bookmarks lists them (trashed ones hidden, row kept). No migration (`kind` is text). External links on the project home have no page, so they are not bookmarkable.
 - Tests: unit (href, kinds) and integration (save, href, trashed hidden). Review counter: 1 of 3.
+
+## Step 2b: Admin clean-up (sweep) (2026-12-04)
+
+- `src/server/sweep.ts` `runSweep(apply)`, Admin only: purges trash older than 30 days (files, folders, Google links, docs; then their Storage files after commit) and boosts and bookmarks whose item is gone. Dry run runs the same deletes in a transaction and rolls back, so counts match the real run.
+- Button: "Clean-up" card at the bottom of `/admin/users` (Check, then Delete for good).
+- Not done: stray Storage files with no row (needs a bucket listing); a daily cron (needs a secret in Vercel); blank doc drafts older than a day.
+- Tests: integration dry run + Admin-only. The real run is not in tests because it would purge production data. Review counter: 2 of 3.

@@ -3,6 +3,7 @@ import { ListRow } from "@/components/list-row";
 import { Button } from "@/components/ui/button";
 import { PanelBar, PageFrame, Workspace } from "@/components/workspace";
 import { AddUserForm } from "./add-user-form";
+import { SweepPanel } from "./sweep-panel";
 import { requireAdmin } from "@/server/access";
 import { setUserActive } from "@/server/users/actions";
 import { listUsers } from "@/server/users/queries";
@@ -47,6 +48,8 @@ export default async function UsersPage() {
             );
           })}
         </ul>
+
+        <SweepPanel />
       </Workspace>
     </PageFrame>
   );
