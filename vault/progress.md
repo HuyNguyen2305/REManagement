@@ -1112,3 +1112,7 @@ Diff e09b90c..1eb8b7b. Fixed: (1) a draft doc inside a purged folder is moved to
 - Migration 0038 (`document_images`) applied to production with the owner's OK. Image button in the Docs editor (PNG, JPEG, WebP, GIF, up to 10 MB), straight to Storage on a signed link (`startDocImage`, `addDocImage`, `uploadDocImage`). The body holds `<img data-image="id">` only (sanitiser drops src and everything else); `withImageLinks` gives each id of that doc a signed link on the doc page and the editor. A doc of only a picture counts as content (was stored as blank: found in the browser).
 - Cleanup: Delete draft and Never mind, deleting a tool, and the sweep (docs purged, pictures no body uses after one day) remove the Storage files; `keysInUse` knows the table so an aborted upload can't delete a live picture.
 - Checked in the browser: upload, save draft, reload (signed link shows), Delete draft (rows gone). Not checked: a posted doc page, Storage object really gone, phone width. Review counter: 1 of 3. Next: 3c blank drafts in the sweep.
+
+## Step 3c: blank drafts in the sweep (2026-12-04)
+
+- The sweep (`purge`) also deletes drafts with no title and no text that are over a day old, with their pictures' Storage files; a new "blank drafts older than a day" line in the Clean-up card. Test: a blank old draft with a picture, in the rolled-back run. Section 3 (Docs) is done. Review counter: 2 of 3. Next: section 4 (Calendar and Message board).

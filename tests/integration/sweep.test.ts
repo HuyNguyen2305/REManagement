@@ -32,6 +32,7 @@ let toolId = "";
 let folderId = "";
 let draftId = "";
 let pictureKey = "";
+let blankKey = "";
 
 beforeAll(async () => {
   if (!live) return;
@@ -78,6 +79,14 @@ beforeAll(async () => {
     .insert(s.documents)
     .values({ projectId, toolId, folderId, title: "", authorId: ids.me })
     .returning({ id: s.documents.id });
+  const [{ id: blankId }] = await db
+    .insert(s.documents)
+    .values({ projectId, toolId, title: "", authorId: ids.me, createdAt: old })
+    .returning({ id: s.documents.id }); // a left-over "Start a new doc"
+  blankKey = `sw-blank-${crypto.randomUUID()}`;
+  await db
+    .insert(s.documentImages)
+    .values({ documentId: blankId, projectId, storageKey: blankKey, size: 1 });
   pictureKey = `sw-pic-${crypto.randomUUID()}`;
   await db.insert(s.documentImages).values({
     documentId: draftId,
@@ -133,6 +142,7 @@ d(
           files: number;
           folders: number;
           pictures: number;
+          drafts: number;
           keys: string[];
           draft?: string | null;
         }
@@ -155,6 +165,8 @@ d(
     expect(seen!.draft).toBeNull(); // still there, moved to the top level
     expect(seen!.keys.length).toBeGreaterThanOrEqual(1);
     expect(seen!.keys).toContain(pictureKey);
+    expect(seen!.keys).toContain(blankKey); // the blank draft's picture goes with it
+    expect(seen!.drafts).toBeGreaterThanOrEqual(1);
     expect(seen!.pictures).toBeGreaterThanOrEqual(1);
   },
 );

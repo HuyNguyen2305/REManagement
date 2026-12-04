@@ -41,6 +41,7 @@ export type SweepCounts = {
   folders: number;
   links: number;
   docs: number;
+  drafts: number;
   pictures: number;
   boosts: number;
   bookmarks: number;
@@ -57,6 +58,7 @@ export async function purge(tx: Tx) {
     folders: 0,
     links: 0,
     docs: 0,
+    drafts: 0,
     pictures: 0,
     boosts: 0,
     bookmarks: 0,
@@ -85,6 +87,18 @@ export async function purge(tx: Tx) {
     where posted_at is null
       and folder_id in (select id from folders where deleted_at < ${cutoff})`);
   out.folders = await del("folders");
+  // A draft with no title and no text that was started over a day ago (a "Start a new doc" that was left). Its pictures
+  // go with it.
+  const blank = sql`posted_at is null and title = '' and body = '' and created_at < now() - interval '1 day'`;
+  const blankKeys = rows(
+    await tx.execute(sql`
+      select storage_key as k from document_images
+      where document_id in (select id from documents where ${blank})`),
+  );
+  keys.push(...blankKeys.map((r) => r.k));
+  out.drafts = rows(
+    await tx.execute(sql`delete from documents where ${blank} returning 1`),
+  ).length;
   // A picture that a doc's body no longer uses (taken out while editing). One day's grace, so a picture added in an
   // editor that has not saved yet is not taken away.
   const unused = rows(
