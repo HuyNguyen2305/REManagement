@@ -1182,3 +1182,30 @@ Diff a4fc91f..b892851 (5a edit, 5b replies, 5c move, copy, close comments; the c
 ## Review 29 (2026-12-04)
 
 Diff a0f014d..5db8fbc (6a to 6c, boosts on answers and replies) plus dead-code check (knip clean, 94 lint warnings unchanged, no stray files). No Must fix. Fixed: (1) deleting your own answer now says it also deletes its replies ("This also deletes 2 replies."); (2) `getQuestion` loads only this page's hides, not all of the viewer's; (3) the "..." menu with an ask-again Delete is one component, `confirm-menu.tsx`, used by answers, replies and chat lines (was three copies; checked in the browser on both pages); (4) the objective page is reached from the Timeline too: the Edit objective dialog has an "Open page and comments" link. Also corrected: the Roadmap tile on the project page does link (my earlier "no link" was a loading-time slip). Not checked: phone width of the answer menu, the reply box and the objective page. Counter: 0 of 3. Next: the rest of section 6 (the owner picks), then 8, then 1 and 7.
+
+## Step 6d: the Roadmap link shown on to-do, card and event pages (2026-12-04)
+
+- No migration. A to-do, card or event that a key result links to now shows a chip "Roadmap: Objective › Key result" (target icon) under its details, above the boosts; it opens that objective's page. Nothing shows when it is not linked; a switched-off Roadmap is skipped. `listRoadmapOf(projectId, kind, itemId)` in `src/server/roadmap/queries.ts` (one query) and the server component `roadmap-chips.tsx`, used by the three item pages. Test: integration (linked item gets the chip with the right address; another item, kind, project or a removed Roadmap gets none). Checked in the browser on all three pages (test links on "Buổi huấn luyện 1"). Phone width not checked. Review counter: 1 of 3. Next: 6e the "all linked items are done" hint with a Mark done button.
+
+## Where we stopped (2026-12-04, end of session)
+
+Section order from the owner: 2, 3, 4, 5, 6, 8, then 1 and 7. Done: 2, 3, 4, 5 (5a to 5c), and in section 6: 6a, 6b (with boosts), 6c, Review 29 and its fixes, 6d. Last commit: `4a4decf` on `claude/work`, pushed. Review counter: 1 of 3 (6d). The owner opens the PR and merges; Claude never does.
+
+**Rest of section 6 (plan approved by the owner, in this order; notifications and emails are left to section 7):**
+
+- 6e "All linked items are done" hint on a key result, with a **Mark done** button (uses `setKeyResultStatus`; the status never changes by itself). No migration.
+- 6f Link files and messages to key results: migration 0047 (`roadmap_links.file_id`, `message_id`, keep the "exactly one target" check); picker gets File and Message; they show as chips only and do not count toward progress (owner OK'd). Ask before the migration. **Review 30 after 6f.**
+- 6g Owner and effort roll-ups: a third Roadmap tab, People (per owner: counts by status, effort S/M/L on open key results, an Unassigned row). No migration.
+- 6h Quarter filter on Objectives and Timeline (picker Q1 2027 with arrows; objectives whose dates overlap; All is the default). No migration. The Quarter zoom already exists.
+- 6i Export CSV in the Roadmap "..." menu (one row per key result; UTF-8 with BOM; built in the browser). No migration.
+- **Review 31 after 6i.**
+- 6j Drag a Timeline bar to reschedule (sideways moves dates, edges resize, vertical stays reorder; saves on release, no Activity row). No migration. Riskiest: check mouse and touch.
+- 6k Bookmark button on a Check-in question (`BookmarkKind` gets "checkin_question"). No migration.
+- 6l The 3 latest answers on the project home Check-ins card. No migration.
+- **Review 32 after 6l.**
+- 6m Rich-text answers (the message editor; old plain answers still display; replies stay plain). No migration. Last.
+- Left out on purpose: dependencies between items (big, little value for 5 people), and notifications and emails (section 7).
+
+Then section 8 (project settings, leave and delete project, trash page, webhooks), then 1 (dark/light/device mode, Support link, profile photo) and 7 (Pings, email notifications, "notify N people", Watch, Bubble up).
+
+Open questions for the owner: which 404 look they mean for dark mode (ask before planning dark mode). Known not checked in the browser: phone width of the new Check-in answer menu and reply box, the objective page, the Roadmap chips, the chat "..." menu, repeat chips and the Move dialog; a scheduled post appearing live for others; Move to another Card Table.
