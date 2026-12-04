@@ -2,8 +2,15 @@
 
 import { Paperclip, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useActionState, useRef, useState, useTransition } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { EmojiButton } from "@/components/emoji-button";
+import { REPLY_EVENT, type ReplyTarget } from "@/lib/chat";
 import { formatSize } from "@/lib/format";
 import { submitKeeping } from "@/lib/submit-keeping";
 import { uploadFile } from "@/lib/upload-client";
@@ -39,6 +46,7 @@ export function ChatComposer({
   const [, start] = useTransition();
   const [picked, setPicked] = useState<Picked[]>([]);
   const [note, setNote] = useState("");
+  const [replying, setReplying] = useState<ReplyTarget | null>(null);
   const taken = useRef(0); // files in the list, kept here so two quick pastes cannot both pass the limit
   const [state, action, pending] = useActionState<ChatState, FormData>(
     async (prev, formData) => {
@@ -46,6 +54,7 @@ export function ChatComposer({
       if (result.ok) {
         if (box.current) box.current.value = "";
         setPicked([]);
+        setReplying(null);
         taken.current = 0;
         router.refresh();
       }
@@ -53,6 +62,16 @@ export function ChatComposer({
     },
     {},
   );
+
+  // "Reply" in a line's menu: show what is being answered and put the cursor in the box.
+  useEffect(() => {
+    const onReply = (e: Event) => {
+      setReplying((e as CustomEvent<ReplyTarget>).detail);
+      box.current?.focus();
+    };
+    window.addEventListener(REPLY_EVENT, onReply);
+    return () => window.removeEventListener(REPLY_EVENT, onReply);
+  }, []);
 
   const update = (id: string, patch: Partial<Picked>) =>
     setPicked((list) =>
@@ -135,6 +154,27 @@ export function ChatComposer({
       className="flex flex-col gap-1"
     >
       <input type="hidden" name="files" value={files} />
+      {replying && (
+        <>
+          <input type="hidden" name="replyTo" value={replying.id} />
+          <div className="flex items-start gap-2 rounded-lg border bg-card py-1.5 pr-1 pl-3 text-sm">
+            <div className="min-w-0 flex-1 border-l-2 border-foreground/30 pl-2 leading-snug">
+              <p className="text-xs font-semibold">
+                Replying to {replying.name}
+              </p>
+              <p className="truncate text-muted-foreground">{replying.text}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setReplying(null)}
+              aria-label="Cancel reply"
+              className="flex size-7 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 max-sm:size-11"
+            >
+              <X aria-hidden className="size-4" />
+            </button>
+          </div>
+        </>
+      )}
       <input
         ref={pick}
         type="file"

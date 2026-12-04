@@ -1,0 +1,1 @@
+ALTER TABLE "cards" ADD COLUMN "comments_closed" boolean DEFAULT false NOT NULL;

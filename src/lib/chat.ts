@@ -1,5 +1,9 @@
 import { dayOf } from "@/lib/format";
 
+// The browser event that carries "Reply" from a line's menu to the composer (they live in separate parts of the page).
+export const REPLY_EVENT = "chat-reply";
+export type ReplyTarget = { id: string; name: string; text: string };
+
 // A file on a message. url: the picture (small copy if there is one) when it is an image; fullUrl: the full-size image.
 export type ChatAttachment = {
   id: string;
@@ -16,6 +20,9 @@ export type ChatLine = {
   authorName: string;
   body: string;
   createdAt: Date;
+  editedAt: Date | null;
+  replyName: string | null;
+  replyText: string | null;
   attachments: ChatAttachment[];
 };
 

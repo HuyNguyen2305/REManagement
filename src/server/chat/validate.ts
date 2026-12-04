@@ -7,6 +7,11 @@ import {
 
 export const CHAT_MAX = 4000;
 export const CHAT_FILES_MAX = 5;
+const QUOTE_MAX = 200;
+
+// What a reply quotes of the line it answers: its text on one line, cut at 200 characters; a line of only files is "Attachment".
+export const quoteText = (body: string) =>
+  body.replace(/\s+/g, " ").trim().slice(0, QUOTE_MAX) || "Attachment";
 
 export type NewAttachment = {
   key: string;

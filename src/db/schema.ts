@@ -641,6 +641,9 @@ export const chatMessages = pgTable(
       .notNull()
       .references(() => users.id),
     body: text("body").notNull(),
+    editedAt: timestamp("edited_at", { withTimezone: true }), // null = never edited; only the author edits
+    replyName: text("reply_name"), // a reply quotes a copy of the line it answers (like Basecamp), so the quote outlives it
+    replyText: text("reply_text"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -709,6 +712,7 @@ export const cards = pgTable(
     notes: text("notes").notNull().default(""), // sanitised HTML from the rich editor
     dueOn: date("due_on", { mode: "string" }), // a calendar day, no time zone
     onHold: boolean("on_hold").notNull().default(false),
+    commentsClosed: boolean("comments_closed").notNull().default(false), // no new comments; the old ones stay
     position: integer("position").notNull().default(0),
     createdById: uuid("created_by_id")
       .notNull()

@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { groupChat, type ChatLine } from "@/lib/chat";
-import { CHAT_MAX, parseChatMessage } from "@/server/chat/validate";
+import { CHAT_MAX, parseChatMessage, quoteText } from "@/server/chat/validate";
 
 test("a message is trimmed, keeps its line breaks and Vietnamese letters, and is refused when empty or too long", () => {
   // "ệ" typed as e + two combining marks comes out as one letter.
@@ -19,6 +19,9 @@ const line = (id: string, authorId: string, at: string): ChatLine => ({
   authorName: authorId,
   body: id,
   createdAt: new Date(at),
+  editedAt: null,
+  replyName: null,
+  replyText: null,
   attachments: [],
 });
 
@@ -43,4 +46,10 @@ test("the day changes at midnight in Vietnam, not in UTC", () => {
     line("2", "an", "2026-12-01T17:05:00Z"), // 00:05 on the 2nd
   ]);
   expect(blocks.map((b) => b.type)).toEqual(["day", "group", "day", "group"]);
+});
+
+test("a reply quotes one line of text, cut at 200 characters; only files is Attachment", () => {
+  expect(quoteText("  xin \n chào  ")).toBe("xin chào");
+  expect(quoteText("a".repeat(300))).toHaveLength(200);
+  expect(quoteText("")).toBe("Attachment");
 });

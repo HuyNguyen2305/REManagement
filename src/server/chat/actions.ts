@@ -1,17 +1,17 @@
 "use server";
 
-import { and, eq, TransactionRollbackError } from "drizzle-orm";
+import { and, eq, sql, TransactionRollbackError } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { chatAttachments, chatMessages } from "@/db/schema";
+import { chatAttachments, chatMessages, users } from "@/db/schema";
 import { deleteObjects, signDownload } from "@/lib/storage";
 import { keysInUse } from "@/server/files/key-use";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
 import { inActiveTool } from "@/server/tool-lookup";
-import { parseAttachments, parseChatMessage } from "./validate";
+import { parseAttachments, parseChatMessage, quoteText } from "./validate";
 
 export type ChatState = { error?: string; ok?: boolean };
 
@@ -38,6 +38,21 @@ export async function sendChat(
   );
   if (await keysInUse(keys))
     return { error: "One of those files is not valid." };
+  // A reply quotes a copy of the line it answers, only if that line is in this room (anything else sends as a plain message).
+  const replyTo = String(formData.get("replyTo") ?? "");
+  const [quoted] = isUuid(replyTo)
+    ? await db
+        .select({ name: users.name, body: chatMessages.body })
+        .from(chatMessages)
+        .innerJoin(users, eq(users.id, chatMessages.authorId))
+        .where(
+          and(
+            eq(chatMessages.id, replyTo),
+            eq(chatMessages.toolId, toolId),
+            eq(chatMessages.projectId, projectId),
+          ),
+        )
+    : [];
   const ok = await db
     .transaction(async (tx) => {
       const [row] = await tx
@@ -47,6 +62,10 @@ export async function sendChat(
           toolId,
           authorId: gate.user.id,
           body: parsed.body,
+          ...(quoted && {
+            replyName: quoted.name,
+            replyText: quoteText(quoted.body),
+          }),
         })
         .returning({ id: chatMessages.id });
       if (sent.files.length > 0) {
@@ -131,6 +150,43 @@ export async function deleteChat(
   if (typeof result === "string") return { error: result };
   // After the commit: a Storage failure leaves stray files, never a half-deleted message.
   await deleteObjects(result);
+  refresh(projectId);
+  return { ok: true };
+}
+
+// Only the author edits what they said (not even an Admin). The text follows the sending rules; files stay as they were.
+export async function editChat(
+  projectId: string,
+  messageId: string,
+  _prev: ChatState,
+  formData: FormData,
+): Promise<ChatState> {
+  const { user } = await requireMember(projectId);
+  if (!isUuid(messageId)) return { error: GONE };
+  const [msg] = await db
+    .select({
+      authorId: chatMessages.authorId,
+      body: chatMessages.body,
+      files: sql<number>`(select count(*) from chat_attachments a where a.message_id = ${chatMessages.id})::int`,
+    })
+    .from(chatMessages)
+    .where(
+      and(
+        eq(chatMessages.id, messageId),
+        eq(chatMessages.projectId, projectId),
+        inActiveTool(chatMessages.toolId),
+      ),
+    );
+  if (!msg) return { error: GONE };
+  if (msg.authorId !== user.id)
+    return { error: "You can only edit your own messages." };
+  const parsed = parseChatMessage(formData.get("body"), msg.files > 0);
+  if ("error" in parsed) return parsed;
+  if (parsed.body === msg.body) return { ok: true }; // nothing changed: not "edited"
+  await db
+    .update(chatMessages)
+    .set({ body: parsed.body, editedAt: new Date() })
+    .where(eq(chatMessages.id, messageId));
   refresh(projectId);
   return { ok: true };
 }

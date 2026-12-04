@@ -1,6 +1,6 @@
 import { Avatar } from "@/components/avatar";
 import { BUBBLE_MINE, BUBBLE_THEIRS } from "@/components/chat/bubble";
-import { ChatDelete } from "@/components/chat/chat-delete";
+import { ChatLineView } from "@/components/chat/chat-line";
 import { ChatFiles } from "@/components/chat/chat-files";
 import { Reactions } from "@/components/reactions";
 import type { ChatBlock } from "@/lib/chat";
@@ -75,19 +75,27 @@ function GroupRow({
               mine && "items-end",
             )}
           >
-            <div
-              className={cn(
-                "flex items-start gap-1",
-                mine && "flex-row-reverse",
-              )}
-            >
-              <div
-                className={cn(
-                  "min-w-0 rounded-xl px-3 py-2 leading-snug break-words whitespace-pre-wrap",
-                  mine ? BUBBLE_MINE : BUBBLE_THEIRS,
-                )}
-              >
-                {i === 0 && (
+            <ChatLineView
+              projectId={projectId}
+              id={l.id}
+              body={l.body}
+              edited={!!l.editedAt}
+              hasFiles={l.attachments.length > 0}
+              authorName={l.authorName}
+              reply={
+                l.replyName && l.replyText
+                  ? { name: l.replyName, text: l.replyText }
+                  : null
+              }
+              canEdit={l.authorId === viewer.id}
+              canDelete={viewer.role === "admin" || l.authorId === viewer.id}
+              mine={mine}
+              myBoosts={(boosts.get(l.id) ?? [])
+                .filter((x) => x.userId === viewer.id)
+                .map((x) => x.emoji)}
+              bubbleClass={mine ? BUBBLE_MINE : BUBBLE_THEIRS}
+              header={
+                i === 0 && (
                   <p className="mb-0.5 text-xs leading-none">
                     {mine ? (
                       <>
@@ -105,31 +113,27 @@ function GroupRow({
                       </>
                     )}
                   </p>
-                )}
-                {l.body}
+                )
+              }
+              files={
                 <ChatFiles
                   projectId={projectId}
                   files={l.attachments}
                   mine={mine}
                 />
-              </div>
-              {(viewer.role === "admin" || l.authorId === viewer.id) && (
-                <span className="opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100 has-[details[open]]:opacity-100 max-sm:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
-                  <ChatDelete projectId={projectId} messageId={l.id} />
-                </span>
-              )}
-            </div>
-            <Reactions
-              projectId={projectId}
-              type="chat"
-              id={l.id}
-              viewerId={viewer.id}
-              items={boosts.get(l.id) ?? []}
-              quiet
-              className={
-                mine ? "top-0 right-full mr-8" : "top-0 left-full ml-8"
               }
             />
+            {(boosts.get(l.id) ?? []).length > 0 && (
+              <Reactions
+                projectId={projectId}
+                type="chat"
+                id={l.id}
+                viewerId={viewer.id}
+                items={boosts.get(l.id) ?? []}
+                pillsOnly
+                className={mine ? "justify-end" : undefined}
+              />
+            )}
           </div>
         ))}
       </div>

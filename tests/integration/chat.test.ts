@@ -131,6 +131,75 @@ d(
   },
 );
 
+d(
+  "only the author edits a message; the text rules apply and it is marked edited",
+  async () => {
+    as(ids.an);
+    await chat.sendChat(projectId, toolId, {}, body("sai chính tả"));
+    const id = (await q.listChat(toolId, 50)).lines.find(
+      (l) => l.body === "sai chính tả",
+    )!.id;
+    const edit = (text: string) => {
+      const f = new FormData();
+      f.set("body", text);
+      return chat.editChat(projectId, id, {}, f);
+    };
+    expect(await edit("  đúng chính tả ")).toEqual({ ok: true });
+    const line = (await q.listChat(toolId, 50)).lines.find((l) => l.id === id)!;
+    expect(line.body).toBe("đúng chính tả");
+    expect(line.editedAt).not.toBeNull();
+    expect(await edit("đúng chính tả")).toEqual({ ok: true }); // the same text again
+    expect(
+      (await q.listChat(toolId, 50)).lines.find((l) => l.id === id)?.editedAt,
+    ).toEqual(line.editedAt); // and it is not marked edited again
+    expect(await edit("   ")).toHaveProperty("error"); // nothing to say and no files
+    as(ids.binh, "admin");
+    expect(await edit("của tôi")).toHaveProperty("error"); // not even an Admin
+    as(ids.an);
+    expect(
+      (await q.listChat(toolId, 50)).lines.find((l) => l.id === id)?.body,
+    ).toBe("đúng chính tả");
+    await db.delete(s.chatMessages).where(eq(s.chatMessages.id, id)); // the other tests count messages and Activity
+  },
+);
+
+d(
+  "a reply quotes a copy of the line it answers; a line outside the room is ignored",
+  async () => {
+    as(ids.an);
+    await chat.sendChat(projectId, toolId, {}, body("gốc " + "x".repeat(300)));
+    const orig = (await q.listChat(toolId, 50)).lines.find((l) =>
+      l.body.startsWith("gốc"),
+    )!;
+    const reply = (text: string, replyTo: string) => {
+      const f = body(text);
+      f.set("replyTo", replyTo);
+      return chat.sendChat(projectId, toolId, {}, f);
+    };
+    as(ids.binh);
+    await reply("trả lời", orig.id);
+    await reply("không có gì để trích", crypto.randomUUID());
+    as(ids.an);
+    const lines = (await q.listChat(toolId, 50)).lines;
+    const r = lines.find((l) => l.body === "trả lời")!;
+    expect(r.replyName).toBe(orig.authorName);
+    expect(r.replyText).toHaveLength(200);
+    expect(
+      lines.find((l) => l.body === "không có gì để trích")?.replyName,
+    ).toBeNull();
+    // The quote is a copy: it outlives the line it quoted.
+    await db.delete(s.chatMessages).where(eq(s.chatMessages.id, orig.id));
+    const after = (await q.listChat(toolId, 50)).lines.find(
+      (l) => l.id === r.id,
+    )!;
+    expect(after.replyText).toHaveLength(200);
+    for (const l of lines.filter(
+      (x) => x.body === "trả lời" || x.body === "không có gì để trích",
+    ))
+      await db.delete(s.chatMessages).where(eq(s.chatMessages.id, l.id)); // the other tests count the room's messages
+  },
+);
+
 d("a room that is not this project's, or a stranger, cannot send", async () => {
   as(ids.an);
   expect(
