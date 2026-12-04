@@ -39,12 +39,14 @@ export function ChatComposer({
   const [, start] = useTransition();
   const [picked, setPicked] = useState<Picked[]>([]);
   const [note, setNote] = useState("");
+  const taken = useRef(0); // files in the list, kept here so two quick pastes cannot both pass the limit
   const [state, action, pending] = useActionState<ChatState, FormData>(
     async (prev, formData) => {
       const result = await sendChat(projectId, toolId, prev, formData);
       if (result.ok) {
         if (box.current) box.current.value = "";
         setPicked([]);
+        taken.current = 0;
         router.refresh();
       }
       return result;
@@ -60,12 +62,13 @@ export function ChatComposer({
   function add(list: FileList | File[]) {
     const files = [...list];
     if (files.length === 0) return;
-    const room = CHAT_FILES_MAX - picked.length;
+    const room = CHAT_FILES_MAX - taken.current;
     setNote(
       files.length > room
         ? `Up to ${CHAT_FILES_MAX} files in one message.`
         : "",
     );
+    taken.current += Math.min(files.length, Math.max(0, room));
     for (const file of files.slice(0, Math.max(0, room))) {
       const id = crypto.randomUUID();
       const stop = new AbortController();
@@ -91,6 +94,7 @@ export function ChatComposer({
   }
 
   function remove(p: Picked) {
+    taken.current -= 1;
     p.stop.abort();
     setPicked((l) => l.filter((x) => x.id !== p.id));
     if (p.done)

@@ -297,6 +297,30 @@
 .rich a {
   text-decoration: underline;
 }
+.rich code {
+  border-radius: 0.25rem;
+  background: var(--muted);
+  padding: 0.1em 0.35em;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.9em;
+}
+.rich pre {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--muted);
+  padding: 0.75rem 1rem;
+  line-height: 1.5;
+}
+.rich pre code {
+  background: none;
+  padding: 0;
+  font-size: 0.875rem;
+}
+.rich hr {
+  border: 0;
+  border-top: 1px solid var(--border);
+  margin-block: 1.25rem;
+}
 .rich .tiptap {
   outline: none;
   min-height: 12rem;

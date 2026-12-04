@@ -27,6 +27,7 @@ vi.mock("@/server/activity", () => ({
   },
 }));
 vi.mock("@/lib/storage", () => ({ signDownload: async () => "https://s/x" }));
+vi.mock("@/server/files/key-use", () => ({ keysInUse: async () => false }));
 vi.mock("@/db", () => {
   // One chainable stub: update/select resolve to the found row (or none), insert records its values.
   const rows = () =>

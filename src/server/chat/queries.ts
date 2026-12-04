@@ -9,10 +9,12 @@ import { signPreviews } from "@/lib/storage";
 export const CHAT_PAGE = 50;
 
 // The newest `limit` messages of a room, oldest first, and whether older ones exist. Call only after requireMember.
-// Each message carries its files; pictures get short-lived links (one request for all of them).
+// Each message carries its files; pictures get short-lived links (one request for all of them) unless withLinks is false
+// (the home card shows no pictures).
 export async function listChat(
   toolId: string,
   limit = CHAT_PAGE,
+  withLinks = true,
 ): Promise<{ lines: ChatLine[]; hasMore: boolean }> {
   const rows = await db
     .select({
@@ -43,11 +45,13 @@ export async function listChat(
           )
           .orderBy(chatAttachments.createdAt, chatAttachments.id);
   const pictures = files.filter((f) => previewKind(f.mimeType) === "image");
-  const links = await signPreviews([
-    ...new Set(
-      pictures.flatMap((f) => [f.storageKey, f.thumbKey ?? f.storageKey]),
-    ),
-  ]).catch(() => new Map<string, string>()); // no link: the file shows as a plain chip
+  const links = withLinks
+    ? await signPreviews([
+        ...new Set(
+          pictures.flatMap((f) => [f.storageKey, f.thumbKey ?? f.storageKey]),
+        ),
+      ]).catch(() => new Map<string, string>()) // no link: the file shows as a plain chip
+    : new Map<string, string>();
   const byMessage = new Map<string, ChatAttachment[]>();
   for (const f of files) {
     const image = previewKind(f.mimeType) === "image";

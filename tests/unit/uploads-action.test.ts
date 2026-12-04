@@ -14,15 +14,8 @@ vi.mock("@/server/access", () => ({
     if (!mocks.member) throw new Error("NOT_FOUND");
   },
 }));
-vi.mock("@/db", () => ({
-  db: {
-    query: {
-      fileVersions: {
-        findFirst: async () => (mocks.inUse ? { id: "v" } : undefined),
-      },
-      chatAttachments: { findFirst: async () => undefined },
-    },
-  },
+vi.mock("@/server/files/key-use", () => ({
+  keysInUse: async () => mocks.inUse,
 }));
 vi.mock("@/lib/storage", () => ({
   signUpload: async (key: string) => `https://storage.example/${key}`,

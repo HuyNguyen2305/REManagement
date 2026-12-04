@@ -952,3 +952,32 @@ Not checked: a real phone, the check-in answer page itself, a box at its charact
 - Tests: `tests/unit/chat-files.test.ts`; `tests/integration/chat-files.test.ts` (needs the migration; run only with the owner's OK). Not covered: deleting a whole Chat tool removing its files (same code path as Docs and Files keys).
 - Steps since last review: 2 of 3 (boosts, chat files).
 - Checked: integration tests pass (chat-files 3, chat 3). In Chrome: attached a picture and a text file, sent with text, the picture loaded inline, the file chip showed, then deleted the message (message and files gone). The Chat rocket moved beside the bubble (next to the trash icon) so it no longer covers a file chip. Attachments of one message keep their picked order (each gets its own timestamp). Not checked: paste and drop, a file over 50 MB, phone width, the download click itself.
+
+## Queue item 4 (first part): Docs editor features — divider, code, strike, text colour
+
+- Owner's decisions (2026-12-04): build 1 to 3 now (divider, code, text colour); table is its own later step; no body images or attach (earlier decision). The same editor and sanitizer serve Docs, Message board and Card notes, so all three get the new buttons.
+- Toolbar now: bold, italic, strikethrough, heading, bulleted and numbered list, quote, code, code block, divider, text colour, link. New package `@tiptap/extension-text-style` (Color).
+- Colour: 7 palette colours (dark enough for the cream paper) in `src/lib/text-colours.ts` plus "No colour". The sanitizer (`cleanBody`) keeps only a `span` with exactly one of those colours; every other style, class or handler is removed. Tests added in `tests/unit/message-validate.test.ts` (divider, code, block, colour kept, 6 kinds of bad style stripped, mixed style keeps only the colour).
+- `.rich` styles for code, code block and divider in `globals.css`. `plainText` treats `pre` as a block so words don't merge.
+- Checked in Chrome on the doc editor (nothing saved): inline code chip, red text, divider, code block with Vietnamese. Not checked: saving and reopening a doc with these (the sanitizer tests cover it), the Message board and Card editors, phone width of the longer toolbar.
+- Later: table (needs `@tiptap/extension-table`, sideways scroll on phones).
+- Steps since last review: 3 of 3 (boosts, chat files, editor features). Review 21 is due before the next step.
+
+## Review 21 fixes (2026-12-04, branch `claude/work`)
+
+Review 21 covered boosts, files in Chat and the editor features (`/code-review` medium plus my own checks; knip clean). Fixed:
+
+1. **Colours lost when a coloured post was edited and saved again** (the browser hands a loaded colour back as `rgb(…)`, which the sanitizer dropped). The sanitizer now turns `rgb()` back into the palette hex before filtering; test added (round trip, outside-palette rgb still removed).
+2. **Storage keys shared between records** (a Docs and Files upload could reuse a chat file's key, a chat file could reuse another chat file's thumbnail key, `abortUpload` could delete someone else's thumbnail): one shared check `keysInUse` (`src/server/files/key-use.ts`: files, versions, chat files, both key columns) now used by `saveFile`, `replaceFile`, `sendChat` and `abortUpload` (each key checked on its own). Integration test extended.
+3. The 5-file limit in the Chat composer counted from a stale render; it now counts from a ref, so two quick pastes cannot pass it.
+4. The home Chat card no longer signs picture links it never shows (`listChat(…, withLinks)`).
+
+Skipped, with reasons:
+
+- Size and type of a chat file are taken from the browser, and the object is not checked to exist: a member can only hurt their own message (a broken chip); fix with a storage lookup if it ever matters.
+- Removing a file while it uploads can leave the finished object unreferenced: same class as the known "never-sent files" shortcut; a sweep job covers both.
+- Boosts of a deleted thing stay unread in `reactions`: decided earlier (harmless; the project's delete removes them).
+- `deleteObjects` hides storage errors and does not log the keys: existing behaviour for all deletes; add logging with the sweep job.
+- After loading a coloured text the colour button may not show as pressed (rgb vs hex): cosmetic.
+
+Steps since last review: 0 of 3.

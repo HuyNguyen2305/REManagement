@@ -1,9 +1,22 @@
 import sanitizeHtml from "sanitize-html";
+import { TEXT_COLOURS } from "@/lib/text-colours";
 import { plainText } from "./text";
 
 // Pure rules for message posts, kept apart so they can be tested without a database.
 export const TITLE_MAX = 200;
 export const BODY_MAX = 50_000; // characters of HTML, after cleaning
+
+// Exactly the palette colours, nothing else (no url(), no expressions).
+const COLOUR_ONLY = new RegExp(
+  "^(?:" + TEXT_COLOURS.map((c) => c.value).join("|") + ")$",
+  "i",
+);
+
+// A browser hands a loaded colour back as rgb(185, 28, 28), so a post that is edited and saved again would lose its colours.
+// Turn rgb() back into the palette's hex before the style is checked.
+const RGB = /rgb\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*\)/gi;
+const hex = (n: string) =>
+  Math.min(255, Number(n)).toString(16).padStart(2, "0");
 
 // The body is HTML from the browser, so it is untrusted: keep only what the editor can make.
 export function cleanBody(html: string) {
@@ -21,11 +34,31 @@ export function cleanBody(html: string) {
       "li",
       "blockquote",
       "a",
+      "hr",
+      "code",
+      "pre",
+      "span",
     ],
-    allowedAttributes: { a: ["href", "rel", "target"] }, // rel and target are overwritten below
+    allowedAttributes: {
+      a: ["href", "rel", "target"], // rel and target are overwritten below
+      span: ["style"], // only a colour from the palette survives (allowedStyles)
+    },
+    allowedStyles: { span: { color: [COLOUR_ONLY] } },
     allowedSchemes: ["http", "https", "mailto"],
     allowProtocolRelative: false,
     transformTags: {
+      span: (tagName, attribs) => ({
+        tagName,
+        attribs: attribs.style
+          ? {
+              ...attribs,
+              style: attribs.style.replace(
+                RGB,
+                (_m, r, g, b) => `#${hex(r)}${hex(g)}${hex(b)}`,
+              ),
+            }
+          : attribs,
+      }),
       a: sanitizeHtml.simpleTransform("a", {
         rel: "noopener noreferrer nofollow",
         target: "_blank",

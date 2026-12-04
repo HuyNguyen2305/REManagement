@@ -37,6 +37,7 @@ vi.mock("@/server/activity", () => ({
 vi.mock("@/lib/storage", () => ({
   signDownload: async (key: string, name: string) => `https://s/${key}?${name}`,
 }));
+vi.mock("@/server/files/key-use", () => ({ keysInUse: async () => false }));
 vi.mock("@/db", () => {
   const tx = {
     insert: () => ({

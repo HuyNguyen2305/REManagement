@@ -55,3 +55,48 @@ test("previews show typed entities as typed and drop protocol-relative links", (
 test("a body of only a non-breaking space is empty", () => {
   expect(parseMessageInput(form("t", "<p>&nbsp;</p>"))).toHaveProperty("error");
 });
+
+test("divider, code and code blocks survive", () => {
+  const out = cleanBody(
+    "<p>a <code>x = 1</code></p><hr><pre><code>Đèn\nline 2</code></pre>",
+  );
+  expect(out).toContain("<hr />");
+  expect(out).toContain("<code>x = 1</code>");
+  expect(out).toContain("<pre><code>Đèn\nline 2</code></pre>");
+  // a divider alone is not text
+  expect(plainText("<hr>")).toBe("");
+});
+
+test("only the palette colours survive on text; any other style is removed", () => {
+  const ok = cleanBody('<p><span style="color: #b91c1c">đỏ</span></p>');
+  expect(ok).toContain('style="color:#b91c1c"');
+  for (const bad of [
+    '<span style="color: red">x</span>',
+    '<span style="color: #123456">x</span>',
+    '<span style="color: url(javascript:alert(1))">x</span>',
+    '<span style="background: url(//evil.example/x)">x</span>',
+    '<p style="color: #b91c1c">x</p>',
+    '<span class="a" onclick="x()">x</span>',
+  ]) {
+    const out = cleanBody(bad);
+    expect(out).not.toMatch(/red|123456|url|background|evil|onclick|class/);
+    expect(out).not.toContain("style=");
+  }
+  // in a mixed style only the colour is kept
+  expect(
+    cleanBody('<span style="color: #b91c1c; position: fixed">x</span>'),
+  ).toBe('<span style="color:#b91c1c">x</span>');
+});
+
+test("a colour the browser hands back as rgb() is kept (editing a coloured post must not lose it)", () => {
+  expect(cleanBody('<span style="color: rgb(185, 28, 28)">x</span>')).toBe(
+    '<span style="color:#b91c1c">x</span>',
+  );
+  // an rgb colour outside the palette is still removed
+  expect(cleanBody('<span style="color: rgb(1, 2, 3)">x</span>')).toBe(
+    "<span>x</span>",
+  );
+  // saving twice changes nothing
+  const once = cleanBody('<span style="color: rgb(21, 128, 61)">x</span>');
+  expect(cleanBody(once)).toBe(once);
+});

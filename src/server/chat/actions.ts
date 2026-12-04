@@ -1,16 +1,12 @@
 "use server";
 
-import { and, eq, inArray, or, TransactionRollbackError } from "drizzle-orm";
+import { and, eq, TransactionRollbackError } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import {
-  chatAttachments,
-  chatMessages,
-  fileVersions,
-  files,
-} from "@/db/schema";
+import { chatAttachments, chatMessages } from "@/db/schema";
 import { deleteObjects, signDownload } from "@/lib/storage";
+import { keysInUse } from "@/server/files/key-use";
 import { isUuid } from "@/lib/uuid";
 import { requireMember, toolGate } from "@/server/access";
 import { logActivity } from "@/server/activity";
@@ -36,31 +32,12 @@ export async function sendChat(
   if ("error" in sent) return sent;
   const parsed = parseChatMessage(formData.get("body"), sent.files.length > 0);
   if ("error" in parsed) return parsed;
-  // A key that a file of Docs and Files already uses must never be taken over here: deleting the message would delete that file.
+  // A key already used by a file or another chat file must never be taken over here: deleting the message would delete that file.
   const keys = sent.files.flatMap((f) =>
     f.thumbKey ? [f.key, f.thumbKey] : [f.key],
   );
-  if (keys.length > 0) {
-    const [inFiles, inVersions] = await Promise.all([
-      db
-        .select({ k: files.storageKey })
-        .from(files)
-        .where(
-          or(inArray(files.storageKey, keys), inArray(files.thumbKey, keys)),
-        ),
-      db
-        .select({ k: fileVersions.storageKey })
-        .from(fileVersions)
-        .where(
-          or(
-            inArray(fileVersions.storageKey, keys),
-            inArray(fileVersions.thumbKey, keys),
-          ),
-        ),
-    ]);
-    if (inFiles.length + inVersions.length > 0)
-      return { error: "One of those files is not valid." };
-  }
+  if (await keysInUse(keys))
+    return { error: "One of those files is not valid." };
   const ok = await db
     .transaction(async (tx) => {
       const [row] = await tx

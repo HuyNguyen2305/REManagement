@@ -2,7 +2,7 @@ import sanitizeHtml from "sanitize-html";
 
 // A post's body as plain text, for list and card previews.
 export const plainText = (html: string) =>
-  sanitizeHtml(html.replace(/<\/(p|li|h2|h3|blockquote)>/g, " "), {
+  sanitizeHtml(html.replace(/<\/(p|li|h2|h3|blockquote|pre)>/g, " "), {
     allowedTags: [],
     allowedAttributes: {},
   })

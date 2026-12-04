@@ -130,6 +130,16 @@ d(
     expect(await send("one", [reused])).toEqual({ ok: true });
     expect(await send("two", [reused])).toHaveProperty("error"); // already on another message
 
+    // another message's thumbnail key, or a new thumbnail key equal to an existing file key
+    const withThumb = att({ thumbKey: key() });
+    expect(await send("thumb", [withThumb])).toEqual({ ok: true });
+    expect(
+      await send("x", [att({ key: key(), thumbKey: withThumb.thumbKey })]),
+    ).toHaveProperty("error");
+    expect(
+      await send("x", [att({ key: String(withThumb.thumbKey) })]),
+    ).toHaveProperty("error");
+
     const [tool] = await db
       .insert(s.projectTools)
       .values({ projectId, kind: "files", name: "Files" })
@@ -145,7 +155,7 @@ d(
       uploadedById: ids.an,
     });
     expect(await send("x", [att({ key: fileKey })])).toHaveProperty("error");
-    expect((await q.listChat(toolId)).lines.length).toBe(before + 1); // only "one"
+    expect((await q.listChat(toolId)).lines.length).toBe(before + 2); // only "one" and "thumb"
   },
 );
 

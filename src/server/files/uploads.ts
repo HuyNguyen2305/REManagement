@@ -1,8 +1,5 @@
 "use server";
 
-import { eq } from "drizzle-orm";
-import { db } from "@/db";
-import { chatAttachments, fileVersions } from "@/db/schema";
 import { deleteObject, signUpload } from "@/lib/storage";
 import {
   keyBelongsToProject,
@@ -10,6 +7,7 @@ import {
   uploadKey,
 } from "@/lib/upload-keys";
 import { requireMember } from "@/server/access";
+import { keysInUse } from "./key-use";
 
 // Check the person may add to this project, then hand the browser one signed link to PUT the file to.
 export async function startUpload(projectId: string, file: { size: number }) {
@@ -35,14 +33,7 @@ export async function abortUpload(
   if (!keyBelongsToProject(key, projectId)) throw new Error("Not found");
   if (thumbKey && !keyBelongsToProject(thumbKey, projectId))
     throw new Error("Not found");
-  const used =
-    (await db.query.fileVersions.findFirst({
-      where: eq(fileVersions.storageKey, key),
-    })) ??
-    (await db.query.chatAttachments.findFirst({
-      where: eq(chatAttachments.storageKey, key),
-    }));
-  if (used) return;
-  await deleteObject(key);
-  if (thumbKey) await deleteObject(thumbKey);
+  // Each key is checked on its own: a fresh key with someone else's thumbnail key must not delete that thumbnail.
+  if (!(await keysInUse([key]))) await deleteObject(key);
+  if (thumbKey && !(await keysInUse([thumbKey]))) await deleteObject(thumbKey);
 }
